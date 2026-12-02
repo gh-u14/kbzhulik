@@ -11,6 +11,7 @@ import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.FormKeys
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
+import app.kbzhulik.domain.PortionField
 import app.kbzhulik.domain.Validation
 import app.kbzhulik.domain.ValidationResult
 import app.kbzhulik.ui.common.SubmitLock
@@ -27,16 +28,20 @@ data class PortionUiState(
     val missing: Boolean = false,
     val food: FoodSummary? = null,
     val grams: String = "",
+    val share: String = "",
+    val edited: PortionField = PortionField.Grams,
     @StringRes val gramsError: Int? = null,
+    @StringRes val shareError: Int? = null,
     @StringRes val formError: Int? = null,
     val busy: Boolean = false,
     val done: Boolean = false,
 ) {
     val preview: Nutrients?
         get() {
-            val per100 = food?.per100 ?: return null
-            val parsed = Validation.portionGrams(grams) as? ValidationResult.Valid ?: return null
-            return Nutrition.portion(per100, parsed.value)
+            val current = food ?: return null
+            val per100 = current.per100 ?: return null
+            val gramsValue = portionGrams(edited, grams, share, current.shareGrams) ?: return null
+            return Nutrition.portion(per100, gramsValue)
         }
 }
 
@@ -64,21 +69,48 @@ class PortionViewModel(
 
     val dateKey: String get() = date
 
-    fun onGrams(value: String) = _state.update { it.copy(grams = value, gramsError = null, formError = null) }
+    fun onGrams(value: String) = _state.update { current ->
+        val unit = current.food?.shareGrams
+        val share = if (unit != null) Nutrition.mirrorPortion(value, unit, fromGrams = true) else null
+        current.copy(
+            grams = value,
+            share = share ?: current.share,
+            edited = PortionField.Grams,
+            gramsError = null,
+            shareError = null,
+            formError = null,
+        )
+    }
+
+    fun onShare(value: String) = _state.update { current ->
+        val unit = current.food?.shareGrams
+        val grams = if (unit != null) Nutrition.mirrorPortion(value, unit, fromGrams = false) else null
+        current.copy(
+            share = value,
+            grams = grams ?: current.grams,
+            edited = PortionField.Share,
+            gramsError = null,
+            shareError = null,
+            formError = null,
+        )
+    }
 
     fun submit() {
         lock.run {
-            val food = _state.value.food ?: return@run
-            when (val parsed = Validation.portionGrams(_state.value.grams)) {
-                is ValidationResult.Invalid -> {
-                    val error = parsed.errors[FormKeys.GRAMS]?.messageRes()
-                    _state.update { it.copy(gramsError = error) }
+            val current = _state.value
+            val food = current.food ?: return@run
+            if (food.per100 == null) {
+                _state.update { it.copy(formError = R.string.portion_no_nutrients) }
+                return@run
+            }
+            when (val parsed = resolvePortion(current.edited, current.grams, current.share, food.shareGrams)) {
+                is ValidationResult.Invalid -> _state.update {
+                    it.copy(
+                        gramsError = parsed.errors[FormKeys.GRAMS]?.messageRes(),
+                        shareError = parsed.errors[FormKeys.SHARE]?.messageRes(),
+                    )
                 }
                 is ValidationResult.Valid -> {
-                    if (food.per100 == null) {
-                        _state.update { it.copy(formError = R.string.portion_no_nutrients) }
-                        return@run
-                    }
                     attempt { service.addEntry(date, food.kind, food.id, parsed.value) }
                         .onSuccess { _state.update { it.copy(done = true) } }
                         .onFailure { error -> _state.update { it.copy(formError = error.messageRes(R.string.entry_save_failed)) } }
@@ -87,3 +119,19 @@ class PortionViewModel(
         }
     }
 }
+
+internal fun resolvePortion(
+    edited: PortionField,
+    grams: String,
+    share: String,
+    unitGrams: Double,
+): ValidationResult<Double> = when (edited) {
+    PortionField.Grams -> Validation.portionGrams(grams)
+    PortionField.Share -> when (val parsed = Validation.portionShare(share)) {
+        is ValidationResult.Invalid -> parsed
+        is ValidationResult.Valid -> ValidationResult.Valid(Nutrition.gramsForShare(parsed.value, unitGrams))
+    }
+}
+
+private fun portionGrams(edited: PortionField, grams: String, share: String, unitGrams: Double): Double? =
+    (resolvePortion(edited, grams, share, unitGrams) as? ValidationResult.Valid)?.value

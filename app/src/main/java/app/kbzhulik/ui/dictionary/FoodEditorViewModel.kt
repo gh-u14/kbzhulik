@@ -57,7 +57,6 @@ data class FoodEditorUiState(
     val protein: String = "",
     val fat: String = "",
     val carbs: String = "",
-    val cooked: String = "",
     val rows: List<IngredientRow> = emptyList(),
     val products: List<FoodSummary> = emptyList(),
     val errors: Map<String, FieldError> = emptyMap(),
@@ -66,7 +65,7 @@ data class FoodEditorUiState(
     val busy: Boolean = false,
     val result: FoodEditorResult? = null,
 ) {
-    /** КБЖУ блюда считается, когда все строки и масса готового блюда заполнены корректно. */
+    /** КБЖУ блюда считается, когда все строки заполнены. Масса всего блюда — сумма ингредиентов. */
     val recipePreview: Nutrition.RecipeResult?
         get() {
             if (kind != FoodKind.Recipe || rows.isEmpty()) return null
@@ -76,8 +75,7 @@ data class FoodEditorUiState(
                 val grams = DecimalInput.parse(row.grams, NumberKind.Positive) as? ParseResult.Ok ?: return null
                 parts += Nutrition.IngredientPart(per100, grams.value)
             }
-            val cooked = DecimalInput.parse(cooked, NumberKind.Positive) as? ParseResult.Ok ?: return null
-            return Nutrition.recipe(parts, cooked.value)
+            return Nutrition.recipe(parts, parts.sumOf { it.grams })
         }
 }
 
@@ -136,7 +134,6 @@ class FoodEditorViewModel(
                                 ready = true,
                                 products = products,
                                 name = recipe.name,
-                                cooked = Format.inputNumber(recipe.cookedWeightGrams),
                                 rows = recipe.ingredients.map { ingredient ->
                                     IngredientRow(
                                         key = UUID.randomUUID().toString(),
@@ -196,11 +193,6 @@ class FoodEditorViewModel(
         clearError(FormKeys.CARBS)
     }
 
-    fun onCooked(value: String) {
-        _state.update { it.copy(cooked = value) }
-        clearError(FormKeys.COOKED_WEIGHT)
-    }
-
     fun addRow() = _state.update { it.copy(rows = it.rows + newRow(), errors = it.errors - FormKeys.INGREDIENTS) }
 
     fun removeRow(key: String) = _state.update { it.copy(rows = it.rows.filterNot { row -> row.key == key }) }
@@ -247,7 +239,7 @@ class FoodEditorViewModel(
             }
             val knownIds = current.products.mapTo(HashSet()) { it.id }
             val inputs = current.rows.map { IngredientInput(it.productId, it.grams) }
-            when (val parsed = Validation.recipe(current.name, current.cooked, inputs, knownIds)) {
+            when (val parsed = Validation.recipe(current.name, inputs, knownIds)) {
                 is ValidationResult.Invalid -> _state.update { it.copy(errors = parsed.errors) }
                 is ValidationResult.Valid -> {
                     _state.update { it.copy(errors = emptyMap()) }

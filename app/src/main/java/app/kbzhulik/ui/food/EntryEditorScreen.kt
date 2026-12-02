@@ -6,12 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
 import app.kbzhulik.domain.DateKeys
-import app.kbzhulik.ui.common.AppTextField
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.FlowScreen
 import app.kbzhulik.ui.common.PrimaryButton
@@ -51,15 +48,18 @@ fun EntryEditorScreen(
                 Text(stringResource(R.string.date_line, DateKeys.formatLong(entry.date)))
                 SelectedFood(chosen.kind, chosen.name)
                 SecondaryButton(stringResource(R.string.entry_pick_other), onPickOther)
-                AppTextField(
-                    label = stringResource(R.string.portion_grams_label),
-                    value = state.grams,
-                    onValueChange = viewModel::onGrams,
-                    errorRes = state.gramsError,
-                    keyboardType = KeyboardType.Decimal,
-                    imeAction = ImeAction.Done,
+                PortionAmountFields(
+                    grams = state.grams,
+                    share = state.share,
+                    gramsError = state.gramsError,
+                    shareError = state.shareError,
+                    shareHint = stringResource(
+                        if (state.activeUnit == null) R.string.portion_share_unknown else shareHint(chosen.kind),
+                    ),
+                    onGrams = viewModel::onGrams,
+                    onShare = viewModel::onShare,
                 )
-                PortionPreview(state.preview, state.grams.isNotBlank())
+                PortionPreview(state.preview, state.grams.isNotBlank() || state.share.isNotBlank())
                 state.formError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
             }
         }

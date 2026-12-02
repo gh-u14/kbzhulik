@@ -7,9 +7,9 @@ object FormKeys {
     const val PROTEIN = "protein"
     const val FAT = "fat"
     const val CARBS = "carbs"
-    const val COOKED_WEIGHT = "cookedWeight"
     const val INGREDIENTS = "ingredients"
     const val GRAMS = "grams"
+    const val SHARE = "share"
 
     fun ingredientProduct(index: Int) = "ingredient-$index-product"
     fun ingredientGrams(index: Int) = "ingredient-$index-grams"
@@ -56,9 +56,9 @@ object Validation {
         return ValidationResult.Valid(ProductForm(name.trim(), k.value, p.value, f.value, c.value))
     }
 
+    /** Масса всего блюда — сумма масс ингредиентов. Поле готового блюда форма не спрашивает. */
     fun recipe(
         name: String,
-        cookedWeight: String,
         ingredients: List<IngredientInput>,
         knownProductIds: Set<String>,
     ): ValidationResult<RecipeForm> {
@@ -73,15 +73,20 @@ object Validation {
             if (grams is ParseResult.Error) errors[FormKeys.ingredientGrams(index)] = grams.error
             if (known && grams is ParseResult.Ok) parsed += RecipeIngredient(row.productId, grams.value)
         }
-        val cooked = DecimalInput.parse(cookedWeight, NumberKind.Positive)
-        if (cooked is ParseResult.Error) errors[FormKeys.COOKED_WEIGHT] = cooked.error
-        if (errors.isNotEmpty() || cooked !is ParseResult.Ok) return ValidationResult.Invalid(errors)
-        return ValidationResult.Valid(RecipeForm(name.trim(), cooked.value, parsed))
+        if (errors.isNotEmpty()) return ValidationResult.Invalid(errors)
+        val whole = parsed.sumOf { it.grams }
+        return ValidationResult.Valid(RecipeForm(name.trim(), whole, parsed))
     }
 
     fun portionGrams(raw: String): ValidationResult<Double> =
         when (val parsed = DecimalInput.parse(raw, NumberKind.Positive)) {
             is ParseResult.Ok -> ValidationResult.Valid(parsed.value)
             is ParseResult.Error -> ValidationResult.Invalid(mapOf(FormKeys.GRAMS to parsed.error))
+        }
+
+    fun portionShare(raw: String): ValidationResult<Double> =
+        when (val parsed = DecimalInput.parse(raw, NumberKind.Positive)) {
+            is ParseResult.Ok -> ValidationResult.Valid(parsed.value)
+            is ParseResult.Error -> ValidationResult.Invalid(mapOf(FormKeys.SHARE to parsed.error))
         }
 }

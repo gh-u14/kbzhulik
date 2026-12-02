@@ -80,6 +80,8 @@ data class FoodSummary(
     val lastUsedAt: Long?,
     /** `null`, если КБЖУ блюда не удаётся рассчитать. */
     val per100: Nutrients?,
+    /** Граммы одной доли: у продукта 100, у блюда масса всего блюда. */
+    val shareGrams: Double = 100.0,
 )
 
 data class FoodRef(val kind: FoodKind, val id: String)

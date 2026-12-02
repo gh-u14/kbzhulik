@@ -118,7 +118,10 @@ class DiaryServiceTest {
         // Рецепт с архивным продуктом продолжает считаться.
         val summary = assertNotNull(service.getFoodSummary(FoodKind.Recipe, porridge))
         assertEquals(118.4, assertNotNull(summary.per100).kcal, 1e-9)
-        assertEquals(true, assertNotNull(service.getFoodSummary(FoodKind.Product, oatmeal)).archived)
+        assertEquals(250.0, summary.shareGrams, 1e-9)
+        val product = assertNotNull(service.getFoodSummary(FoodKind.Product, oatmeal))
+        assertEquals(true, product.archived)
+        assertEquals(100.0, product.shareGrams, 1e-9)
     }
 
     @Test

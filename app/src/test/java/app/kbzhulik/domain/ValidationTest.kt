@@ -25,23 +25,22 @@ class ValidationTest {
     @Test
     fun `блюдо требует ингредиент, продукт из словаря и массы больше нуля`() {
         val known = setOf("p1")
-        val empty = assertIs<ValidationResult.Invalid>(Validation.recipe("Каша", "250", emptyList(), known)).errors
+        val empty = assertIs<ValidationResult.Invalid>(Validation.recipe("Каша", emptyList(), known)).errors
         assertEquals(FieldError.NeedIngredient, empty[FormKeys.INGREDIENTS])
 
         val bad = assertIs<ValidationResult.Invalid>(
-            Validation.recipe("", "0", listOf(IngredientInput("", "10"), IngredientInput("p1", "0")), known),
+            Validation.recipe("", listOf(IngredientInput("", "10"), IngredientInput("p1", "0")), known),
         ).errors
         assertEquals(FieldError.NameRequired, bad[FormKeys.NAME])
         assertEquals(FieldError.PickProduct, bad[FormKeys.ingredientProduct(0)])
         assertEquals(FieldError.NotPositive, bad[FormKeys.ingredientGrams(1)])
-        assertEquals(FieldError.NotPositive, bad[FormKeys.COOKED_WEIGHT])
     }
 
     @Test
-    fun `корректное блюдо`() {
-        val result = Validation.recipe(" Каша ", "250", listOf(IngredientInput("p1", "80"), IngredientInput("p2", "220,5")), setOf("p1", "p2"))
+    fun `корректное блюдо берёт массу всего блюда из ингредиентов`() {
+        val result = Validation.recipe(" Каша ", listOf(IngredientInput("p1", "80"), IngredientInput("p2", "220,5")), setOf("p1", "p2"))
         assertEquals(
-            ValidationResult.Valid(RecipeForm("Каша", 250.0, listOf(RecipeIngredient("p1", 80.0), RecipeIngredient("p2", 220.5)))),
+            ValidationResult.Valid(RecipeForm("Каша", 300.5, listOf(RecipeIngredient("p1", 80.0), RecipeIngredient("p2", 220.5)))),
             result,
         )
     }
@@ -51,5 +50,7 @@ class ValidationTest {
         assertEquals(ValidationResult.Valid(125.0), Validation.portionGrams("125"))
         assertEquals(FieldError.Empty, assertIs<ValidationResult.Invalid>(Validation.portionGrams("")).errors[FormKeys.GRAMS])
         assertEquals(FieldError.NotPositive, assertIs<ValidationResult.Invalid>(Validation.portionGrams("0")).errors[FormKeys.GRAMS])
+        assertEquals(ValidationResult.Valid(0.5), Validation.portionShare("0,5"))
+        assertEquals(FieldError.Empty, assertIs<ValidationResult.Invalid>(Validation.portionShare("")).errors[FormKeys.SHARE])
     }
 }

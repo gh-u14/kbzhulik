@@ -13,6 +13,7 @@ import app.kbzhulik.domain.FormKeys
 import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
+import app.kbzhulik.domain.PortionField
 import app.kbzhulik.domain.Validation
 import app.kbzhulik.domain.ValidationResult
 import app.kbzhulik.ui.common.SubmitLock
@@ -24,22 +25,38 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class FoodSelection(val kind: FoodKind, val id: String, val name: String, val per100: Nutrients)
+data class FoodSelection(
+    val kind: FoodKind,
+    val id: String,
+    val name: String,
+    val per100: Nutrients,
+    val shareGrams: Double,
+)
 
 data class EntryEditorUiState(
     val loading: Boolean = true,
     val missing: Boolean = false,
     val entry: DiaryEntry? = null,
     val grams: String = "",
+    val share: String = "",
+    /** Масса одной доли исходной позиции. `null`, если блюдо уже не найти. */
+    val unitGrams: Double? = null,
+    val edited: PortionField = PortionField.Grams,
     /** Явно выбранная другая позиция. `null` — остаётся позиция записи со своим снимком. */
     val selection: FoodSelection? = null,
     @StringRes val gramsError: Int? = null,
+    @StringRes val shareError: Int? = null,
     @StringRes val formError: Int? = null,
     val busy: Boolean = false,
     val done: Boolean = false,
 ) {
+    val activeUnit: Double?
+        get() = selection?.shareGrams ?: unitGrams
+
     val chosen: FoodSelection?
-        get() = selection ?: entry?.let { FoodSelection(it.foodKind, it.foodId, it.nameSnapshot, it.per100) }
+        get() = selection ?: entry?.let {
+            FoodSelection(it.foodKind, it.foodId, it.nameSnapshot, it.per100, unitGrams ?: Nutrition.PRODUCT_SHARE_GRAMS)
+        }
 
     val foodChanged: Boolean
         get() {
@@ -51,9 +68,10 @@ data class EntryEditorUiState(
     val preview: Nutrients?
         get() {
             val current = entry ?: return null
-            val parsed = Validation.portionGrams(grams) as? ValidationResult.Valid ?: return null
+            val unit = activeUnit ?: return null
+            val gramsValue = (resolvePortion(edited, grams, share, unit) as? ValidationResult.Valid)?.value ?: return null
             val per100 = if (foodChanged) selection?.per100 ?: return null else current.per100
-            return Nutrition.portion(per100, parsed.value)
+            return Nutrition.portion(per100, gramsValue)
         }
 }
 
@@ -74,11 +92,20 @@ class EntryEditorViewModel(
 
     init {
         viewModelScope.launch {
-            attempt { service.getEntry(entryId) }
-                .onSuccess { entry ->
+            attempt {
+                val entry = service.getEntry(entryId)
+                entry to entry?.let { shareUnit(it) }
+            }
+                .onSuccess { (entry, unit) ->
                     _state.update {
                         if (entry == null) it.copy(loading = false, missing = true)
-                        else it.copy(loading = false, entry = entry, grams = Format.inputNumber(entry.portionGrams))
+                        else it.copy(
+                            loading = false,
+                            entry = entry,
+                            grams = Format.inputNumber(entry.portionGrams),
+                            share = if (unit != null) Format.inputNumber(Nutrition.shareForGrams(entry.portionGrams, unit)) else "",
+                            unitGrams = unit,
+                        )
                     }
                 }
                 .onFailure { _state.update { it.copy(loading = false, missing = true) } }
@@ -102,21 +129,64 @@ class EntryEditorViewModel(
                 if (food == null || per100 == null) {
                     _state.update { it.copy(formError = R.string.portion_no_nutrients) }
                 } else {
-                    _state.update { it.copy(selection = FoodSelection(food.kind, food.id, food.name, per100), formError = null) }
+                    _state.update { current ->
+                        val picked = FoodSelection(food.kind, food.id, food.name, per100, food.shareGrams)
+                        val next = current.copy(selection = picked, formError = null)
+                        when (current.edited) {
+                            PortionField.Grams -> next.copy(
+                                share = Nutrition.mirrorPortion(current.grams, food.shareGrams, fromGrams = true) ?: current.share,
+                            )
+                            PortionField.Share -> next.copy(
+                                grams = Nutrition.mirrorPortion(current.share, food.shareGrams, fromGrams = false) ?: current.grams,
+                            )
+                        }
+                    }
                 }
             }
             .onFailure { _state.update { it.copy(formError = R.string.portion_no_nutrients) } }
     }
 
-    fun onGrams(value: String) = _state.update { it.copy(grams = value, gramsError = null, formError = null) }
+    fun onGrams(value: String) = _state.update { current ->
+        val unit = current.activeUnit
+        val share = if (unit != null) Nutrition.mirrorPortion(value, unit, fromGrams = true) else null
+        current.copy(
+            grams = value,
+            share = share ?: current.share,
+            edited = PortionField.Grams,
+            gramsError = null,
+            shareError = null,
+            formError = null,
+        )
+    }
+
+    fun onShare(value: String) = _state.update { current ->
+        val unit = current.activeUnit
+        val grams = if (unit != null) Nutrition.mirrorPortion(value, unit, fromGrams = false) else null
+        current.copy(
+            share = value,
+            grams = grams ?: current.grams,
+            edited = PortionField.Share,
+            gramsError = null,
+            shareError = null,
+            formError = null,
+        )
+    }
 
     fun submit() {
         lock.run {
             val current = _state.value
             val entry = current.entry ?: return@run
-            when (val parsed = Validation.portionGrams(current.grams)) {
-                is ValidationResult.Invalid -> {
-                    _state.update { it.copy(gramsError = parsed.errors[FormKeys.GRAMS]?.messageRes()) }
+            val unit = current.activeUnit
+            if (current.edited == PortionField.Share && (unit == null || !(unit > 0.0))) {
+                _state.update { it.copy(shareError = R.string.portion_share_unknown) }
+                return@run
+            }
+            when (val parsed = resolvePortion(current.edited, current.grams, current.share, unit ?: 1.0)) {
+                is ValidationResult.Invalid -> _state.update {
+                    it.copy(
+                        gramsError = parsed.errors[FormKeys.GRAMS]?.messageRes(),
+                        shareError = parsed.errors[FormKeys.SHARE]?.messageRes(),
+                    )
                 }
                 is ValidationResult.Valid -> {
                     val food = if (current.foodChanged) current.selection?.let { FoodRef(it.kind, it.id) } else null
@@ -126,6 +196,11 @@ class EntryEditorViewModel(
                 }
             }
         }
+    }
+
+    private suspend fun shareUnit(entry: DiaryEntry): Double? = when (entry.foodKind) {
+        FoodKind.Product -> Nutrition.PRODUCT_SHARE_GRAMS
+        FoodKind.Recipe -> service.getRecipe(entry.foodId)?.cookedWeightGrams?.takeIf { it > 0.0 }
     }
 
     companion object {

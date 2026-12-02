@@ -86,9 +86,13 @@
   <!-- Порция и запись -->
   <string name="portion_title">Порция</string>
   <string name="portion_grams_label">Вес порции, г</string>
+  <string name="portion_share_label">Доля</string>
+  <string name="portion_share_product">1 — это 100 г</string>
+  <string name="portion_share_recipe">1 — это всё блюдо</string>
+  <string name="portion_share_unknown">Долю сейчас не посчитать — укажите массу.</string>
   <string name="portion_preview">Порция: %s</string>
-  <string name="portion_hint_enter">Укажите массу — КБЖУ пересчитаются сразу.</string>
-  <string name="portion_hint_invalid">Введите массу больше нуля, чтобы увидеть КБЖУ.</string>
+  <string name="portion_hint_enter">Укажите массу или долю — КБЖУ пересчитаются сразу.</string>
+  <string name="portion_hint_invalid">Введите массу или долю больше нуля, чтобы увидеть КБЖУ.</string>
   <string name="portion_add">Добавить</string>
   <string name="portion_not_found">Позиция не найдена.</string>
   <string name="portion_no_nutrients">Не удалось рассчитать КБЖУ этой позиции.</string>
@@ -112,11 +116,9 @@
   <!-- Редактор позиции -->
   <string name="food_name">Название</string>
   <string name="kcal_100">Ккал на 100 г</string>
-  <string name="protein_100">Белки на 100 г</string>
-  <string name="fat_100">Жиры на 100 г</string>
-  <string name="carbs_100">Углеводы на 100 г</string>
-  <string name="kcal_hint">Укажите калорийность с этикетки. Она не вычисляется из БЖУ. Уже записанные порции сохраняют прежние значения.</string>
-  <string name="recipe_hint">Рецепт состоит только из продуктов. Новые порции считают текущие КБЖУ продуктов, старые записи не меняются.</string>
+  <string name="macro_protein">белки</string>
+  <string name="macro_fat">жиры</string>
+  <string name="macro_carbs">углеводы</string>
   <string name="need_product_first">Сначала добавьте в словарь хотя бы один продукт.</string>
   <string name="ingredient_title">Ингредиент</string>
   <string name="ingredient_product">Продукт</string>
@@ -126,11 +128,9 @@
   <string name="ingredient_grams">Масса, г</string>
   <string name="ingredient_remove">Удалить ингредиент</string>
   <string name="ingredient_add">Добавить ингредиент</string>
-  <string name="cooked_weight">Масса готового блюда, г</string>
-  <string name="cooked_hint">Взвесьте всё блюдо после приготовления без посуды</string>
   <string name="recipe_total">Всё блюдо: %s</string>
   <string name="recipe_per_100">На 100 г: %s</string>
-  <string name="recipe_preview_hint">Расчёт появится, когда ингредиенты и масса готового блюда будут заполнены.</string>
+  <string name="recipe_preview_hint">Расчёт появится, когда ингредиенты будут заполнены.</string>
   <string name="archive">Архивировать</string>
   <string name="archive_title">Архивировать позицию?</string>
   <string name="archive_message">Позиция исчезнет из поиска и новых записей. История дневника и уже составленные рецепты сохранятся.</string>

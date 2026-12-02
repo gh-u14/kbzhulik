@@ -51,20 +51,52 @@ fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () ->
             else -> {
                 Text(stringResource(R.string.date_line, DateKeys.formatLong(viewModel.dateKey)))
                 SelectedFood(food.kind, food.name)
-                AppTextField(
-                    label = stringResource(R.string.portion_grams_label),
-                    value = state.grams,
-                    onValueChange = viewModel::onGrams,
-                    errorRes = state.gramsError,
-                    keyboardType = KeyboardType.Decimal,
-                    imeAction = ImeAction.Done,
+                PortionAmountFields(
+                    grams = state.grams,
+                    share = state.share,
+                    gramsError = state.gramsError,
+                    shareError = state.shareError,
+                    shareHint = stringResource(shareHint(food.kind)),
+                    onGrams = viewModel::onGrams,
+                    onShare = viewModel::onShare,
                 )
-                PortionPreview(state.preview, state.grams.isNotBlank())
+                PortionPreview(state.preview, state.grams.isNotBlank() || state.share.isNotBlank())
                 state.formError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
             }
         }
     }
 }
+
+@Composable
+fun PortionAmountFields(
+    grams: String,
+    share: String,
+    gramsError: Int?,
+    shareError: Int?,
+    shareHint: String,
+    onGrams: (String) -> Unit,
+    onShare: (String) -> Unit,
+) {
+    AppTextField(
+        label = stringResource(R.string.portion_grams_label),
+        value = grams,
+        onValueChange = onGrams,
+        errorRes = gramsError,
+        keyboardType = KeyboardType.Decimal,
+        imeAction = ImeAction.Next,
+    )
+    AppTextField(
+        label = stringResource(R.string.portion_share_label),
+        value = share,
+        onValueChange = onShare,
+        errorRes = shareError,
+        hint = shareHint,
+        keyboardType = KeyboardType.Decimal,
+        imeAction = ImeAction.Done,
+    )
+}
+
+fun shareHint(kind: FoodKind): Int = if (kind == FoodKind.Product) R.string.portion_share_product else R.string.portion_share_recipe
 
 @Composable
 fun SelectedFood(kind: FoodKind, name: String) {

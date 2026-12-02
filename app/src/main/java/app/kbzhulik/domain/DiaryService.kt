@@ -64,10 +64,18 @@ class DiaryService(
         val recipes = store.recipes()
         val productMap = products.associateBy { it.id }
         val productSummaries = products.map {
-            FoodSummary(FoodKind.Product, it.id, it.name, it.archived, it.lastUsedAt, it.per100)
+            FoodSummary(FoodKind.Product, it.id, it.name, it.archived, it.lastUsedAt, it.per100, Nutrition.PRODUCT_SHARE_GRAMS)
         }
         val recipeSummaries = recipes.map {
-            FoodSummary(FoodKind.Recipe, it.id, it.name, it.archived, it.lastUsedAt, Nutrition.recipePer100(it, productMap))
+            FoodSummary(
+                FoodKind.Recipe,
+                it.id,
+                it.name,
+                it.archived,
+                it.lastUsedAt,
+                Nutrition.recipePer100(it, productMap),
+                it.cookedWeightGrams,
+            )
         }
         return productSummaries + recipeSummaries
     }

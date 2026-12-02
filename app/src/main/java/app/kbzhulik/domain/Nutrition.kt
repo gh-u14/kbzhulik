@@ -3,6 +3,9 @@ package app.kbzhulik.domain
 // Полная точность. Округление — только в Format.kt.
 // Калории вводятся с этикетки и не вычисляются по 4/9/4.
 
+/** Какое поле порции пользователь правил последним. Сохраняются граммы. */
+enum class PortionField { Grams, Share }
+
 object Nutrition {
     fun scale(value: Nutrients, factor: Double): Nutrients = Nutrients(
         kcal = value.kcal * factor,
@@ -41,6 +44,25 @@ object Nutrition {
             parts += IngredientPart(product.per100, ingredient.grams)
         }
         return recipe(parts, recipe.cookedWeightGrams)?.per100
+    }
+
+    /** Граммы одной доли продукта. */
+    const val PRODUCT_SHARE_GRAMS = 100.0
+
+    fun gramsForShare(share: Double, unitGrams: Double): Double = share * unitGrams
+
+    fun shareForGrams(grams: Double, unitGrams: Double): Double = grams / unitGrams
+
+    /**
+     * Текст парного поля порции.
+     * Пустой ввод даёт пустую строку. Неполное число даёт `null`: парное поле не менять.
+     */
+    fun mirrorPortion(raw: String, unitGrams: Double, fromGrams: Boolean): String? {
+        if (!(unitGrams > 0.0)) return null
+        if (raw.isBlank()) return ""
+        val parsed = DecimalInput.parse(raw, NumberKind.Positive) as? ParseResult.Ok ?: return null
+        val other = if (fromGrams) shareForGrams(parsed.value, unitGrams) else gramsForShare(parsed.value, unitGrams)
+        return Format.inputNumber(other)
     }
 
     fun portion(per100: Nutrients, portionGrams: Double): Nutrients = scale(per100, portionGrams / 100)

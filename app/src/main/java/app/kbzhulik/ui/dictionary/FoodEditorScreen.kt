@@ -1,13 +1,19 @@
 package app.kbzhulik.ui.dictionary
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -19,8 +25,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
@@ -121,31 +132,9 @@ private fun EditorForm(state: FoodEditorUiState, vm: FoodEditorViewModel) {
             value = state.kcal,
             onValueChange = vm::onKcal,
             errorRes = error(FormKeys.KCAL),
-            hint = stringResource(R.string.kcal_hint),
             keyboardType = KeyboardType.Decimal,
         )
-        AppTextField(
-            label = stringResource(R.string.protein_100),
-            value = state.protein,
-            onValueChange = vm::onProtein,
-            errorRes = error(FormKeys.PROTEIN),
-            keyboardType = KeyboardType.Decimal,
-        )
-        AppTextField(
-            label = stringResource(R.string.fat_100),
-            value = state.fat,
-            onValueChange = vm::onFat,
-            errorRes = error(FormKeys.FAT),
-            keyboardType = KeyboardType.Decimal,
-        )
-        AppTextField(
-            label = stringResource(R.string.carbs_100),
-            value = state.carbs,
-            onValueChange = vm::onCarbs,
-            errorRes = error(FormKeys.CARBS),
-            keyboardType = KeyboardType.Decimal,
-            imeAction = ImeAction.Done,
-        )
+        MacroRow(state, vm, ::error)
     } else {
         RecipeSection(state, vm, ::error)
     }
@@ -155,8 +144,82 @@ private fun EditorForm(state: FoodEditorUiState, vm: FoodEditorViewModel) {
 }
 
 @Composable
+private fun MacroRow(state: FoodEditorUiState, vm: FoodEditorViewModel, error: (String) -> Int?) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        MacroField(
+            caption = stringResource(R.string.macro_protein),
+            value = state.protein,
+            onValueChange = vm::onProtein,
+            errorRes = error(FormKeys.PROTEIN),
+            modifier = Modifier.weight(1f),
+        )
+        MacroField(
+            caption = stringResource(R.string.macro_fat),
+            value = state.fat,
+            onValueChange = vm::onFat,
+            errorRes = error(FormKeys.FAT),
+            modifier = Modifier.weight(1f),
+        )
+        MacroField(
+            caption = stringResource(R.string.macro_carbs),
+            value = state.carbs,
+            onValueChange = vm::onCarbs,
+            errorRes = error(FormKeys.CARBS),
+            modifier = Modifier.weight(1f),
+            imeAction = ImeAction.Done,
+        )
+    }
+}
+
+@Composable
+private fun MacroField(
+    caption: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    @StringRes errorRes: Int?,
+    modifier: Modifier = Modifier,
+    imeAction: ImeAction = ImeAction.Next,
+) {
+    val errorText = errorRes?.let { stringResource(it) }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics {
+                    contentDescription = caption
+                    if (errorText != null) error(errorText)
+                },
+            isError = errorText != null,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
+        )
+        Text(
+            text = caption,
+            modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        if (errorText != null) {
+            Text(
+                text = errorText,
+                modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
 private fun RecipeSection(state: FoodEditorUiState, vm: FoodEditorViewModel, error: (String) -> Int?) {
-    Text(stringResource(R.string.recipe_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (state.products.all { it.archived }) {
         Text(stringResource(R.string.need_product_first), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -175,15 +238,6 @@ private fun RecipeSection(state: FoodEditorUiState, vm: FoodEditorViewModel, err
     }
     error(FormKeys.INGREDIENTS)?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
     SecondaryButton(stringResource(R.string.ingredient_add), vm::addRow)
-    AppTextField(
-        label = stringResource(R.string.cooked_weight),
-        value = state.cooked,
-        onValueChange = vm::onCooked,
-        errorRes = error(FormKeys.COOKED_WEIGHT),
-        hint = stringResource(R.string.cooked_hint),
-        keyboardType = KeyboardType.Decimal,
-        imeAction = ImeAction.Done,
-    )
     val preview = state.recipePreview
     if (preview != null) {
         AppCard(Modifier.fillMaxWidth()) {
@@ -214,7 +268,7 @@ private fun IngredientCard(
     val matches = if (row.productId.isNotEmpty() || needle.isEmpty()) {
         emptyList()
     } else {
-        products.filter { !it.archived && it.name.lowercase(RU).contains(needle) }.take(8)
+        products.filter { !it.archived && it.name.lowercase(RU).contains(needle) }
     }
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -240,12 +294,7 @@ private fun IngredientCard(
                 if (needle.isNotEmpty() && matches.isEmpty()) {
                     Text(stringResource(R.string.ingredient_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                matches.forEach { product ->
-                    TextButton(
-                        onClick = { onPick(product) },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    ) { Text(product.name, modifier = Modifier.fillMaxWidth()) }
-                }
+                ProductMatches(matches, onPick)
             }
             AppTextField(
                 label = stringResource(R.string.ingredient_grams),
@@ -261,4 +310,29 @@ private fun IngredientCard(
     }
 }
 
+@Composable
+private fun ProductMatches(matches: List<FoodSummary>, onPick: (FoodSummary) -> Unit) {
+    if (matches.isEmpty()) return
+    val rows: @Composable () -> Unit = {
+        matches.forEach { product ->
+            TextButton(
+                onClick = { onPick(product) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = MatchRowHeight),
+            ) { Text(product.name, modifier = Modifier.fillMaxWidth()) }
+        }
+    }
+    if (matches.size > MatchWindowRows) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .height(MatchRowHeight * MatchWindowRows)
+                .verticalScroll(rememberScrollState()),
+        ) { rows() }
+    } else {
+        rows()
+    }
+}
+
 private val RU = java.util.Locale.forLanguageTag("ru")
+private val MatchRowHeight = 48.dp
+private const val MatchWindowRows = 5
