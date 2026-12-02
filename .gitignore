@@ -7,6 +7,7 @@ captures/
 *.iml
 *.apk
 # Только APK из update/latest.json. При новой версии замени имя файла.
-!apk_versions/kbzhulik-native-debug-1.8.0.apk
+!apk_versions/kbzhulik-native-1.9.0.apk
+keystore/
 .DS_Store
 .kotlin/

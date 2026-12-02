@@ -28,7 +28,6 @@ sealed interface UpdateDecision {
 object AppUpdate {
     const val MANIFEST_URL = "https://raw.githubusercontent.com/gh-u14/kbzhulik/main/update/latest.json"
     const val MAX_MANIFEST_BYTES = 16 * 1024
-    const val MAX_APK_BYTES = 80L * 1024 * 1024
 
     fun parse(text: String): ManifestRead {
         val root = try {

@@ -1,6 +1,6 @@
 # КБЖУлик — нативное приложение для Android
 
-Личный дневник питания на Kotlin и Jetpack Compose. Словарь продуктов и блюд, записи за любой день, КБЖУ, вес тела, резервная копия в JSON. Дневник лежит в базе Room внутри приложения, сервера для него нет. Сеть нужна только кнопке «Проверить обновления»: она читает описание версии на GitHub и может скачать APK.
+Личный дневник питания на Kotlin и Jetpack Compose. Словарь продуктов и блюд, записи за любой день, КБЖУ, вес тела, резервная копия в JSON. Дневник лежит в базе Room внутри приложения, сервера для него нет. Сеть нужна только кнопке «Проверить обновления»: она читает описание версии на GitHub и открывает загрузку APK в браузере.
 
 Это переписанная версия PWA из `../project_k`. PWA и Capacitor-APK остались как есть. Расчёты, снимок порции и формат резервной копии версии 1 повторяют `project_k/src/lib`, `project_k/src/db` и `project_k/src/backup`.
 
@@ -21,18 +21,21 @@ export JAVA_HOME=~/Library/Java/jdk-21.0.13.1+2/Contents/Home
 cd kbzhulik
 
 ./gradlew :app:testDebugUnitTest      # unit-тесты предметного слоя, JVM
-./gradlew :app:assembleDebug          # debug-APK
+./gradlew :app:assembleDebug          # локальная debug-сборка, на телефон не ставить
+./gradlew :app:assembleRelease        # подписанный APK для телефона
 ./gradlew :app:lintDebug              # lint
 ./gradlew :app:assembleDebugAndroidTest   # сборка тестов Room для устройства
 ./gradlew :app:connectedDebugAndroidTest  # запуск тестов Room, нужен телефон или эмулятор (проверено на эмуляторе API 36)
 ```
 
-Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копии для телефона лежат в `apk_versions/`: `kbzhulik-native-debug-<versionName>.apk`. Сейчас это `apk_versions/kbzhulik-native-debug-1.8.0.apk`. В git входит только этот текущий файл (исключение в `.gitignore`). Старые копии остаются на диске и в git не попадают.
+Файл для телефона — подписанный release: `app/build/outputs/apk/release/app-release.apk`. Копия лежит в `apk_versions/kbzhulik-native-<versionName>.apk`. Сейчас это `apk_versions/kbzhulik-native-1.9.0.apk`. В git входит только этот текущий файл (исключение в `.gitignore`). Старые копии остаются на диске и в git не попадают. Debug-APK на телефон не ставить.
+
+Подпись release берётся из `keystore/signing.properties` и `keystore/kbzhulik-release.jks`. Каталог `keystore/` в git не входит: это единственный ключ, которым ставятся обновления поверх. Скопируйте его в надёжное место. Потеря ключа означает, что новую сборку нельзя поставить поверх старой без удаления приложения.
 
 ## Структура
 
 - `domain` — чистый Kotlin без Android API: КБЖУ, форматирование, даты, разбор чисел, поиск, проверка форм, резервная копия, `DiaryService` поверх интерфейса `DiaryStore`.
-- `data` — Room (`AppDatabase`, entities, DAO), `RoomDiaryStore`, чтение и запись файла копии, загрузка обновления с GitHub.
+- `data` — Room (`AppDatabase`, entities, DAO), `RoomDiaryStore`, чтение и запись файла копии, чтение описания версии с GitHub.
 - `ui` — Compose-экраны, `ViewModel` и навигация. Зависимости собирает `AppContainer`, DI-фреймворка нет.
 
 База Room версии 1. Схема экспортируется в `app/schemas`. Следующее изменение схемы — `version = 2` и явная `Migration`; `fallbackToDestructiveMigration` не использовать.
@@ -47,12 +50,14 @@ Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копии для тел
 
 Файл ставят вручную: разрешите установку из источника, откройте APK. Удаление приложения или очистка его данных удаляет базу.
 
+С 1.9.0 сборка подписана отдельным ключом, не debug-сертификатом Android. Если на телефоне уже стоит 1.8.0 или более ранняя сборка из этого репозитория, установщик откажется заменить её: подписи не совпадут. Сначала экспортируйте дневник, удалите старое приложение, поставьте `apk_versions/kbzhulik-native-1.9.0.apk` и восстановите файл.
+
 ### Если на телефоне стоит Capacitor-версия из `project_k`
 
 У приложений разные `applicationId` (у нового `app.kbzhulik`), поэтому они ставятся рядом и не заменяют друг друга. Базу IndexedDB нативное приложение не читает, данные переносятся только через JSON:
 
 1. В старом приложении: Настройки → «Экспорт данных», сохраните файл в «Файлы».
-2. Установите `apk_versions/kbzhulik-native-debug-1.8.0.apk`.
+2. Установите `apk_versions/kbzhulik-native-1.9.0.apk`.
 3. В новом: Настройки → «Восстановить из файла», выберите JSON, проверьте сводку и подтвердите замену.
 
 Старое приложение удалять не обязательно, удалите его после проверки данных. Файл из PWA в браузере читается так же.
@@ -69,20 +74,22 @@ Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копии для тел
 
 ## Обновление
 
-Настройки → «Проверить обновления» читает [update/latest.json](update/latest.json) с ветки `main`: `https://raw.githubusercontent.com/gh-u14/kbzhulik/main/update/latest.json`. Если `versionCode` в файле больше, чем у установленного приложения, «Скачать и установить» берёт APK по `apkUrl` и открывает системный установщик. На Android 8 и новее один раз нужно разрешить КБЖУлику установку приложений. Подпись нового APK должна совпадать с уже установленным (сборка с этого Mac). Дневник сохраняется, пока приложение не удалено.
+Настройки → «Проверить обновления» читает [update/latest.json](update/latest.json) с ветки `main`: `https://raw.githubusercontent.com/gh-u14/kbzhulik/main/update/latest.json`. Если `versionCode` в файле больше, чем у установленного приложения, «Открыть загрузку» открывает `apkUrl` в браузере. Дальше файл ставит установщик Android, не само приложение. Подпись нового APK должна совпадать с уже установленным (ключ из `keystore/` на этом Mac). Дневник сохраняется, пока приложение не удалено.
+
+Приложение не запрашивает право ставить другие пакеты и не скачивает APK само. Иначе Google Защита помечает установку как вредоносную. На телефон кладётся release без `android:debuggable`, не debug-сборка.
 
 Чтобы выложить версию:
 
-1. Поднять `versionCode` и `versionName`, собрать APK в `apk_versions/`.
-2. В `.gitignore` заменить исключение на `!apk_versions/kbzhulik-native-debug-<versionName>.apk`. Предыдущий APK из индекса убрать, файл на диске оставить.
-3. Записать в `update/latest.json` новые `versionCode`, `versionName` и `apkUrl` на `https://raw.githubusercontent.com/gh-u14/kbzhulik/main/apk_versions/kbzhulik-native-debug-<versionName>.apk`.
-4. Отправить в `main` и `update/latest.json`, и этот APK. Пока файла нет на GitHub, скачивание не найдёт его.
+1. Поднять `versionCode` и `versionName`, собрать `./gradlew :app:assembleRelease` и скопировать APK в `apk_versions/`.
+2. В `.gitignore` заменить исключение на `!apk_versions/kbzhulik-native-<versionName>.apk`. Предыдущий APK из индекса убрать, файл на диске оставить.
+3. Записать в `update/latest.json` новые `versionCode`, `versionName` и `apkUrl` на `https://raw.githubusercontent.com/gh-u14/kbzhulik/main/apk_versions/kbzhulik-native-<versionName>.apk`.
+4. Отправить в `main` и `update/latest.json`, и этот APK. Пока файла нет на GitHub, загрузка из браузера не найдёт его.
 
-Пример для текущей версии: `apk_versions/kbzhulik-native-debug-1.8.0.apk`. Текущая версия — 1.8.0 (`versionCode` 10).
+Пример для текущей версии: `apk_versions/kbzhulik-native-1.9.0.apk`. Текущая версия — 1.9.0 (`versionCode` 11).
 
 ## Что проверено автоматически и что остаётся на телефоне
 
-Без устройства: unit-тесты предметного слоя (69 шт.: формулы, доля порции в процентах, контрольный пример овсянки, округление, даты, ввод, поиск, архив словаря, формы, выбор темы, резервная копия, описание обновления, `DiaryService` на подменном хранилище — в том числе восстановление и удаление из архива), сборка debug-APK, lint.
+Без устройства: unit-тесты предметного слоя (69 шт.: формулы, доля порции в процентах, контрольный пример овсянки, округление, даты, ввод, поиск, архив словаря, формы, выбор темы, резервная копия, описание обновления, `DiaryService` на подменном хранилище — в том числе восстановление и удаление из архива), сборка release-APK.
 
 На эмуляторе (Android 16, API 36, arm64, 1080x2400):
 
