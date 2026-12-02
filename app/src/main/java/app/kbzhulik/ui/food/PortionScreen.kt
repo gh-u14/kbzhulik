@@ -16,13 +16,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.FoodKind
-import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.ui.common.AppTextField
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.FlowScreen
 import app.kbzhulik.ui.common.KindBadge
+import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.PrimaryButton
-import app.kbzhulik.ui.common.nutrientLine
 
 @Composable
 fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () -> Unit) {
@@ -50,6 +49,7 @@ fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () ->
             food == null -> CenteredMessage(stringResource(R.string.portion_not_found), isError = true)
             else -> {
                 Text(stringResource(R.string.date_line, DateKeys.formatLong(viewModel.dateKey)))
+                NutrientTotals(state.preview)
                 SelectedFood(food.kind, food.name)
                 PortionAmountFields(
                     grams = state.grams,
@@ -60,7 +60,18 @@ fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () ->
                     onGrams = viewModel::onGrams,
                     onShare = viewModel::onShare,
                 )
-                PortionPreview(state.preview, state.grams.isNotBlank() || state.share.isNotBlank())
+                if (state.preview == null) {
+                    Text(
+                        stringResource(
+                            if (state.grams.isNotBlank() || state.share.isNotBlank()) {
+                                R.string.portion_hint_invalid
+                            } else {
+                                R.string.portion_hint_enter
+                            },
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 state.formError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
             }
         }
@@ -106,17 +117,5 @@ fun SelectedFood(kind: FoodKind, name: String) {
     ) {
         KindBadge(kind)
         Text(name, style = MaterialTheme.typography.titleMedium)
-    }
-}
-
-@Composable
-fun PortionPreview(preview: Nutrients?, hasInput: Boolean) {
-    if (preview != null) {
-        Text(stringResource(R.string.portion_preview, nutrientLine(preview)), style = MaterialTheme.typography.bodyLarge)
-    } else {
-        Text(
-            stringResource(if (hasInput) R.string.portion_hint_invalid else R.string.portion_hint_enter),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }

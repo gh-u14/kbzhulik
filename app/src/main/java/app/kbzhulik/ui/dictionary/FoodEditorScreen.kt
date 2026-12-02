@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -12,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -49,13 +46,13 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.FormKeys
-import app.kbzhulik.domain.Format
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppTextField
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.DangerButton
 import app.kbzhulik.ui.common.FlowScreen
+import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
 import app.kbzhulik.ui.common.messageRes
@@ -259,13 +256,7 @@ private fun RecipeSection(state: FoodEditorUiState, vm: FoodEditorViewModel, err
 private fun RecipePreview(state: FoodEditorUiState) {
     var whole by rememberSaveable { mutableStateOf(true) }
     val nutrients = state.recipePreview?.let { if (whole) it.total else it.per100 }
-    val empty = stringResource(R.string.value_unavailable)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NutrientCell(R.string.total_kcal, nutrients?.let { Format.kcal(it.kcal) } ?: empty)
-        NutrientCell(R.string.total_protein, nutrients?.let { Format.macro(it.protein) } ?: empty)
-        NutrientCell(R.string.total_fat, nutrients?.let { Format.macro(it.fat) } ?: empty)
-        NutrientCell(R.string.total_carbs, nutrients?.let { Format.macro(it.carbs) } ?: empty)
-    }
+    NutrientTotals(nutrients)
     val options = listOf(true to R.string.recipe_scope_whole, false to R.string.recipe_scope_100)
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         options.forEachIndexed { index, (isWhole, label) ->
@@ -275,22 +266,6 @@ private fun RecipePreview(state: FoodEditorUiState) {
                 shape = SegmentedButtonDefaults.itemShape(index, options.size),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(label)) }
-        }
-    }
-}
-
-@Composable
-private fun RowScope.NutrientCell(labelRes: Int, value: String) {
-    Card(
-        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-    ) {
-        Column(
-            Modifier.padding(horizontal = 4.dp, vertical = 8.dp).fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(value, style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(labelRes), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
         }
     }
 }

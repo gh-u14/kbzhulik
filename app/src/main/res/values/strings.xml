@@ -55,9 +55,9 @@
   <string name="diary_next_day">Следующий день</string>
   <string name="diary_today">Сегодня</string>
   <string name="total_kcal">ккал</string>
-  <string name="total_protein">Белки, г</string>
-  <string name="total_fat">Жиры, г</string>
-  <string name="total_carbs">Углеводы, г</string>
+  <string name="total_protein">белки</string>
+  <string name="total_fat">жиры</string>
+  <string name="total_carbs">углеводы</string>
   <string name="diary_add_food">Добавить еду</string>
   <string name="diary_empty">За этот день пока ничего не записано.</string>
   <string name="diary_read_error">Не удалось прочитать день</string>
@@ -91,7 +91,6 @@
   <string name="portion_share_product">100 — это 100 г</string>
   <string name="portion_share_recipe">100 — это всё блюдо</string>
   <string name="portion_share_unknown">Долю сейчас не посчитать — укажите массу.</string>
-  <string name="portion_preview">Порция: %s</string>
   <string name="portion_hint_enter">Укажите массу или долю — КБЖУ пересчитаются сразу.</string>
   <string name="portion_hint_invalid">Введите массу или долю больше нуля, чтобы увидеть КБЖУ.</string>
   <string name="portion_add">Добавить</string>

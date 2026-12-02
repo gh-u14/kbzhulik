@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,8 +44,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.kbzhulik.R
 import app.kbzhulik.domain.FoodKind
@@ -62,6 +66,34 @@ fun nutrientLine(value: Nutrients): String = stringResource(
 
 @Composable
 fun kindLabel(kind: FoodKind): String = stringResource(if (kind == FoodKind.Product) R.string.kind_product else R.string.kind_recipe)
+
+/** Четыре плашки КБЖУ, как итоги дня. `null` показывает «—» в каждой. */
+@Composable
+fun NutrientTotals(nutrients: Nutrients?, modifier: Modifier = Modifier) {
+    val empty = stringResource(R.string.value_unavailable)
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NutrientTotalCell(R.string.total_kcal, nutrients?.let { Format.kcal(it.kcal) } ?: empty)
+        NutrientTotalCell(R.string.total_protein, nutrients?.let { Format.macro(it.protein) } ?: empty)
+        NutrientTotalCell(R.string.total_fat, nutrients?.let { Format.macro(it.fat) } ?: empty)
+        NutrientTotalCell(R.string.total_carbs, nutrients?.let { Format.macro(it.carbs) } ?: empty)
+    }
+}
+
+@Composable
+private fun RowScope.NutrientTotalCell(labelRes: Int, value: String) {
+    Card(
+        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(
+            Modifier.padding(horizontal = 4.dp, vertical = 8.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(value, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(labelRes), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+        }
+    }
+}
 
 /**
  * Экран вне нижней навигации: заголовок с кнопкой «Назад», прокручиваемое содержимое и закреплённая панель действия.

@@ -11,6 +11,7 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.FlowScreen
+import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
 
@@ -46,6 +47,7 @@ fun EntryEditorScreen(
             entry == null || chosen == null -> CenteredMessage(stringResource(R.string.entry_not_found), isError = true)
             else -> {
                 Text(stringResource(R.string.date_line, DateKeys.formatLong(entry.date)))
+                NutrientTotals(state.preview)
                 SelectedFood(chosen.kind, chosen.name)
                 SecondaryButton(stringResource(R.string.entry_pick_other), onPickOther)
                 PortionAmountFields(
@@ -59,7 +61,18 @@ fun EntryEditorScreen(
                     onGrams = viewModel::onGrams,
                     onShare = viewModel::onShare,
                 )
-                PortionPreview(state.preview, state.grams.isNotBlank() || state.share.isNotBlank())
+                if (state.preview == null) {
+                    Text(
+                        stringResource(
+                            if (state.grams.isNotBlank() || state.share.isNotBlank()) {
+                                R.string.portion_hint_invalid
+                            } else {
+                                R.string.portion_hint_enter
+                            },
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 state.formError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
             }
         }

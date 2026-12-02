@@ -27,7 +27,7 @@ cd kbzhulik
 ./gradlew :app:connectedDebugAndroidTest  # запуск тестов Room, нужен телефон или эмулятор (проверено на эмуляторе API 36)
 ```
 
-Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копии для телефона лежат в `apk_versions/`: `kbzhulik-native-debug-<versionName>.apk`. Сейчас это `apk_versions/kbzhulik-native-debug-1.7.1.apk`. В git входит только этот текущий файл (исключение в `.gitignore`). Старые копии остаются на диске и в git не попадают.
+Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копии для телефона лежат в `apk_versions/`: `kbzhulik-native-debug-<versionName>.apk`. Сейчас это `apk_versions/kbzhulik-native-debug-1.8.0.apk`. В git входит только этот текущий файл (исключение в `.gitignore`). Старые копии остаются на диске и в git не попадают.
 
 ## Структура
 
@@ -52,7 +52,7 @@ Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копии для тел
 У приложений разные `applicationId` (у нового `app.kbzhulik`), поэтому они ставятся рядом и не заменяют друг друга. Базу IndexedDB нативное приложение не читает, данные переносятся только через JSON:
 
 1. В старом приложении: Настройки → «Экспорт данных», сохраните файл в «Файлы».
-2. Установите `apk_versions/kbzhulik-native-debug-1.7.1.apk`.
+2. Установите `apk_versions/kbzhulik-native-debug-1.8.0.apk`.
 3. В новом: Настройки → «Восстановить из файла», выберите JSON, проверьте сводку и подтвердите замену.
 
 Старое приложение удалять не обязательно, удалите его после проверки данных. Файл из PWA в браузере читается так же.
@@ -78,7 +78,7 @@ Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копии для тел
 3. Записать в `update/latest.json` новые `versionCode`, `versionName` и `apkUrl` на `https://raw.githubusercontent.com/gh-u14/kbzhulik/main/apk_versions/kbzhulik-native-debug-<versionName>.apk`.
 4. Отправить в `main` и `update/latest.json`, и этот APK. Пока файла нет на GitHub, скачивание не найдёт его.
 
-Пример для текущей версии: `apk_versions/kbzhulik-native-debug-1.7.1.apk`. Текущая версия — 1.7.1 (`versionCode` 9).
+Пример для текущей версии: `apk_versions/kbzhulik-native-debug-1.8.0.apk`. Текущая версия — 1.8.0 (`versionCode` 10).
 
 ## Что проверено автоматически и что остаётся на телефоне
 
