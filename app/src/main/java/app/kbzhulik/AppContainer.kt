@@ -2,6 +2,7 @@ package app.kbzhulik
 
 import android.content.Context
 import app.kbzhulik.data.AppDatabase
+import app.kbzhulik.data.AppUpdateClient
 import app.kbzhulik.data.BackupFiles
 import app.kbzhulik.data.RoomDiaryStore
 import app.kbzhulik.data.ThemePreferences
@@ -16,4 +17,5 @@ class AppContainer(context: Context) {
     val themePreferences = ThemePreferences(
         context.applicationContext.getSharedPreferences(ThemePreferences.FILE, Context.MODE_PRIVATE),
     )
+    val appUpdateClient = AppUpdateClient(context.applicationContext.cacheDir)
 }

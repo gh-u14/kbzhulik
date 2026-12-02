@@ -6,6 +6,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
@@ -97,8 +99,13 @@ private val DarkColors: ColorScheme = darkColorScheme(
     surfaceContainerHighest = Color(0xFF333333),
 )
 
-/** Тема следует системной: переключателя в приложении нет. Dynamic color не используется. */
+/** Схема, которую сейчас рисует `KbzhulikTheme`. Ресурсы `values-night` сами за ней не следуют. */
+val LocalKbzhulikDarkTheme = staticCompositionLocalOf { false }
+
+/** Светлая или тёмная схема по `darkTheme`. Dynamic color не используется. */
 @Composable
 fun KbzhulikTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (darkTheme) DarkColors else LightColors, content = content)
+    CompositionLocalProvider(LocalKbzhulikDarkTheme provides darkTheme) {
+        MaterialTheme(colorScheme = if (darkTheme) DarkColors else LightColors, content = content)
+    }
 }

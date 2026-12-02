@@ -1,0 +1,7 @@
+<resources>
+  <color name="kbzhulik_background">#141414</color>
+  <color name="kbzhulik_rim">#D0D0D0</color>
+  <color name="kbzhulik_left">#383838</color>
+  <color name="kbzhulik_right">#D0D0D0</color>
+  <color name="kbzhulik_bottom">#505050</color>
+</resources>

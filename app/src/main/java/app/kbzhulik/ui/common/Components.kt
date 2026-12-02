@@ -1,6 +1,8 @@
 package app.kbzhulik.ui.common
 
+import android.content.res.Configuration
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,8 +34,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,6 +49,7 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.Nutrients
+import app.kbzhulik.ui.theme.LocalKbzhulikDarkTheme
 
 @Composable
 fun nutrientLine(value: Nutrients): String = stringResource(
@@ -210,6 +218,31 @@ fun CenteredMessage(text: String, modifier: Modifier = Modifier, isError: Boolea
             color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge,
         )
+    }
+}
+
+/**
+ * Знак «тарелка-диаграмма». Секторы остаются раздельными цветами из `kbzhulik_logo`.
+ * Вектор читается в конфигурации выбранной темы, а не системной ночи.
+ */
+@Composable
+fun KbzhulikLogo(modifier: Modifier = Modifier, contentDescription: String? = null) {
+    val dark = LocalKbzhulikDarkTheme.current
+    val base = LocalContext.current
+    val themed = remember(base, dark) {
+        val config = Configuration(base.resources.configuration)
+        val night = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+        base.createConfigurationContext(config)
+    }
+    key(dark) {
+        CompositionLocalProvider(LocalContext provides themed) {
+            Image(
+                painter = painterResource(R.drawable.kbzhulik_logo),
+                contentDescription = contentDescription,
+                modifier = modifier,
+            )
+        }
     }
 }
 

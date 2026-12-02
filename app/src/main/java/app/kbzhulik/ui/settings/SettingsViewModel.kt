@@ -5,9 +5,14 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kbzhulik.R
+import app.kbzhulik.data.AppUpdateClient
 import app.kbzhulik.data.BackupFiles
 import app.kbzhulik.data.FileReadResult
 import app.kbzhulik.data.ThemePreferences
+import app.kbzhulik.data.UpdateHttpException
+import app.kbzhulik.domain.AppUpdate
+import app.kbzhulik.domain.ManifestRead
+import app.kbzhulik.domain.UpdateDecision
 import app.kbzhulik.domain.Backup
 import app.kbzhulik.domain.BackupFile
 import app.kbzhulik.domain.BackupReadResult
@@ -20,7 +25,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.launch
+
+sealed interface UpdateState {
+    data object Idle : UpdateState
+    data object Checking : UpdateState
+    data object UpToDate : UpdateState
+    data class Available(val versionName: String, val apkUrl: String) : UpdateState
+    data class Downloading(val percent: Int?) : UpdateState
+    data class Ready(val versionName: String, val promptInstall: Boolean, val permissionHint: Boolean) : UpdateState
+    data class Failed(@StringRes val messageRes: Int) : UpdateState
+}
 
 sealed interface RestoreState {
     data object Idle : RestoreState
@@ -36,17 +53,21 @@ data class SettingsUiState(
     @StringRes val exportMessage: Int? = null,
     val busy: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.Default,
+    val update: UpdateState = UpdateState.Idle,
 )
 
 class SettingsViewModel(
     private val service: DiaryService,
     private val files: BackupFiles,
     private val theme: ThemePreferences,
+    private val updates: AppUpdateClient,
+    private val currentVersionCode: Int,
 ) : ViewModel() {
     private val _state = MutableStateFlow(SettingsUiState(themeMode = theme.mode.value))
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
     private val lock = SubmitLock(viewModelScope) { busy -> _state.update { it.copy(busy = busy) } }
+    private val updateBusy = AtomicBoolean(false)
 
     init {
         viewModelScope.launch { theme.mode.collect { mode -> _state.update { it.copy(themeMode = mode) } } }
@@ -93,6 +114,85 @@ class SettingsViewModel(
             attempt { service.importBackup(confirm.data) }
                 .onSuccess { _state.update { it.copy(restore = RestoreState.Done) } }
                 .onFailure { _state.update { it.copy(restore = RestoreState.Error(R.string.restore_apply_failed)) } }
+        }
+    }
+
+    fun checkForUpdate() {
+        if (!updateBusy.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                _state.update { it.copy(update = UpdateState.Checking) }
+                val next = attempt { updates.fetchManifest() }.fold(
+                    onSuccess = ::manifestState,
+                    onFailure = { error ->
+                        val message = if (error is UpdateHttpException && error.code == 404) {
+                            R.string.update_not_published
+                        } else {
+                            R.string.update_failed
+                        }
+                        UpdateState.Failed(message)
+                    },
+                )
+                if (next is UpdateState.UpToDate) updates.deleteDownload()
+                _state.update { it.copy(update = next) }
+            } finally {
+                updateBusy.set(false)
+            }
+        }
+    }
+
+    fun downloadUpdate() {
+        val available = _state.value.update as? UpdateState.Available ?: return
+        if (!updateBusy.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                _state.update { it.copy(update = UpdateState.Downloading(null)) }
+                val downloaded = attempt {
+                    updates.downloadApk(available.apkUrl) { percent ->
+                        _state.update { state -> state.copy(update = UpdateState.Downloading(percent)) }
+                    }
+                }
+                _state.update { state ->
+                    state.copy(
+                        update = downloaded.fold(
+                            onSuccess = {
+                                UpdateState.Ready(available.versionName, promptInstall = true, permissionHint = false)
+                            },
+                            onFailure = { UpdateState.Failed(R.string.update_download_failed) },
+                        ),
+                    )
+                }
+            } finally {
+                updateBusy.set(false)
+            }
+        }
+    }
+
+    fun downloadedApk(): File? = updates.downloadedApk()
+
+    fun onInstallOpened() {
+        _state.update { state ->
+            val ready = state.update as? UpdateState.Ready ?: return@update state
+            state.copy(update = ready.copy(promptInstall = false, permissionHint = false))
+        }
+    }
+
+    fun noteInstallPermissionNeeded() {
+        _state.update { state ->
+            val ready = state.update as? UpdateState.Ready ?: return@update state
+            state.copy(update = ready.copy(promptInstall = false, permissionHint = true))
+        }
+    }
+
+    fun noteInstallFailed() {
+        _state.update { it.copy(update = UpdateState.Failed(R.string.update_install_failed)) }
+    }
+
+    private fun manifestState(body: String): UpdateState = when (val parsed = AppUpdate.parse(body)) {
+        ManifestRead.Invalid -> UpdateState.Failed(R.string.update_invalid)
+        is ManifestRead.Ok -> when (val decision = AppUpdate.decide(currentVersionCode, parsed.release)) {
+            UpdateDecision.UpToDate -> UpdateState.UpToDate
+            is UpdateDecision.Available -> UpdateState.Available(decision.release.versionName, decision.release.apkUrl)
         }
     }
 }

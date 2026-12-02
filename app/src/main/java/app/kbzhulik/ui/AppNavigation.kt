@@ -35,6 +35,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import app.kbzhulik.BuildConfig
 import app.kbzhulik.R
 import app.kbzhulik.appContainer
 import app.kbzhulik.domain.FoodKind
@@ -155,7 +156,17 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
         }
         composable(Routes.SETTINGS) {
             val vm: SettingsViewModel = viewModel(
-                factory = viewModelFactory { initializer { SettingsViewModel(service, container.backupFiles, container.themePreferences) } },
+                factory = viewModelFactory {
+                    initializer {
+                        SettingsViewModel(
+                            service,
+                            container.backupFiles,
+                            container.themePreferences,
+                            container.appUpdateClient,
+                            BuildConfig.VERSION_CODE,
+                        )
+                    }
+                },
             )
             SettingsScreen(vm)
         }
