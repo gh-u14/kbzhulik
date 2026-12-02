@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +24,7 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.Format
+import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppTextField
 import app.kbzhulik.ui.common.KindBadge
 import app.kbzhulik.ui.common.PrimaryButton
@@ -81,7 +81,7 @@ fun FoodSearchPanel(
 
 @Composable
 private fun FoodRow(food: FoodSummary, onSelect: (FoodSummary) -> Unit) {
-    Card(
+    AppCard(
         Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button) { onSelect(food) },

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +26,7 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.Backup
 import app.kbzhulik.domain.BackupSummary
 import app.kbzhulik.domain.DateKeys
+import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
@@ -52,7 +52,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() },
         )
-        Card(Modifier.fillMaxWidth()) {
+        AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.backup_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -73,7 +73,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                 }
             }
         }
-        Card(Modifier.fillMaxWidth()) {
+        AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.app_section), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME))

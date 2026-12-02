@@ -10,7 +10,7 @@
 - Android SDK с платформой `android-37` и build-tools 37 (`~/Library/Android/sdk`)
 - `local.properties` с `sdk.dir` (в git не входит)
 
-Gradle Wrapper 9.8.2, AGP 9.4.1, Kotlin 2.3.21, `minSdk` 26, `targetSdk` 36, `compileSdk` 37.
+Gradle Wrapper 9.8.2, AGP 9.5.3, Kotlin 2.3.21, `minSdk` 26, `targetSdk` 36, `compileSdk` 37.
 
 Compose BOM закреплён на `2026.09.00`: BOM `2026.11.01` требует `compileSdk` 37.1, а на этой машине стоит платформа 37.0.
 

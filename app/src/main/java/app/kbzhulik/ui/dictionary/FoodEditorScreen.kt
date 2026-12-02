@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -28,6 +27,7 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.FormKeys
+import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppTextField
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ConfirmDialog
@@ -186,7 +186,7 @@ private fun RecipeSection(state: FoodEditorUiState, vm: FoodEditorViewModel, err
     )
     val preview = state.recipePreview
     if (preview != null) {
-        Card(Modifier.fillMaxWidth()) {
+        AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.recipe_total, nutrientLine(preview.total)))
                 Text(stringResource(R.string.recipe_per_100, nutrientLine(preview.per100)))
@@ -216,7 +216,7 @@ private fun IngredientCard(
     } else {
         products.filter { !it.archived && it.name.lowercase(RU).contains(needle) }.take(8)
     }
-    Card(Modifier.fillMaxWidth()) {
+    AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.ingredient_title), style = MaterialTheme.typography.titleSmall)
             if (selected != null) {

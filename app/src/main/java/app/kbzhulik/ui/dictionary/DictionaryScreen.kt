@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -39,6 +38,7 @@ import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.Format
+import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppTextField
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ErrorWithRetry
@@ -120,7 +120,7 @@ fun DictionaryScreen(
 
 @Composable
 private fun DictionaryRow(food: FoodSummary, onOpen: (FoodSummary) -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(food) }) {
+    AppCard(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(food) }) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

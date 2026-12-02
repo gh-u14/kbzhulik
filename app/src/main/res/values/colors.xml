@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <color name="background">#FFFBF7</color>
+  <!-- Фон окна до первой отрисовки Compose: совпадает с surface светлой темы. -->
+  <color name="background">#FCFAF3</color>
   <color name="ic_launcher_background">#2E7D32</color>
 </resources>

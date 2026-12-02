@@ -47,6 +47,7 @@ import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.Nutrition
+import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppTextField
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ConfirmDialog
@@ -208,7 +209,7 @@ private fun RowScope.TotalCell(labelRes: Int, value: String) {
 
 @Composable
 private fun EntryCard(entry: DiaryEntry, onEdit: (String) -> Unit, onDelete: (DiaryEntry) -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(entry.nameSnapshot, style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.grams_value, Format.inputNumber(entry.portionGrams)))
@@ -233,7 +234,7 @@ private fun WeightCard(
     onSave: () -> Unit,
     onClear: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AppTextField(
                 label = stringResource(R.string.weight_label),
