@@ -1,0 +1,118 @@
+package app.kbzhulik.ui.settings
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kbzhulik.BuildConfig
+import app.kbzhulik.R
+import app.kbzhulik.domain.Backup
+import app.kbzhulik.domain.BackupSummary
+import app.kbzhulik.domain.DateKeys
+import app.kbzhulik.ui.common.ConfirmDialog
+import app.kbzhulik.ui.common.PrimaryButton
+import app.kbzhulik.ui.common.SecondaryButton
+
+@Composable
+fun SettingsScreen(viewModel: SettingsViewModel) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    // Системные диалоги «Файлы». Отмена возвращает null и не считается ошибкой.
+    val createDocument = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) viewModel.export(uri)
+    }
+    val openDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.readBackup(uri)
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            stringResource(R.string.settings_title),
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() },
+        )
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.backup_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                PrimaryButton(stringResource(R.string.export_data), { createDocument.launch(Backup.filename(DateKeys.today())) })
+                state.exportMessage?.let { Text(stringResource(it)) }
+                SecondaryButton(
+                    stringResource(R.string.restore_from_file),
+                    { openDocument.launch(arrayOf("*/*")) },
+                    Modifier.fillMaxWidth(),
+                )
+                when (val restore = state.restore) {
+                    is RestoreState.Error -> {
+                        val text = restore.detail?.let { stringResource(restore.messageRes, it) } ?: stringResource(restore.messageRes)
+                        Text(text, color = MaterialTheme.colorScheme.error)
+                    }
+                    RestoreState.Done -> Text(stringResource(R.string.restore_done))
+                    else -> Unit
+                }
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.app_section), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME))
+                Text(stringResource(R.string.update_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+
+    (state.restore as? RestoreState.Confirm)?.let { confirm ->
+        ConfirmDialog(
+            title = stringResource(R.string.restore_confirm_title),
+            confirmLabel = stringResource(if (state.busy) R.string.restore_replacing else R.string.restore_replace),
+            danger = true,
+            busy = state.busy,
+            onConfirm = viewModel::confirmRestore,
+            onDismiss = viewModel::cancelRestore,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SummaryLines(confirm.summary)
+                Text(stringResource(R.string.restore_confirm_message))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryLines(summary: BackupSummary) {
+    // Приложение только на русском: формы числительных не зависят от языка системы.
+    val context = LocalContext.current
+    val resources = remember(context) {
+        val config = android.content.res.Configuration()
+        config.setLocale(java.util.Locale.forLanguageTag("ru"))
+        context.createConfigurationContext(config).resources
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(resources.getQuantityString(R.plurals.restore_products, summary.products, summary.products))
+        Text(resources.getQuantityString(R.plurals.restore_recipes, summary.recipes, summary.recipes))
+        Text(resources.getQuantityString(R.plurals.restore_entries, summary.entries, summary.entries))
+        Text(resources.getQuantityString(R.plurals.restore_weights, summary.weights, summary.weights))
+        if (summary.archived > 0) Text(stringResource(R.string.restore_archived, summary.archived))
+    }
+}

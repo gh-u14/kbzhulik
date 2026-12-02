@@ -1,0 +1,214 @@
+package app.kbzhulik.ui.common
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import app.kbzhulik.R
+import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.domain.Format
+import app.kbzhulik.domain.Nutrients
+
+@Composable
+fun nutrientLine(value: Nutrients): String = stringResource(
+    R.string.nutrient_line,
+    Format.kcal(value.kcal),
+    Format.macro(value.protein),
+    Format.macro(value.fat),
+    Format.macro(value.carbs),
+)
+
+@Composable
+fun kindLabel(kind: FoodKind): String = stringResource(if (kind == FoodKind.Product) R.string.kind_product else R.string.kind_recipe)
+
+/**
+ * Экран вне нижней навигации: заголовок с кнопкой «Назад», прокручиваемое содержимое и закреплённая панель действия.
+ * Панель остаётся над экранной клавиатурой.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FlowScreen(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    bottomBar: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier.fillMaxSize().imePadding()) {
+        TopAppBar(
+            title = { Text(title) },
+            navigationIcon = {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                }
+            },
+            windowInsets = WindowInsets(0, 0, 0, 0),
+        )
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+        if (bottomBar != null) {
+            Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { bottomBar() }
+            }
+        }
+    }
+}
+
+/** Крупная основная кнопка, не уже 48 dp по высоте. */
+@Composable
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
+    ) { Text(text) }
+}
+
+@Composable
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    androidx.compose.material3.OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 48.dp),
+    ) { Text(text) }
+}
+
+@Composable
+fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    androidx.compose.material3.OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+    ) { Text(text) }
+}
+
+/**
+ * Поле ввода с ошибкой или подсказкой под ним. Ошибка не очищает введённое значение.
+ */
+@Composable
+fun AppTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    @StringRes errorRes: Int? = null,
+    hint: String? = null,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    imeAction: ImeAction = ImeAction.Next,
+    singleLine: Boolean = true,
+) {
+    val support: @Composable (() -> Unit)? = when {
+        errorRes != null -> {
+            { Text(stringResource(errorRes)) }
+        }
+        hint != null -> {
+            { Text(hint) }
+        }
+        else -> null
+    }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        label = { Text(label) },
+        isError = errorRes != null,
+        supportingText = support,
+        singleLine = singleLine,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
+    )
+}
+
+@Composable
+fun ConfirmDialog(
+    title: String,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    busy: Boolean = false,
+    danger: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(title) },
+        text = content,
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                enabled = !busy,
+                colors = if (danger) ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error) else ButtonDefaults.textButtonColors(),
+            ) { Text(confirmLabel) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+@Composable
+fun KindBadge(kind: FoodKind, modifier: Modifier = Modifier) {
+    SuggestionChip(onClick = {}, enabled = false, label = { Text(kindLabel(kind)) }, modifier = modifier)
+}
+
+@Composable
+fun CenteredMessage(text: String, modifier: Modifier = Modifier, isError: Boolean = false) {
+    Box(modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+        Text(
+            text,
+            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+    }
+}
+
+@Composable
+fun ErrorWithRetry(@StringRes message: Int, onRetry: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(stringResource(message), color = MaterialTheme.colorScheme.error)
+        SecondaryButton(stringResource(R.string.retry), onRetry)
+    }
+}

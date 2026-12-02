@@ -1,0 +1,49 @@
+package app.kbzhulik.domain
+
+import java.time.Clock
+import java.time.DateTimeException
+import java.time.LocalDate
+
+/**
+ * Календарный день `YYYY-MM-DD` в часовом поясе устройства.
+ * Не получать его обрезкой UTC ISO-строки: около полуночи так выбирается соседний день.
+ */
+object DateKeys {
+    private val pattern = Regex("^\\d{4}-\\d{2}-\\d{2}$")
+
+    private val weekdays = listOf("Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье")
+    private val months = listOf(
+        "января", "февраля", "марта", "апреля", "мая", "июня",
+        "июля", "августа", "сентября", "октября", "ноября", "декабря",
+    )
+
+    fun today(clock: Clock = Clock.systemDefaultZone()): String = format(LocalDate.now(clock))
+
+    fun format(date: LocalDate): String = date.toString()
+
+    fun parse(value: String): LocalDate? {
+        if (!pattern.matches(value)) return null
+        return try {
+            LocalDate.parse(value)
+        } catch (_: DateTimeException) {
+            null
+        }
+    }
+
+    fun isValid(value: String): Boolean = parse(value) != null
+
+    fun shift(key: String, days: Int): String {
+        val date = requireNotNull(parse(key)) { "Некорректная дата: $key" }
+        return format(date.plusDays(days.toLong()))
+    }
+
+    /** «Среда, 2 декабря 2026». */
+    fun formatLong(key: String): String {
+        val date = parse(key) ?: return key
+        return "${weekdays[date.dayOfWeek.value - 1]}, ${date.dayOfMonth} ${months[date.monthValue - 1]} ${date.year}"
+    }
+
+    fun fromEpochDay(epochDay: Long): String = format(LocalDate.ofEpochDay(epochDay))
+
+    fun toEpochDay(key: String): Long? = parse(key)?.toEpochDay()
+}

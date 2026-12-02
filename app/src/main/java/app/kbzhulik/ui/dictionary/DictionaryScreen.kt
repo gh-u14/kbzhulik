@@ -1,0 +1,142 @@
+package app.kbzhulik.ui.dictionary
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kbzhulik.R
+import app.kbzhulik.domain.DictionaryFilter
+import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.domain.FoodSearch
+import app.kbzhulik.domain.FoodSummary
+import app.kbzhulik.domain.Format
+import app.kbzhulik.ui.common.AppTextField
+import app.kbzhulik.ui.common.CenteredMessage
+import app.kbzhulik.ui.common.ErrorWithRetry
+import app.kbzhulik.ui.common.KindBadge
+import app.kbzhulik.ui.common.PrimaryButton
+import app.kbzhulik.ui.common.SecondaryButton
+import app.kbzhulik.ui.food.FoodListViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DictionaryScreen(
+    viewModel: FoodListViewModel,
+    onNew: (FoodKind) -> Unit,
+    onOpen: (FoodSummary) -> Unit,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var query by rememberSaveable { mutableStateOf("") }
+    var filterName by rememberSaveable { mutableStateOf(DictionaryFilter.All.name) }
+    val filter = DictionaryFilter.valueOf(filterName)
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
+
+    val foods = state.foods
+    val visible = if (foods == null) emptyList() else FoodSearch.dictionary(foods, query, filter)
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Text(
+                stringResource(R.string.dictionary_title),
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                PrimaryButton(stringResource(R.string.new_product), { onNew(FoodKind.Product) }, Modifier.weight(1f))
+                SecondaryButton(stringResource(R.string.new_recipe), { onNew(FoodKind.Recipe) }, Modifier.weight(1f).heightIn(min = 52.dp))
+            }
+        }
+        item {
+            AppTextField(
+                label = stringResource(R.string.dictionary_search),
+                value = query,
+                onValueChange = { query = it },
+                imeAction = androidx.compose.ui.text.input.ImeAction.Search,
+            )
+        }
+        item {
+            val filters = listOf(
+                DictionaryFilter.All to R.string.filter_all,
+                DictionaryFilter.Products to R.string.filter_products,
+                DictionaryFilter.Recipes to R.string.filter_recipes,
+            )
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                filters.forEachIndexed { index, (item, label) ->
+                    SegmentedButton(
+                        selected = filter == item,
+                        onClick = { filterName = item.name },
+                        shape = SegmentedButtonDefaults.itemShape(index, filters.size),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(stringResource(label)) }
+                }
+            }
+        }
+        when {
+            foods == null && state.failed -> item { ErrorWithRetry(R.string.dictionary_read_error, viewModel::reload) }
+            foods == null -> item { CenteredMessage(stringResource(R.string.loading)) }
+            visible.isEmpty() -> item {
+                val empty = foods.none { !it.archived }
+                CenteredMessage(stringResource(if (empty) R.string.dictionary_empty else R.string.dictionary_nothing_found))
+            }
+            else -> items(visible, key = { "${it.kind.json}:${it.id}" }) { food -> DictionaryRow(food, onOpen) }
+        }
+    }
+}
+
+@Composable
+private fun DictionaryRow(food: FoodSummary, onOpen: (FoodSummary) -> Unit) {
+    Card(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(food) }) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            KindBadge(food.kind)
+            Column(Modifier.weight(1f)) {
+                Text(food.name, style = MaterialTheme.typography.titleMedium)
+                food.per100?.let {
+                    Text(
+                        stringResource(R.string.kcal_per_100, Format.kcal(it.kcal)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}

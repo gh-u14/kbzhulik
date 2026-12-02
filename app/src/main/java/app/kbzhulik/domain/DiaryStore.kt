@@ -1,0 +1,32 @@
+package app.kbzhulik.domain
+
+/**
+ * Хранилище без привязки к Room: реализация в `data`, подмена в unit-тестах.
+ * Методы `put*` вставляют или заменяют строку целиком.
+ */
+interface DiaryStore {
+    suspend fun products(): List<Product>
+    suspend fun product(id: String): Product?
+    suspend fun recipes(): List<Recipe>
+    suspend fun recipe(id: String): Recipe?
+    suspend fun putProduct(product: Product)
+    suspend fun putRecipe(recipe: Recipe)
+    suspend fun setLastUsed(kind: FoodKind, id: String, at: Long)
+
+    suspend fun entriesOn(date: String): List<DiaryEntry>
+    suspend fun entry(id: String): DiaryEntry?
+    suspend fun allEntries(): List<DiaryEntry>
+    suspend fun putEntry(entry: DiaryEntry)
+    suspend fun deleteEntry(id: String)
+
+    suspend fun weight(date: String): WeightRecord?
+    suspend fun allWeights(): List<WeightRecord>
+    suspend fun putWeight(weight: WeightRecord)
+    suspend fun deleteWeight(date: String)
+
+    /** Заменяет все данные. Вызывается внутри [transaction]. */
+    suspend fun replaceAll(data: BackupFile)
+
+    /** Всё, что выполнено в [block], применяется целиком или не применяется вовсе. */
+    suspend fun <T> transaction(block: suspend () -> T): T
+}

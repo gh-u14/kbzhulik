@@ -1,0 +1,135 @@
+package app.kbzhulik.domain
+
+import java.time.Instant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class BackupTest {
+    /** Файл в том виде, как его пишет `JSON.stringify` в PWA: целые числа без «.0». */
+    private val pwaFile = """
+        {
+          "formatVersion": 1,
+          "exportedAt": "2026-12-02T13:30:00.000Z",
+          "products": [
+            {"id": "p1", "name": "Овсянка", "kcal": 370, "protein": 13, "fat": 7, "carbs": 62, "archived": false,
+             "createdAt": 1764682200000, "updatedAt": 1764682200000, "lastUsedAt": null},
+            {"id": "p2", "name": "Вода", "kcal": 0, "protein": 0, "fat": 0, "carbs": 0, "archived": true,
+             "createdAt": 1, "updatedAt": 2, "lastUsedAt": 3}
+          ],
+          "recipes": [
+            {"id": "r1", "name": "Каша", "ingredients": [{"productId": "p1", "grams": 80}, {"productId": "p2", "grams": 220}],
+             "cookedWeightGrams": 250, "archived": false, "createdAt": 1, "updatedAt": 1, "lastUsedAt": null}
+          ],
+          "entries": [
+            {"id": "e1", "date": "2026-12-01", "foodKind": "recipe", "foodId": "r1", "nameSnapshot": "Каша", "portionGrams": 125,
+             "per100": {"kcal": 118.4, "protein": 4.16, "fat": 2.24, "carbs": 19.84}, "createdAt": 5, "updatedAt": 5}
+          ],
+          "weights": [{"date": "2026-12-01", "kg": 70.5, "updatedAt": 6}]
+        }
+    """.trimIndent()
+
+    private fun parseOk(text: String): BackupFile = assertIs<BackupReadResult.Ok>(Backup.parse(text)).data
+
+    private fun failure(text: String): String = assertIs<BackupReadResult.Failed>(Backup.parse(text)).detail
+
+    @Test
+    fun `читает файл PWA`() {
+        val data = parseOk(pwaFile)
+        assertEquals(2, data.products.size)
+        assertEquals(1, data.recipes.size)
+        assertEquals(listOf(RecipeIngredient("p1", 80.0), RecipeIngredient("p2", 220.0)), data.recipes[0].ingredients)
+        assertEquals(Nutrients(118.4, 4.16, 2.24, 19.84), data.entries[0].per100)
+        assertEquals(FoodKind.Recipe, data.entries[0].foodKind)
+        assertEquals(70.5, data.weights[0].kg)
+        assertEquals(null, data.products[0].lastUsedAt)
+        assertEquals(3L, data.products[1].lastUsedAt)
+        assertEquals(BackupSummary(products = 2, recipes = 1, entries = 1, weights = 1, archived = 1), Backup.summarize(data))
+    }
+
+    @Test
+    fun `экспорт читается обратно без потерь`() {
+        val original = parseOk(pwaFile)
+        val json = Backup.toJson(Backup.create(original.products, original.recipes, original.entries, original.weights, Instant.parse("2026-12-02T13:30:00Z")))
+        val again = parseOk(json)
+        assertEquals(original.products.sortedBy { it.id }, again.products)
+        assertEquals(original.recipes, again.recipes)
+        assertEquals(original.entries, again.entries)
+        assertEquals(original.weights, again.weights)
+        assertEquals(1, again.formatVersion)
+    }
+
+    @Test
+    fun `экспорт пишет целые без дробной части и сортирует списки`() {
+        val data = parseOk(pwaFile)
+        val json = Backup.toJson(Backup.create(data.products.reversed(), data.recipes, data.entries, data.weights, Instant.EPOCH))
+        assertTrue("\"kcal\": 370," in json, json)
+        assertTrue("\"lastUsedAt\": null" in json)
+        assertTrue(json.indexOf("\"id\": \"p1\"") < json.indexOf("\"id\": \"p2\""))
+        assertTrue("\"formatVersion\": 1" in json)
+        assertTrue("\"exportedAt\": \"1970-01-01T00:00:00Z\"" in json)
+    }
+
+    @Test
+    fun `не JSON`() {
+        assertEquals("это не JSON", failure("{не json"))
+        assertEquals("это не JSON", failure(""))
+    }
+
+    @Test
+    fun `корень не объект и чужая версия`() {
+        assertEquals("Корень файла должен быть объектом", failure("[]"))
+        assertEquals("Неподдерживаемая версия формата", failure(pwaFile.replace("\"formatVersion\": 1", "\"formatVersion\": 2")))
+        assertEquals("Неподдерживаемая версия формата", failure(pwaFile.replace("\"formatVersion\": 1", "\"formatVersion\": \"1\"")))
+    }
+
+    @Test
+    fun `нет списков и плохое время`() {
+        assertEquals(
+            "В файле нет списков продуктов, блюд, дневника или веса",
+            failure("""{"formatVersion":1,"exportedAt":"2026-12-02T13:30:00Z","products":[],"recipes":[],"entries":[]}"""),
+        )
+        assertEquals("Некорректное время создания файла", failure(pwaFile.replace("2026-12-02T13:30:00.000Z", "вчера")))
+    }
+
+    @Test
+    fun `типы и диапазоны проверяются`() {
+        assertTrue("Продукт 1" in failure(pwaFile.replace("\"kcal\": 370", "\"kcal\": \"370\"")))
+        assertTrue("Продукт 1" in failure(pwaFile.replace("\"kcal\": 370", "\"kcal\": -1")))
+        assertTrue("Продукт 1" in failure(pwaFile.replace("\"archived\": false", "\"archived\": \"no\"")))
+        assertTrue("Блюдо 1" in failure(pwaFile.replace("\"cookedWeightGrams\": 250", "\"cookedWeightGrams\": 0")))
+        assertTrue("Запись дневника 1" in failure(pwaFile.replace("\"portionGrams\": 125", "\"portionGrams\": 0")))
+        assertTrue("Запись дневника 1" in failure(pwaFile.replace("\"date\": \"2026-12-01\", \"foodKind\"", "\"date\": \"2026-02-30\", \"foodKind\"")))
+        assertTrue("Вес 1" in failure(pwaFile.replace("\"kg\": 70.5", "\"kg\": 0")))
+        assertTrue("lastUsedAt" in failure(pwaFile.replace(", \"lastUsedAt\": null}", "}")))
+    }
+
+    @Test
+    fun `повтор идентификатора отклоняется`() {
+        assertEquals("Продукты: повторяющийся идентификатор", failure(pwaFile.replace("\"id\": \"p2\"", "\"id\": \"p1\"")))
+    }
+
+    @Test
+    fun `идентификатор продукта не может совпадать с блюдом`() {
+        assertEquals(
+            "Идентификатор продукта совпадает с идентификатором блюда",
+            failure(pwaFile.replace("\"id\": \"r1\", \"name\"", "\"id\": \"p1\", \"name\"").replace("\"foodId\": \"r1\"", "\"foodId\": \"p1\"")),
+        )
+    }
+
+    @Test
+    fun `битые ссылки отклоняются`() {
+        assertEquals("Блюдо «Каша» ссылается на неизвестный продукт", failure(pwaFile.replace("\"productId\": \"p2\"", "\"productId\": \"nope\"")))
+        assertEquals("Запись «Каша» ссылается на неизвестную позицию", failure(pwaFile.replace("\"foodId\": \"r1\"", "\"foodId\": \"nope\"")))
+        assertEquals(
+            "Запись «Каша» ссылается на неизвестную позицию",
+            failure(pwaFile.replace("\"foodKind\": \"recipe\"", "\"foodKind\": \"product\"")),
+        )
+    }
+
+    @Test
+    fun `имя файла содержит дату`() {
+        assertEquals("kbzhulik-2026-12-02.json", Backup.filename("2026-12-02"))
+    }
+}

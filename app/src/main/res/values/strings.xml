@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">КБЖУлик</string>
+
+  <!-- Навигация -->
+  <string name="nav_diary">Дневник</string>
+  <string name="nav_dictionary">Словарь</string>
+  <string name="nav_settings">Настройки</string>
+
+  <!-- Общие -->
+  <string name="back">Назад</string>
+  <string name="save">Сохранить</string>
+  <string name="saving">Сохранение…</string>
+  <string name="cancel">Отмена</string>
+  <string name="delete">Удалить</string>
+  <string name="edit">Изменить</string>
+  <string name="loading">Загрузка…</string>
+  <string name="retry">Повторить</string>
+  <string name="kind_product">Продукт</string>
+  <string name="kind_recipe">Блюдо</string>
+  <string name="nutrient_line">%1$s ккал, Б %2$s г, Ж %3$s г, У %4$s г</string>
+  <string name="grams_value">%s г</string>
+  <string name="date_line">Дата: %s</string>
+
+  <!-- Ошибки полей -->
+  <string name="field_empty">Заполните поле</string>
+  <string name="field_not_number">Введите число</string>
+  <string name="field_not_positive">Значение должно быть больше нуля</string>
+  <string name="field_negative">Значение не может быть отрицательным</string>
+  <string name="field_name_required">Введите название</string>
+  <string name="field_need_ingredient">Добавьте хотя бы один ингредиент</string>
+  <string name="field_pick_product">Выберите продукт</string>
+
+  <!-- Ошибки операций -->
+  <string name="err_invalid_date">Некорректная дата</string>
+  <string name="err_invalid_portion">Некорректная масса порции</string>
+  <string name="err_invalid_nutrient">Некорректное значение КБЖУ</string>
+  <string name="err_invalid_cooked">Некорректная масса готового блюда</string>
+  <string name="err_invalid_ingredient_weight">Некорректная масса ингредиента</string>
+  <string name="err_unknown_ingredient">В рецепте указан неизвестный продукт</string>
+  <string name="err_invalid_weight">Некорректный вес</string>
+  <string name="err_product_unavailable">Продукт недоступен</string>
+  <string name="err_recipe_unavailable">Блюдо недоступно</string>
+  <string name="err_recipe_not_calculable">Не удалось рассчитать КБЖУ блюда</string>
+  <string name="err_product_not_found">Продукт не найден</string>
+  <string name="err_recipe_not_found">Блюдо не найдено</string>
+  <string name="err_entry_not_found">Запись не найдена</string>
+  <string name="err_food_not_found">Позиция не найдена</string>
+  <string name="err_backup_invalid">Файл резервной копии не подходит</string>
+  <string name="err_generic">Не удалось выполнить действие</string>
+
+  <!-- Дневник -->
+  <string name="diary_prev_day">Предыдущий день</string>
+  <string name="diary_next_day">Следующий день</string>
+  <string name="diary_today">Сегодня</string>
+  <string name="total_kcal">ккал</string>
+  <string name="total_protein">Белки, г</string>
+  <string name="total_fat">Жиры, г</string>
+  <string name="total_carbs">Углеводы, г</string>
+  <string name="diary_add_food">Добавить еду</string>
+  <string name="diary_empty">За этот день пока ничего не записано.</string>
+  <string name="diary_read_error">Не удалось прочитать день</string>
+  <string name="diary_pick_confirm">Выбрать</string>
+  <string name="weight_label">Вес тела, кг</string>
+  <string name="weight_clear">Очистить</string>
+  <string name="weight_saved">Вес сохранён</string>
+  <string name="weight_cleared">Вес удалён</string>
+  <string name="weight_enter_or_clear">Введите вес или нажмите «Очистить».</string>
+  <string name="weight_save_failed">Не удалось сохранить вес</string>
+  <string name="weight_clear_failed">Не удалось очистить вес</string>
+  <string name="delete_entry_title">Удалить запись?</string>
+  <string name="delete_entry_message">«%s» будет удалена из этого дня.</string>
+  <string name="delete_entry_failed">Не удалось удалить запись</string>
+
+  <!-- Добавление еды -->
+  <string name="add_title">Добавить еду</string>
+  <string name="search_label">Поиск по словарю</string>
+  <string name="add_to_dictionary">Добавить в словарь</string>
+  <string name="search_no_matches">Совпадений нет. Создайте позицию — введённое название уже подставлено.</string>
+  <string name="search_no_recent">Недавних позиций нет. Найдите еду по названию или добавьте её в словарь.</string>
+  <string name="search_results">Результаты</string>
+  <string name="search_recent">Недавние</string>
+  <string name="kcal_per_100">%s ккал / 100 г</string>
+  <string name="dictionary_read_error">Не удалось прочитать словарь</string>
+
+  <!-- Порция и запись -->
+  <string name="portion_title">Порция</string>
+  <string name="portion_grams_label">Вес порции, г</string>
+  <string name="portion_preview">Порция: %s</string>
+  <string name="portion_hint_enter">Укажите массу — КБЖУ пересчитаются сразу.</string>
+  <string name="portion_hint_invalid">Введите массу больше нуля, чтобы увидеть КБЖУ.</string>
+  <string name="portion_add">Добавить</string>
+  <string name="portion_not_found">Позиция не найдена.</string>
+  <string name="portion_no_nutrients">Не удалось рассчитать КБЖУ этой позиции.</string>
+  <string name="entry_save_failed">Не удалось сохранить запись</string>
+  <string name="entry_title">Запись</string>
+  <string name="entry_not_found">Запись не найдена.</string>
+  <string name="entry_pick_other">Выбрать другую позицию</string>
+  <string name="entry_pick_title">Другая позиция</string>
+
+  <!-- Словарь -->
+  <string name="dictionary_title">Словарь</string>
+  <string name="new_product">Новый продукт</string>
+  <string name="new_recipe">Новое блюдо</string>
+  <string name="dictionary_search">Поиск</string>
+  <string name="filter_all">Все</string>
+  <string name="filter_products">Продукты</string>
+  <string name="filter_recipes">Блюда</string>
+  <string name="dictionary_empty">Словарь пуст. Добавьте первый продукт или блюдо.</string>
+  <string name="dictionary_nothing_found">Ничего не найдено.</string>
+
+  <!-- Редактор позиции -->
+  <string name="food_name">Название</string>
+  <string name="kcal_100">Ккал на 100 г</string>
+  <string name="protein_100">Белки на 100 г</string>
+  <string name="fat_100">Жиры на 100 г</string>
+  <string name="carbs_100">Углеводы на 100 г</string>
+  <string name="kcal_hint">Укажите калорийность с этикетки. Она не вычисляется из БЖУ. Уже записанные порции сохраняют прежние значения.</string>
+  <string name="recipe_hint">Рецепт состоит только из продуктов. Новые порции считают текущие КБЖУ продуктов, старые записи не меняются.</string>
+  <string name="need_product_first">Сначала добавьте в словарь хотя бы один продукт.</string>
+  <string name="ingredient_title">Ингредиент</string>
+  <string name="ingredient_product">Продукт</string>
+  <string name="ingredient_find">Найти продукт</string>
+  <string name="ingredient_none">Нет такого продукта</string>
+  <string name="ingredient_archived">в архиве</string>
+  <string name="ingredient_grams">Масса, г</string>
+  <string name="ingredient_remove">Удалить ингредиент</string>
+  <string name="ingredient_add">Добавить ингредиент</string>
+  <string name="cooked_weight">Масса готового блюда, г</string>
+  <string name="cooked_hint">Взвесьте всё блюдо после приготовления без посуды</string>
+  <string name="recipe_total">Всё блюдо: %s</string>
+  <string name="recipe_per_100">На 100 г: %s</string>
+  <string name="recipe_preview_hint">Расчёт появится, когда ингредиенты и масса готового блюда будут заполнены.</string>
+  <string name="archive">Архивировать</string>
+  <string name="archive_title">Архивировать позицию?</string>
+  <string name="archive_message">Позиция исчезнет из поиска и новых записей. История дневника и уже составленные рецепты сохранятся.</string>
+  <string name="editor_open_failed">Не удалось открыть позицию</string>
+  <string name="save_failed">Не удалось сохранить</string>
+  <string name="archive_failed">Не удалось архивировать</string>
+
+  <!-- Настройки -->
+  <string name="settings_title">Настройки</string>
+  <string name="backup_title">Резервная копия</string>
+  <string name="backup_hint">Файл содержит продукты, блюда, архив, дневник и вес. Формат версии 1.</string>
+  <string name="export_data">Экспорт данных</string>
+  <string name="restore_from_file">Восстановить из файла</string>
+  <string name="export_done">Файл сохранён.</string>
+  <string name="export_failed">Не удалось сохранить файл.</string>
+  <string name="restore_too_big">Файл слишком большой.</string>
+  <string name="restore_unreadable">Не удалось прочитать файл.</string>
+  <string name="restore_failed">Файл нельзя восстановить: %s</string>
+  <string name="restore_done">Данные восстановлены.</string>
+  <string name="restore_apply_failed">Не удалось заменить данные. Текущие данные не изменены.</string>
+  <string name="restore_confirm_title">Заменить текущие данные?</string>
+  <string name="restore_confirm_message">Восстановление заменит все данные на этом устройстве данными из файла. Это действие нельзя отменить.</string>
+  <string name="restore_replace">Заменить текущие данные</string>
+  <string name="restore_replacing">Замена…</string>
+  <plurals name="restore_products">
+    <item quantity="one">%d продукт</item>
+    <item quantity="few">%d продукта</item>
+    <item quantity="many">%d продуктов</item>
+    <item quantity="other">%d продукта</item>
+  </plurals>
+  <plurals name="restore_recipes">
+    <item quantity="one">%d блюдо</item>
+    <item quantity="few">%d блюда</item>
+    <item quantity="many">%d блюд</item>
+    <item quantity="other">%d блюда</item>
+  </plurals>
+  <plurals name="restore_entries">
+    <item quantity="one">%d запись дневника</item>
+    <item quantity="few">%d записи дневника</item>
+    <item quantity="many">%d записей дневника</item>
+    <item quantity="other">%d записи дневника</item>
+  </plurals>
+  <plurals name="restore_weights">
+    <item quantity="one">%d измерение веса</item>
+    <item quantity="few">%d измерения веса</item>
+    <item quantity="many">%d измерений веса</item>
+    <item quantity="other">%d измерения веса</item>
+  </plurals>
+  <string name="restore_archived">Из них в архиве: %d</string>
+  <string name="app_section">Приложение</string>
+  <string name="app_version">Текущая версия %s</string>
+  <string name="update_hint">Обновление ставится новым APK поверх текущей установки. Дневник при этом сохраняется.</string>
+</resources>

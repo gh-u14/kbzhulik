@@ -1,0 +1,90 @@
+package app.kbzhulik.domain
+
+enum class FoodKind(val json: String) {
+    Product("product"),
+    Recipe("recipe"),
+    ;
+
+    companion object {
+        fun fromJson(value: String): FoodKind? = entries.firstOrNull { it.json == value }
+    }
+}
+
+/** Значения КБЖУ без промежуточного округления. Округление — только при показе, см. [Format]. */
+data class Nutrients(
+    val kcal: Double,
+    val protein: Double,
+    val fat: Double,
+    val carbs: Double,
+) {
+    companion object {
+        val Zero = Nutrients(0.0, 0.0, 0.0, 0.0)
+    }
+}
+
+data class Product(
+    val id: String,
+    val name: String,
+    val kcal: Double,
+    val protein: Double,
+    val fat: Double,
+    val carbs: Double,
+    val archived: Boolean,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val lastUsedAt: Long?,
+) {
+    val per100: Nutrients get() = Nutrients(kcal, protein, fat, carbs)
+}
+
+data class RecipeIngredient(
+    val productId: String,
+    val grams: Double,
+)
+
+data class Recipe(
+    val id: String,
+    val name: String,
+    val ingredients: List<RecipeIngredient>,
+    val cookedWeightGrams: Double,
+    val archived: Boolean,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val lastUsedAt: Long?,
+)
+
+/** Запись дневника. [per100] — снимок на момент записи: правка словаря его не меняет. */
+data class DiaryEntry(
+    val id: String,
+    val date: String,
+    val foodKind: FoodKind,
+    val foodId: String,
+    val nameSnapshot: String,
+    val portionGrams: Double,
+    val per100: Nutrients,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+data class WeightRecord(
+    val date: String,
+    val kg: Double,
+    val updatedAt: Long,
+)
+
+data class FoodSummary(
+    val kind: FoodKind,
+    val id: String,
+    val name: String,
+    val archived: Boolean,
+    val lastUsedAt: Long?,
+    /** `null`, если КБЖУ блюда не удаётся рассчитать. */
+    val per100: Nutrients?,
+)
+
+data class FoodRef(val kind: FoodKind, val id: String)
+
+data class DayData(
+    val entries: List<DiaryEntry>,
+    val weight: WeightRecord?,
+)

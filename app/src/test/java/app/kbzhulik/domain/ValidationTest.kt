@@ -1,0 +1,55 @@
+package app.kbzhulik.domain
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+
+class ValidationTest {
+    @Test
+    fun `продукт принимает запятую и нули`() {
+        val result = Validation.product(" Овсянка ", "370", "13,5", "7", "0")
+        assertEquals(ValidationResult.Valid(ProductForm("Овсянка", 370.0, 13.5, 7.0, 0.0)), result)
+    }
+
+    @Test
+    fun `продукт показывает ошибку у каждого поля`() {
+        val result = Validation.product("  ", "", "abc", "-1", "")
+        val errors = assertIs<ValidationResult.Invalid>(result).errors
+        assertEquals(FieldError.NameRequired, errors[FormKeys.NAME])
+        assertEquals(FieldError.Empty, errors[FormKeys.KCAL])
+        assertEquals(FieldError.NotNumber, errors[FormKeys.PROTEIN])
+        assertEquals(FieldError.Negative, errors[FormKeys.FAT])
+        assertEquals(FieldError.Empty, errors[FormKeys.CARBS])
+    }
+
+    @Test
+    fun `блюдо требует ингредиент, продукт из словаря и массы больше нуля`() {
+        val known = setOf("p1")
+        val empty = assertIs<ValidationResult.Invalid>(Validation.recipe("Каша", "250", emptyList(), known)).errors
+        assertEquals(FieldError.NeedIngredient, empty[FormKeys.INGREDIENTS])
+
+        val bad = assertIs<ValidationResult.Invalid>(
+            Validation.recipe("", "0", listOf(IngredientInput("", "10"), IngredientInput("p1", "0")), known),
+        ).errors
+        assertEquals(FieldError.NameRequired, bad[FormKeys.NAME])
+        assertEquals(FieldError.PickProduct, bad[FormKeys.ingredientProduct(0)])
+        assertEquals(FieldError.NotPositive, bad[FormKeys.ingredientGrams(1)])
+        assertEquals(FieldError.NotPositive, bad[FormKeys.COOKED_WEIGHT])
+    }
+
+    @Test
+    fun `корректное блюдо`() {
+        val result = Validation.recipe(" Каша ", "250", listOf(IngredientInput("p1", "80"), IngredientInput("p2", "220,5")), setOf("p1", "p2"))
+        assertEquals(
+            ValidationResult.Valid(RecipeForm("Каша", 250.0, listOf(RecipeIngredient("p1", 80.0), RecipeIngredient("p2", 220.5)))),
+            result,
+        )
+    }
+
+    @Test
+    fun `масса порции больше нуля`() {
+        assertEquals(ValidationResult.Valid(125.0), Validation.portionGrams("125"))
+        assertEquals(FieldError.Empty, assertIs<ValidationResult.Invalid>(Validation.portionGrams("")).errors[FormKeys.GRAMS])
+        assertEquals(FieldError.NotPositive, assertIs<ValidationResult.Invalid>(Validation.portionGrams("0")).errors[FormKeys.GRAMS])
+    }
+}

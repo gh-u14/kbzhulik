@@ -1,0 +1,243 @@
+package app.kbzhulik.ui
+
+import android.net.Uri
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavHostController
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import app.kbzhulik.R
+import app.kbzhulik.appContainer
+import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.ui.dictionary.DictionaryScreen
+import app.kbzhulik.ui.dictionary.FoodEditorResult
+import app.kbzhulik.ui.dictionary.FoodEditorScreen
+import app.kbzhulik.ui.dictionary.FoodEditorViewModel
+import app.kbzhulik.ui.diary.DiaryRoute
+import app.kbzhulik.ui.diary.DiaryViewModel
+import app.kbzhulik.ui.food.EntryEditorScreen
+import app.kbzhulik.ui.food.EntryEditorViewModel
+import app.kbzhulik.ui.food.FoodListViewModel
+import app.kbzhulik.ui.food.FoodPickerScreen
+import app.kbzhulik.ui.food.PortionScreen
+import app.kbzhulik.ui.food.PortionViewModel
+import app.kbzhulik.ui.settings.SettingsScreen
+import app.kbzhulik.ui.settings.SettingsViewModel
+
+private object Routes {
+    const val DIARY = "diary"
+    const val DICTIONARY = "dictionary"
+    const val SETTINGS = "settings"
+    const val ADD = "add/{date}"
+    const val PORTION = "portion/{date}/{kind}/{id}"
+    const val ENTRY = "entry/{entryId}"
+    const val PICK = "pick"
+    const val EDITOR = "editor/{kind}?id={id}&name={name}&date={date}&forEntry={forEntry}"
+
+    fun add(date: String) = "add/$date"
+    fun portion(date: String, kind: FoodKind, id: String) = "portion/$date/${kind.json}/${Uri.encode(id)}"
+    fun entry(id: String) = "entry/${Uri.encode(id)}"
+
+    fun editor(kind: FoodKind, id: String? = null, name: String? = null, date: String? = null, forEntry: Boolean = false): String {
+        val query = buildList {
+            if (id != null) add("id=${Uri.encode(id)}")
+            if (!name.isNullOrEmpty()) add("name=${Uri.encode(name)}")
+            if (date != null) add("date=$date")
+            if (forEntry) add("forEntry=true")
+        }
+        return "editor/${kind.json}" + if (query.isEmpty()) "" else "?" + query.joinToString("&")
+    }
+}
+
+private class TopLevel(val route: String, val labelRes: Int, val icon: ImageVector)
+
+private val topLevel = listOf(
+    TopLevel(Routes.DIARY, R.string.nav_diary, Icons.Filled.Home),
+    TopLevel(Routes.DICTIONARY, R.string.nav_dictionary, Icons.AutoMirrored.Filled.List),
+    TopLevel(Routes.SETTINGS, R.string.nav_settings, Icons.Filled.Settings),
+)
+
+@Composable
+fun AppRoot() {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val destination = backStackEntry?.destination
+    val showBar = destination?.hierarchy?.any { node -> topLevel.any { it.route == node.route } } == true
+
+    Scaffold(
+        bottomBar = {
+            if (showBar) {
+                NavigationBar {
+                    topLevel.forEach { item ->
+                        val selected = destination.hierarchy.any { it.route == item.route } == true
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { navController.navigateTopLevel(item.route) },
+                            icon = { Icon(item.icon, contentDescription = null) },
+                            label = { Text(stringResource(item.labelRes)) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { inner ->
+        AppNavHost(navController, Modifier.padding(inner).consumeWindowInsets(inner).imePadding())
+    }
+}
+
+private fun NavController.navigateTopLevel(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+@Composable
+private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
+    val container = LocalContext.current.appContainer
+    val service = container.service
+
+    NavHost(controller, startDestination = Routes.DIARY, modifier = modifier) {
+        composable(Routes.DIARY) {
+            val vm: DiaryViewModel = viewModel(
+                factory = viewModelFactory { initializer { DiaryViewModel(service, createSavedStateHandle()) } },
+            )
+            DiaryRoute(
+                viewModel = vm,
+                onAdd = { date -> controller.navigate(Routes.add(date)) },
+                onEdit = { id -> controller.navigate(Routes.entry(id)) },
+            )
+        }
+        composable(Routes.DICTIONARY) {
+            val vm: FoodListViewModel = viewModel(factory = viewModelFactory { initializer { FoodListViewModel(service) } })
+            DictionaryScreen(
+                viewModel = vm,
+                onNew = { kind -> controller.navigate(Routes.editor(kind)) },
+                onOpen = { food -> controller.navigate(Routes.editor(food.kind, id = food.id)) },
+            )
+        }
+        composable(Routes.SETTINGS) {
+            val vm: SettingsViewModel = viewModel(
+                factory = viewModelFactory { initializer { SettingsViewModel(service, container.backupFiles) } },
+            )
+            SettingsScreen(vm)
+        }
+        composable(Routes.ADD, arguments = listOf(navArgument("date") { type = NavType.StringType })) { entry ->
+            val date = requireNotNull(entry.arguments?.getString("date"))
+            val vm: FoodListViewModel = viewModel(factory = viewModelFactory { initializer { FoodListViewModel(service) } })
+            FoodPickerScreen(
+                viewModel = vm,
+                title = stringResource(R.string.add_title),
+                date = date,
+                onBack = { controller.popBackStack() },
+                onSelect = { food -> controller.navigate(Routes.portion(date, food.kind, food.id)) },
+                onCreate = { query -> controller.navigate(Routes.editor(FoodKind.Product, name = query, date = date)) },
+            )
+        }
+        composable(
+            Routes.PORTION,
+            arguments = listOf(
+                navArgument("date") { type = NavType.StringType },
+                navArgument("kind") { type = NavType.StringType },
+                navArgument("id") { type = NavType.StringType },
+            ),
+        ) {
+            val vm: PortionViewModel = viewModel(
+                factory = viewModelFactory { initializer { PortionViewModel(service, createSavedStateHandle()) } },
+            )
+            PortionScreen(
+                viewModel = vm,
+                onBack = { controller.popBackStack() },
+                onDone = { controller.popBackStack(Routes.DIARY, inclusive = false) },
+            )
+        }
+        composable(Routes.ENTRY, arguments = listOf(navArgument("entryId") { type = NavType.StringType })) {
+            val vm: EntryEditorViewModel = viewModel(
+                factory = viewModelFactory { initializer { EntryEditorViewModel(service, createSavedStateHandle()) } },
+            )
+            EntryEditorScreen(
+                viewModel = vm,
+                onBack = { controller.popBackStack() },
+                onDone = { controller.popBackStack() },
+                onPickOther = { controller.navigate(Routes.PICK) },
+            )
+        }
+        composable(Routes.PICK) {
+            val vm: FoodListViewModel = viewModel(factory = viewModelFactory { initializer { FoodListViewModel(service) } })
+            FoodPickerScreen(
+                viewModel = vm,
+                title = stringResource(R.string.entry_pick_title),
+                date = null,
+                onBack = { controller.popBackStack() },
+                onSelect = { food ->
+                    controller.previousBackStackEntry?.savedStateHandle?.set(EntryEditorViewModel.KEY_PICKED, "${food.kind.json}:${food.id}")
+                    controller.popBackStack()
+                },
+                onCreate = { query -> controller.navigate(Routes.editor(FoodKind.Product, name = query, forEntry = true)) },
+            )
+        }
+        composable(
+            Routes.EDITOR,
+            arguments = listOf(
+                navArgument("kind") { type = NavType.StringType },
+                navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("name") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("date") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("forEntry") { type = NavType.BoolType; defaultValue = false },
+            ),
+        ) { entry ->
+            val vm: FoodEditorViewModel = viewModel(
+                factory = viewModelFactory { initializer { FoodEditorViewModel(service, createSavedStateHandle()) } },
+            )
+            val date = entry.arguments?.getString("date")
+            val forEntry = entry.arguments?.getBoolean("forEntry") == true
+            FoodEditorScreen(
+                viewModel = vm,
+                onBack = { controller.popBackStack() },
+                onResult = { result -> controller.finishEditor(result, date, forEntry) },
+            )
+        }
+    }
+}
+
+/** Что делать после сохранения или архивирования: зависит от того, откуда открыт редактор. */
+private fun NavController.finishEditor(result: FoodEditorResult, date: String?, forEntry: Boolean) {
+    when {
+        result is FoodEditorResult.Saved && date != null -> navigate(Routes.portion(date, result.kind, result.id)) {
+            popUpTo(Routes.EDITOR) { inclusive = true }
+        }
+        result is FoodEditorResult.Saved && forEntry -> {
+            getBackStackEntry(Routes.ENTRY).savedStateHandle[EntryEditorViewModel.KEY_PICKED] = "${result.kind.json}:${result.id}"
+            popBackStack(Routes.ENTRY, inclusive = false)
+        }
+        else -> popBackStack()
+    }
+}

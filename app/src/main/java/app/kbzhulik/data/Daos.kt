@@ -1,0 +1,107 @@
+package app.kbzhulik.data
+
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Upsert
+
+@Dao
+interface ProductDao {
+    @Query("SELECT * FROM products")
+    suspend fun all(): List<ProductEntity>
+
+    @Query("SELECT * FROM products WHERE id = :id")
+    suspend fun get(id: String): ProductEntity?
+
+    @Upsert
+    suspend fun upsert(product: ProductEntity)
+
+    @Upsert
+    suspend fun upsertAll(products: List<ProductEntity>)
+
+    @Query("UPDATE products SET lastUsedAt = :at WHERE id = :id")
+    suspend fun setLastUsed(id: String, at: Long)
+
+    @Query("DELETE FROM products")
+    suspend fun clear()
+}
+
+@Dao
+interface RecipeDao {
+    @Query("SELECT * FROM recipes")
+    suspend fun all(): List<RecipeEntity>
+
+    @Query("SELECT * FROM recipes WHERE id = :id")
+    suspend fun get(id: String): RecipeEntity?
+
+    @Query("SELECT * FROM recipe_ingredients ORDER BY recipeId, position")
+    suspend fun allIngredients(): List<RecipeIngredientEntity>
+
+    @Query("SELECT * FROM recipe_ingredients WHERE recipeId = :recipeId ORDER BY position")
+    suspend fun ingredients(recipeId: String): List<RecipeIngredientEntity>
+
+    @Upsert
+    suspend fun upsert(recipe: RecipeEntity)
+
+    @Upsert
+    suspend fun upsertAll(recipes: List<RecipeEntity>)
+
+    @Query("DELETE FROM recipe_ingredients WHERE recipeId = :recipeId")
+    suspend fun deleteIngredients(recipeId: String)
+
+    @Upsert
+    suspend fun upsertIngredients(items: List<RecipeIngredientEntity>)
+
+    @Query("UPDATE recipes SET lastUsedAt = :at WHERE id = :id")
+    suspend fun setLastUsed(id: String, at: Long)
+
+    @Query("DELETE FROM recipe_ingredients")
+    suspend fun clearIngredients()
+
+    @Query("DELETE FROM recipes")
+    suspend fun clear()
+}
+
+@Dao
+interface DiaryDao {
+    @Query("SELECT * FROM diary_entries WHERE date = :date ORDER BY createdAt, id")
+    suspend fun on(date: String): List<DiaryEntryEntity>
+
+    @Query("SELECT * FROM diary_entries WHERE id = :id")
+    suspend fun get(id: String): DiaryEntryEntity?
+
+    @Query("SELECT * FROM diary_entries")
+    suspend fun all(): List<DiaryEntryEntity>
+
+    @Upsert
+    suspend fun upsert(entry: DiaryEntryEntity)
+
+    @Upsert
+    suspend fun upsertAll(entries: List<DiaryEntryEntity>)
+
+    @Query("DELETE FROM diary_entries WHERE id = :id")
+    suspend fun delete(id: String)
+
+    @Query("DELETE FROM diary_entries")
+    suspend fun clear()
+}
+
+@Dao
+interface WeightDao {
+    @Query("SELECT * FROM weights WHERE date = :date")
+    suspend fun get(date: String): WeightEntity?
+
+    @Query("SELECT * FROM weights")
+    suspend fun all(): List<WeightEntity>
+
+    @Upsert
+    suspend fun upsert(weight: WeightEntity)
+
+    @Upsert
+    suspend fun upsertAll(weights: List<WeightEntity>)
+
+    @Query("DELETE FROM weights WHERE date = :date")
+    suspend fun delete(date: String)
+
+    @Query("DELETE FROM weights")
+    suspend fun clear()
+}

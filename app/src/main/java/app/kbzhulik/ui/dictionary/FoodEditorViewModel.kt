@@ -1,0 +1,274 @@
+package app.kbzhulik.ui.dictionary
+
+import androidx.annotation.StringRes
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.kbzhulik.R
+import app.kbzhulik.domain.DiaryService
+import app.kbzhulik.domain.DecimalInput
+import app.kbzhulik.domain.FieldError
+import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.domain.FoodSummary
+import app.kbzhulik.domain.FormKeys
+import app.kbzhulik.domain.Format
+import app.kbzhulik.domain.IngredientInput
+import app.kbzhulik.domain.Nutrition
+import app.kbzhulik.domain.NumberKind
+import app.kbzhulik.domain.ParseResult
+import app.kbzhulik.domain.Product
+import app.kbzhulik.domain.ProductInput
+import app.kbzhulik.domain.Recipe
+import app.kbzhulik.domain.RecipeInput
+import app.kbzhulik.domain.Validation
+import app.kbzhulik.domain.ValidationResult
+import app.kbzhulik.ui.common.SubmitLock
+import app.kbzhulik.ui.common.attempt
+import app.kbzhulik.ui.common.messageRes
+import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class IngredientRow(
+    val key: String,
+    val productId: String = "",
+    val query: String = "",
+    val grams: String = "",
+)
+
+private data class Loaded(val products: List<FoodSummary>, val product: Product?, val recipe: Recipe?)
+
+sealed interface FoodEditorResult {
+    data class Saved(val kind: FoodKind, val id: String) : FoodEditorResult
+    data object Archived : FoodEditorResult
+}
+
+data class FoodEditorUiState(
+    val kind: FoodKind,
+    val existingId: String?,
+    val allowKindSwitch: Boolean,
+    val ready: Boolean = false,
+    val loadFailed: Boolean = false,
+    val name: String = "",
+    val kcal: String = "",
+    val protein: String = "",
+    val fat: String = "",
+    val carbs: String = "",
+    val cooked: String = "",
+    val rows: List<IngredientRow> = emptyList(),
+    val products: List<FoodSummary> = emptyList(),
+    val errors: Map<String, FieldError> = emptyMap(),
+    @StringRes val formError: Int? = null,
+    val confirmArchive: Boolean = false,
+    val busy: Boolean = false,
+    val result: FoodEditorResult? = null,
+) {
+    /** КБЖУ блюда считается, когда все строки и масса готового блюда заполнены корректно. */
+    val recipePreview: Nutrition.RecipeResult?
+        get() {
+            if (kind != FoodKind.Recipe || rows.isEmpty()) return null
+            val parts = ArrayList<Nutrition.IngredientPart>(rows.size)
+            for (row in rows) {
+                val per100 = products.firstOrNull { it.id == row.productId }?.per100 ?: return null
+                val grams = DecimalInput.parse(row.grams, NumberKind.Positive) as? ParseResult.Ok ?: return null
+                parts += Nutrition.IngredientPart(per100, grams.value)
+            }
+            val cooked = DecimalInput.parse(cooked, NumberKind.Positive) as? ParseResult.Ok ?: return null
+            return Nutrition.recipe(parts, cooked.value)
+        }
+}
+
+/**
+ * Создание и правка продукта или блюда.
+ * Аргументы: `kind`, необязательные `id`, `name` (подставляется в название), `date` и `forEntry` (определяют, что делать после сохранения).
+ */
+class FoodEditorViewModel(
+    private val service: DiaryService,
+    saved: SavedStateHandle,
+) : ViewModel() {
+    private val initialKind: FoodKind = FoodKind.fromJson(saved["kind"] ?: "product") ?: FoodKind.Product
+    private val id: String? = saved["id"]
+
+    private val _state = MutableStateFlow(
+        FoodEditorUiState(
+            kind = initialKind,
+            existingId = id,
+            allowKindSwitch = id == null && (saved.get<String>("date") != null || saved.get<Boolean>("forEntry") == true),
+            name = saved.get<String>("name").orEmpty(),
+        ),
+    )
+    val state: StateFlow<FoodEditorUiState> = _state.asStateFlow()
+
+    private val lock = SubmitLock(viewModelScope) { busy -> _state.update { it.copy(busy = busy) } }
+
+    init {
+        load()
+    }
+
+    private fun newRow() = IngredientRow(key = UUID.randomUUID().toString())
+
+    private fun load() {
+        viewModelScope.launch {
+            attempt {
+                val products = service.listFoodSummaries().filter { it.kind == FoodKind.Product }
+                when {
+                    id == null -> Loaded(products, null, null)
+                    initialKind == FoodKind.Product -> Loaded(products, requireNotNull(service.getProduct(id)), null)
+                    else -> Loaded(products, null, requireNotNull(service.getRecipe(id)))
+                }
+            }
+                .onSuccess { (products, product, recipe) ->
+                    _state.update { current ->
+                        when {
+                            product != null -> current.copy(
+                                ready = true,
+                                products = products,
+                                name = product.name,
+                                kcal = Format.inputNumber(product.kcal),
+                                protein = Format.inputNumber(product.protein),
+                                fat = Format.inputNumber(product.fat),
+                                carbs = Format.inputNumber(product.carbs),
+                            )
+                            recipe != null -> current.copy(
+                                ready = true,
+                                products = products,
+                                name = recipe.name,
+                                cooked = Format.inputNumber(recipe.cookedWeightGrams),
+                                rows = recipe.ingredients.map { ingredient ->
+                                    IngredientRow(
+                                        key = UUID.randomUUID().toString(),
+                                        productId = ingredient.productId,
+                                        query = products.firstOrNull { it.id == ingredient.productId }?.name.orEmpty(),
+                                        grams = Format.inputNumber(ingredient.grams),
+                                    )
+                                },
+                            )
+                            else -> current.copy(
+                                ready = true,
+                                products = products,
+                                rows = if (current.kind == FoodKind.Recipe) listOf(newRow()) else current.rows,
+                            )
+                        }
+                    }
+                }
+                .onFailure { _state.update { it.copy(loadFailed = true) } }
+        }
+    }
+
+    private fun clearError(vararg keys: String) =
+        _state.update { current -> current.copy(errors = current.errors - keys.toSet(), formError = null) }
+
+    fun switchKind(kind: FoodKind) = _state.update { current ->
+        if (!current.allowKindSwitch || current.kind == kind) current
+        else current.copy(
+            kind = kind,
+            errors = emptyMap(),
+            formError = null,
+            rows = if (kind == FoodKind.Recipe && current.rows.isEmpty()) listOf(newRow()) else current.rows,
+        )
+    }
+
+    fun onName(value: String) {
+        _state.update { it.copy(name = value) }
+        clearError(FormKeys.NAME)
+    }
+
+    fun onKcal(value: String) {
+        _state.update { it.copy(kcal = value) }
+        clearError(FormKeys.KCAL)
+    }
+
+    fun onProtein(value: String) {
+        _state.update { it.copy(protein = value) }
+        clearError(FormKeys.PROTEIN)
+    }
+
+    fun onFat(value: String) {
+        _state.update { it.copy(fat = value) }
+        clearError(FormKeys.FAT)
+    }
+
+    fun onCarbs(value: String) {
+        _state.update { it.copy(carbs = value) }
+        clearError(FormKeys.CARBS)
+    }
+
+    fun onCooked(value: String) {
+        _state.update { it.copy(cooked = value) }
+        clearError(FormKeys.COOKED_WEIGHT)
+    }
+
+    fun addRow() = _state.update { it.copy(rows = it.rows + newRow(), errors = it.errors - FormKeys.INGREDIENTS) }
+
+    fun removeRow(key: String) = _state.update { it.copy(rows = it.rows.filterNot { row -> row.key == key }) }
+
+    private fun updateRow(index: Int, transform: (IngredientRow) -> IngredientRow) {
+        _state.update { current ->
+            current.copy(rows = current.rows.mapIndexed { i, row -> if (i == index) transform(row) else row })
+        }
+        clearError(
+            FormKeys.ingredientProduct(index),
+            FormKeys.ingredientGrams(index),
+        )
+    }
+
+    /** Ввод в поле поиска продукта сбрасывает прежний выбор. */
+    fun onIngredientQuery(index: Int, value: String) = updateRow(index) { it.copy(query = value, productId = "") }
+
+    fun onIngredientPick(index: Int, product: FoodSummary) = updateRow(index) { it.copy(productId = product.id, query = product.name) }
+
+    fun onIngredientChange(index: Int) = updateRow(index) { it.copy(productId = "") }
+
+    fun onIngredientGrams(index: Int, value: String) = updateRow(index) { it.copy(grams = value) }
+
+    fun requestArchive() = _state.update { it.copy(confirmArchive = true) }
+
+    fun cancelArchive() = _state.update { it.copy(confirmArchive = false) }
+
+    fun submit() {
+        lock.run {
+            _state.update { it.copy(formError = null) }
+            val current = _state.value
+            if (current.kind == FoodKind.Product) {
+                when (val parsed = Validation.product(current.name, current.kcal, current.protein, current.fat, current.carbs)) {
+                    is ValidationResult.Invalid -> _state.update { it.copy(errors = parsed.errors) }
+                    is ValidationResult.Valid -> {
+                        _state.update { it.copy(errors = emptyMap()) }
+                        val form = parsed.value
+                        attempt { service.saveProduct(ProductInput(id, form.name, form.kcal, form.protein, form.fat, form.carbs)) }
+                            .onSuccess { savedId -> _state.update { it.copy(result = FoodEditorResult.Saved(FoodKind.Product, savedId)) } }
+                            .onFailure { error -> _state.update { it.copy(formError = error.messageRes(R.string.save_failed)) } }
+                    }
+                }
+                return@run
+            }
+            val knownIds = current.products.mapTo(HashSet()) { it.id }
+            val inputs = current.rows.map { IngredientInput(it.productId, it.grams) }
+            when (val parsed = Validation.recipe(current.name, current.cooked, inputs, knownIds)) {
+                is ValidationResult.Invalid -> _state.update { it.copy(errors = parsed.errors) }
+                is ValidationResult.Valid -> {
+                    _state.update { it.copy(errors = emptyMap()) }
+                    val form = parsed.value
+                    attempt { service.saveRecipe(RecipeInput(id, form.name, form.ingredients, form.cookedWeightGrams)) }
+                        .onSuccess { savedId -> _state.update { it.copy(result = FoodEditorResult.Saved(FoodKind.Recipe, savedId)) } }
+                        .onFailure { error -> _state.update { it.copy(formError = error.messageRes(R.string.save_failed)) } }
+                }
+            }
+        }
+    }
+
+    fun archive() {
+        val existing = id ?: return
+        val kind = _state.value.kind
+        lock.run {
+            attempt { service.archiveFood(kind, existing) }
+                .onSuccess { _state.update { it.copy(confirmArchive = false, result = FoodEditorResult.Archived) } }
+                .onFailure { error ->
+                    _state.update { it.copy(confirmArchive = false, formError = error.messageRes(R.string.archive_failed)) }
+                }
+        }
+    }
+}

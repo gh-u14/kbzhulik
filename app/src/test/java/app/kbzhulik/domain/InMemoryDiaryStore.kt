@@ -1,0 +1,84 @@
+package app.kbzhulik.domain
+
+/** Подмена [DiaryStore] для тестов. Транзакция откатывается, если блок бросил исключение. */
+class InMemoryDiaryStore : DiaryStore {
+    private data class State(
+        val products: Map<String, Product>,
+        val recipes: Map<String, Recipe>,
+        val entries: Map<String, DiaryEntry>,
+        val weights: Map<String, WeightRecord>,
+    )
+
+    private var products = LinkedHashMap<String, Product>()
+    private var recipes = LinkedHashMap<String, Recipe>()
+    private var entries = LinkedHashMap<String, DiaryEntry>()
+    private var weights = LinkedHashMap<String, WeightRecord>()
+
+    /** Если задано, [replaceAll] бросает это исключение после очистки, но до вставки. */
+    var failReplaceAfterClear: RuntimeException? = null
+
+    override suspend fun products() = products.values.toList()
+    override suspend fun product(id: String) = products[id]
+    override suspend fun recipes() = recipes.values.toList()
+    override suspend fun recipe(id: String) = recipes[id]
+    override suspend fun putProduct(product: Product) {
+        products[product.id] = product
+    }
+
+    override suspend fun putRecipe(recipe: Recipe) {
+        recipes[recipe.id] = recipe
+    }
+
+    override suspend fun setLastUsed(kind: FoodKind, id: String, at: Long) {
+        if (kind == FoodKind.Product) products[id]?.let { products[id] = it.copy(lastUsedAt = at) }
+        else recipes[id]?.let { recipes[id] = it.copy(lastUsedAt = at) }
+    }
+
+    override suspend fun entriesOn(date: String) =
+        entries.values.filter { it.date == date }.sortedWith(compareBy({ it.createdAt }, { it.id }))
+
+    override suspend fun entry(id: String) = entries[id]
+    override suspend fun allEntries() = entries.values.toList()
+    override suspend fun putEntry(entry: DiaryEntry) {
+        entries[entry.id] = entry
+    }
+
+    override suspend fun deleteEntry(id: String) {
+        entries.remove(id)
+    }
+
+    override suspend fun weight(date: String) = weights[date]
+    override suspend fun allWeights() = weights.values.toList()
+    override suspend fun putWeight(weight: WeightRecord) {
+        weights[weight.date] = weight
+    }
+
+    override suspend fun deleteWeight(date: String) {
+        weights.remove(date)
+    }
+
+    override suspend fun replaceAll(data: BackupFile) {
+        products.clear()
+        recipes.clear()
+        entries.clear()
+        weights.clear()
+        failReplaceAfterClear?.let { throw it }
+        data.products.forEach { products[it.id] = it }
+        data.recipes.forEach { recipes[it.id] = it }
+        data.entries.forEach { entries[it.id] = it }
+        data.weights.forEach { weights[it.date] = it }
+    }
+
+    override suspend fun <T> transaction(block: suspend () -> T): T {
+        val before = State(products.toMap(), recipes.toMap(), entries.toMap(), weights.toMap())
+        try {
+            return block()
+        } catch (error: Throwable) {
+            products = LinkedHashMap(before.products)
+            recipes = LinkedHashMap(before.recipes)
+            entries = LinkedHashMap(before.entries)
+            weights = LinkedHashMap(before.weights)
+            throw error
+        }
+    }
+}

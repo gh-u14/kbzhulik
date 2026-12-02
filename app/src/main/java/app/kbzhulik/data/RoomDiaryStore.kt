@@ -1,0 +1,128 @@
+package app.kbzhulik.data
+
+import androidx.room.withTransaction
+import app.kbzhulik.domain.BackupFile
+import app.kbzhulik.domain.DiaryEntry
+import app.kbzhulik.domain.DiaryStore
+import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.domain.Nutrients
+import app.kbzhulik.domain.Product
+import app.kbzhulik.domain.Recipe
+import app.kbzhulik.domain.RecipeIngredient
+import app.kbzhulik.domain.WeightRecord
+
+class RoomDiaryStore(private val db: AppDatabase) : DiaryStore {
+    private val products get() = db.products()
+    private val recipes get() = db.recipes()
+    private val diary get() = db.diary()
+    private val weights get() = db.weights()
+
+    override suspend fun products(): List<Product> = products.all().map { it.toDomain() }
+
+    override suspend fun product(id: String): Product? = products.get(id)?.toDomain()
+
+    override suspend fun recipes(): List<Recipe> {
+        val ingredients = recipes.allIngredients().groupBy { it.recipeId }
+        return recipes.all().map { it.toDomain(ingredients[it.id].orEmpty()) }
+    }
+
+    override suspend fun recipe(id: String): Recipe? =
+        recipes.get(id)?.toDomain(recipes.ingredients(id))
+
+    override suspend fun putProduct(product: Product) = products.upsert(product.toEntity())
+
+    override suspend fun putRecipe(recipe: Recipe) = db.withTransaction {
+        recipes.upsert(recipe.toEntity())
+        recipes.deleteIngredients(recipe.id)
+        recipes.upsertIngredients(recipe.ingredientEntities())
+    }
+
+    override suspend fun setLastUsed(kind: FoodKind, id: String, at: Long) {
+        if (kind == FoodKind.Product) products.setLastUsed(id, at) else recipes.setLastUsed(id, at)
+    }
+
+    override suspend fun entriesOn(date: String): List<DiaryEntry> = diary.on(date).map { it.toDomain() }
+
+    override suspend fun entry(id: String): DiaryEntry? = diary.get(id)?.toDomain()
+
+    override suspend fun allEntries(): List<DiaryEntry> = diary.all().map { it.toDomain() }
+
+    override suspend fun putEntry(entry: DiaryEntry) = diary.upsert(entry.toEntity())
+
+    override suspend fun deleteEntry(id: String) = diary.delete(id)
+
+    override suspend fun weight(date: String): WeightRecord? = weights.get(date)?.toDomain()
+
+    override suspend fun allWeights(): List<WeightRecord> = weights.all().map { it.toDomain() }
+
+    override suspend fun putWeight(weight: WeightRecord) = weights.upsert(weight.toEntity())
+
+    override suspend fun deleteWeight(date: String) = weights.delete(date)
+
+    override suspend fun replaceAll(data: BackupFile) {
+        // Порядок очистки: дочерние таблицы раньше родительских. Вызывается внутри transaction().
+        diary.clear()
+        recipes.clearIngredients()
+        recipes.clear()
+        products.clear()
+        weights.clear()
+        products.upsertAll(data.products.map { it.toEntity() })
+        recipes.upsertAll(data.recipes.map { it.toEntity() })
+        recipes.upsertIngredients(data.recipes.flatMap { it.ingredientEntities() })
+        diary.upsertAll(data.entries.map { it.toEntity() })
+        weights.upsertAll(data.weights.map { it.toEntity() })
+    }
+
+    override suspend fun <T> transaction(block: suspend () -> T): T = db.withTransaction { block() }
+}
+
+private fun ProductEntity.toDomain() = Product(id, name, kcal, protein, fat, carbs, archived, createdAt, updatedAt, lastUsedAt)
+
+private fun Product.toEntity() = ProductEntity(id, name, kcal, protein, fat, carbs, archived, createdAt, updatedAt, lastUsedAt)
+
+private fun RecipeEntity.toDomain(ingredients: List<RecipeIngredientEntity>) = Recipe(
+    id = id,
+    name = name,
+    ingredients = ingredients.sortedBy { it.position }.map { RecipeIngredient(it.productId, it.grams) },
+    cookedWeightGrams = cookedWeightGrams,
+    archived = archived,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+    lastUsedAt = lastUsedAt,
+)
+
+private fun Recipe.toEntity() = RecipeEntity(id, name, cookedWeightGrams, archived, createdAt, updatedAt, lastUsedAt)
+
+private fun Recipe.ingredientEntities() =
+    ingredients.mapIndexed { index, item -> RecipeIngredientEntity(id, index, item.productId, item.grams) }
+
+private fun DiaryEntryEntity.toDomain() = DiaryEntry(
+    id = id,
+    date = date,
+    foodKind = requireNotNull(FoodKind.fromJson(foodKind)) { "Неизвестный тип позиции: $foodKind" },
+    foodId = foodId,
+    nameSnapshot = nameSnapshot,
+    portionGrams = portionGrams,
+    per100 = Nutrients(kcal100, protein100, fat100, carbs100),
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+)
+
+private fun DiaryEntry.toEntity() = DiaryEntryEntity(
+    id = id,
+    date = date,
+    foodKind = foodKind.json,
+    foodId = foodId,
+    nameSnapshot = nameSnapshot,
+    portionGrams = portionGrams,
+    kcal100 = per100.kcal,
+    protein100 = per100.protein,
+    fat100 = per100.fat,
+    carbs100 = per100.carbs,
+    createdAt = createdAt,
+    updatedAt = updatedAt,
+)
+
+private fun WeightEntity.toDomain() = WeightRecord(date, kg, updatedAt)
+
+private fun WeightRecord.toEntity() = WeightEntity(date, kg, updatedAt)
