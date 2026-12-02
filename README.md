@@ -27,7 +27,7 @@ cd kbzhulik
 ./gradlew :app:connectedDebugAndroidTest  # запуск тестов Room, нужен телефон или эмулятор (проверено на эмуляторе API 36)
 ```
 
-Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копии для телефона лежат в `apk_versions/`: `kbzhulik-native-debug-<versionName>.apk`. Сейчас это `apk_versions/kbzhulik-native-debug-1.7.0.apk` (`*.apk` в git не входит). Старые версии из каталога не удаляются.
+Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копии для телефона лежат в `apk_versions/`: `kbzhulik-native-debug-<versionName>.apk`. Сейчас это `apk_versions/kbzhulik-native-debug-1.7.1.apk` (`*.apk` в git не входит). Старые версии из каталога не удаляются.
 
 ## Структура
 
@@ -52,7 +52,7 @@ Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копии для тел
 У приложений разные `applicationId` (у нового `app.kbzhulik`), поэтому они ставятся рядом и не заменяют друг друга. Базу IndexedDB нативное приложение не читает, данные переносятся только через JSON:
 
 1. В старом приложении: Настройки → «Экспорт данных», сохраните файл в «Файлы».
-2. Установите `apk_versions/kbzhulik-native-debug-1.7.0.apk`.
+2. Установите `apk_versions/kbzhulik-native-debug-1.7.1.apk`.
 3. В новом: Настройки → «Восстановить из файла», выберите JSON, проверьте сводку и подтвердите замену.
 
 Старое приложение удалять не обязательно, удалите его после проверки данных. Файл из PWA в браузере читается так же.
@@ -78,7 +78,7 @@ Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копии для тел
 3. Записать в `update/latest.json` новые `versionCode`, `versionName` и `apkUrl`.
 4. Отправить `update/latest.json` в `main`. Пока этого файла нет на GitHub, проверка скажет, что описание версии не найдено.
 
-Пример для текущей версии: релиз `v1.7.0`, файл `kbzhulik-native-debug-1.7.0.apk`. Текущая версия — 1.7.0 (`versionCode` 8).
+Пример для текущей версии: релиз `v1.7.1`, файл `kbzhulik-native-debug-1.7.1.apk`. Текущая версия — 1.7.1 (`versionCode` 9).
 
 ## Что проверено автоматически и что остаётся на телефоне
 
