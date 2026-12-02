@@ -27,7 +27,7 @@ cd kbzhulik
 ./gradlew :app:connectedDebugAndroidTest  # запуск тестов Room, нужен телефон или эмулятор (проверено на эмуляторе API 36)
 ```
 
-Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копия для передачи на телефон: `kbzhulik-native-debug-<versionName>.apk`, сейчас `kbzhulik-native-debug-1.3.0.apk` (`*.apk` в git не входит).
+Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копия для передачи на телефон: `kbzhulik-native-debug-<versionName>.apk`, сейчас `kbzhulik-native-debug-1.4.0.apk` (`*.apk` в git не входит).
 
 ## Структура
 
@@ -52,7 +52,7 @@ Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копия для пер
 У приложений разные `applicationId` (у нового `app.kbzhulik`), поэтому они ставятся рядом и не заменяют друг друга. Базу IndexedDB нативное приложение не читает, данные переносятся только через JSON:
 
 1. В старом приложении: Настройки → «Экспорт данных», сохраните файл в «Файлы».
-2. Установите `kbzhulik-native-debug-1.3.0.apk`.
+2. Установите `kbzhulik-native-debug-1.4.0.apk`.
 3. В новом: Настройки → «Восстановить из файла», выберите JSON, проверьте сводку и подтвердите замену.
 
 Старое приложение удалять не обязательно, удалите его после проверки данных. Файл из PWA в браузере читается так же.
@@ -69,7 +69,7 @@ Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копия для пер
 
 ## Обновление
 
-Приложение само не обновляется. Новый APK ставится поверх текущей установки, дневник сохраняется, пока приложение не удалено. Повышайте `versionCode` и `versionName` в `app/build.gradle.kts` с каждым изменением приложения. Текущая версия — 1.3.0 (`versionCode` 4).
+Приложение само не обновляется. Новый APK ставится поверх текущей установки, дневник сохраняется, пока приложение не удалено. Повышайте `versionCode` и `versionName` в `app/build.gradle.kts` с каждым изменением приложения. Текущая версия — 1.4.0 (`versionCode` 5).
 
 ## Что проверено автоматически и что остаётся на телефоне
 

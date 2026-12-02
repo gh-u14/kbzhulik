@@ -128,9 +128,9 @@
   <string name="ingredient_grams">Масса, г</string>
   <string name="ingredient_remove">Удалить ингредиент</string>
   <string name="ingredient_add">Добавить ингредиент</string>
-  <string name="recipe_total">Всё блюдо: %s</string>
-  <string name="recipe_per_100">На 100 г: %s</string>
-  <string name="recipe_preview_hint">Расчёт появится, когда ингредиенты будут заполнены.</string>
+  <string name="recipe_scope_whole">Всё блюдо</string>
+  <string name="recipe_scope_100">На 100 г</string>
+  <string name="value_unavailable">—</string>
   <string name="archive">Архивировать</string>
   <string name="archive_title">Архивировать позицию?</string>
   <string name="archive_message">Позиция исчезнет из поиска и новых записей. История дневника и уже составленные рецепты сохранятся.</string>

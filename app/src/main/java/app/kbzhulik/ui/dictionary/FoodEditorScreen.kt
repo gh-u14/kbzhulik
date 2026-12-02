@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -22,13 +25,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -38,6 +49,7 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.FormKeys
+import app.kbzhulik.domain.Format
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppTextField
 import app.kbzhulik.ui.common.CenteredMessage
@@ -47,7 +59,6 @@ import app.kbzhulik.ui.common.FlowScreen
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
 import app.kbzhulik.ui.common.messageRes
-import app.kbzhulik.ui.common.nutrientLine
 
 @Composable
 fun FoodEditorScreen(
@@ -119,6 +130,9 @@ private fun EditorForm(state: FoodEditorUiState, vm: FoodEditorViewModel) {
                 ) { Text(stringResource(label)) }
             }
         }
+    }
+    if (state.kind == FoodKind.Recipe) {
+        RecipePreview(state)
     }
     AppTextField(
         label = stringResource(R.string.food_name),
@@ -238,16 +252,46 @@ private fun RecipeSection(state: FoodEditorUiState, vm: FoodEditorViewModel, err
     }
     error(FormKeys.INGREDIENTS)?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
     SecondaryButton(stringResource(R.string.ingredient_add), vm::addRow)
-    val preview = state.recipePreview
-    if (preview != null) {
-        AppCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.recipe_total, nutrientLine(preview.total)))
-                Text(stringResource(R.string.recipe_per_100, nutrientLine(preview.per100)))
-            }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RecipePreview(state: FoodEditorUiState) {
+    var whole by rememberSaveable { mutableStateOf(true) }
+    val nutrients = state.recipePreview?.let { if (whole) it.total else it.per100 }
+    val empty = stringResource(R.string.value_unavailable)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NutrientCell(R.string.total_kcal, nutrients?.let { Format.kcal(it.kcal) } ?: empty)
+        NutrientCell(R.string.total_protein, nutrients?.let { Format.macro(it.protein) } ?: empty)
+        NutrientCell(R.string.total_fat, nutrients?.let { Format.macro(it.fat) } ?: empty)
+        NutrientCell(R.string.total_carbs, nutrients?.let { Format.macro(it.carbs) } ?: empty)
+    }
+    val options = listOf(true to R.string.recipe_scope_whole, false to R.string.recipe_scope_100)
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, (isWhole, label) ->
+            SegmentedButton(
+                selected = whole == isWhole,
+                onClick = { whole = isWhole },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(label)) }
         }
-    } else {
-        Text(stringResource(R.string.recipe_preview_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun RowScope.NutrientCell(labelRes: Int, value: String) {
+    Card(
+        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(
+            Modifier.padding(horizontal = 4.dp, vertical = 8.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(value, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(labelRes), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+        }
     }
 }
 
@@ -326,6 +370,7 @@ private fun ProductMatches(matches: List<FoodSummary>, onPick: (FoodSummary) -> 
             Modifier
                 .fillMaxWidth()
                 .height(MatchRowHeight * MatchWindowRows)
+                .nestedScroll(HoldParentScroll)
                 .verticalScroll(rememberScrollState()),
         ) { rows() }
     } else {
@@ -336,3 +381,10 @@ private fun ProductMatches(matches: List<FoodSummary>, onPick: (FoodSummary) -> 
 private val RU = java.util.Locale.forLanguageTag("ru")
 private val MatchRowHeight = 48.dp
 private const val MatchWindowRows = 5
+
+/** Остаток прокрутки списка продуктов не отдаётся экрану. */
+private val HoldParentScroll = object : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset = available
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = available
+}
