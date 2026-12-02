@@ -33,10 +33,22 @@ object FoodSearch {
             .sortedWith(compareByDescending<FoodSummary> { it.lastUsedAt ?: 0L }.then(byName))
             .take(limit)
 
-    fun dictionary(foods: List<FoodSummary>, query: String, filter: DictionaryFilter): List<FoodSummary> {
+    fun dictionary(foods: List<FoodSummary>, query: String, filter: DictionaryFilter): List<FoodSummary> =
+        select(foods, query, filter, archived = false)
+
+    /** Архив словаря: только архивные позиции, тот же фильтр и порядок, что у [dictionary]. */
+    fun archived(foods: List<FoodSummary>, query: String, filter: DictionaryFilter): List<FoodSummary> =
+        select(foods, query, filter, archived = true)
+
+    private fun select(
+        foods: List<FoodSummary>,
+        query: String,
+        filter: DictionaryFilter,
+        archived: Boolean,
+    ): List<FoodSummary> {
         val needle = normalize(query)
         return foods
-            .filter { !it.archived }
+            .filter { it.archived == archived }
             .filter {
                 when (filter) {
                     DictionaryFilter.All -> true

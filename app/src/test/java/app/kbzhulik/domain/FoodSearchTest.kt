@@ -49,4 +49,12 @@ class FoodSearchTest {
         assertEquals(6, FoodSearch.dictionary(foods, "", DictionaryFilter.All).size)
         assertEquals(listOf("4"), FoodSearch.dictionary(foods, "ябл", DictionaryFilter.All).map { it.id })
     }
+
+    @Test
+    fun `архив показывает только архивные и фильтрует по типу`() {
+        assertEquals(listOf("3"), FoodSearch.archived(foods, "", DictionaryFilter.All).map { it.id })
+        assertEquals(emptyList(), FoodSearch.archived(foods, "", DictionaryFilter.Recipes))
+        assertEquals(emptyList(), FoodSearch.archived(foods, "овсян", DictionaryFilter.All))
+        assertEquals(listOf("3"), FoodSearch.archived(foods, "вод", DictionaryFilter.Products).map { it.id })
+    }
 }

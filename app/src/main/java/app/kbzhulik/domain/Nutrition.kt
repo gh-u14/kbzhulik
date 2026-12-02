@@ -46,22 +46,33 @@ object Nutrition {
         return recipe(parts, recipe.cookedWeightGrams)?.per100
     }
 
-    /** Граммы одной доли продукта. */
+    /** Граммы одной целой доли продукта: 100% = 100 г. */
     const val PRODUCT_SHARE_GRAMS = 100.0
 
+    /** На экране доля вводится в процентах. 100 — одна единица: 100 г продукта или всё блюдо. */
+    const val SHARE_PERCENT = 100.0
+
+    /** [share] — доля как коэффициент: 1 = одна единица. */
     fun gramsForShare(share: Double, unitGrams: Double): Double = share * unitGrams
 
+    /** Доля как коэффициент: 1 = одна единица. */
     fun shareForGrams(grams: Double, unitGrams: Double): Double = grams / unitGrams
 
+    fun gramsForPercent(percent: Double, unitGrams: Double): Double =
+        gramsForShare(percent / SHARE_PERCENT, unitGrams)
+
+    fun percentForGrams(grams: Double, unitGrams: Double): Double =
+        shareForGrams(grams, unitGrams) * SHARE_PERCENT
+
     /**
-     * Текст парного поля порции.
+     * Текст парного поля порции. Доля на экране — проценты.
      * Пустой ввод даёт пустую строку. Неполное число даёт `null`: парное поле не менять.
      */
     fun mirrorPortion(raw: String, unitGrams: Double, fromGrams: Boolean): String? {
         if (!(unitGrams > 0.0)) return null
         if (raw.isBlank()) return ""
         val parsed = DecimalInput.parse(raw, NumberKind.Positive) as? ParseResult.Ok ?: return null
-        val other = if (fromGrams) shareForGrams(parsed.value, unitGrams) else gramsForShare(parsed.value, unitGrams)
+        val other = if (fromGrams) percentForGrams(parsed.value, unitGrams) else gramsForPercent(parsed.value, unitGrams)
         return Format.inputNumber(other)
     }
 

@@ -129,7 +129,7 @@ internal fun resolvePortion(
     PortionField.Grams -> Validation.portionGrams(grams)
     PortionField.Share -> when (val parsed = Validation.portionShare(share)) {
         is ValidationResult.Invalid -> parsed
-        is ValidationResult.Valid -> ValidationResult.Valid(Nutrition.gramsForShare(parsed.value, unitGrams))
+        is ValidationResult.Valid -> ValidationResult.Valid(Nutrition.gramsForPercent(parsed.value, unitGrams))
     }
 }
 

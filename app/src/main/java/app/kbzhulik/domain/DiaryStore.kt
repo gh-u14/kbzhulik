@@ -11,6 +11,8 @@ interface DiaryStore {
     suspend fun recipe(id: String): Recipe?
     suspend fun putProduct(product: Product)
     suspend fun putRecipe(recipe: Recipe)
+    suspend fun deleteProduct(id: String)
+    suspend fun deleteRecipe(id: String)
     suspend fun setLastUsed(kind: FoodKind, id: String, at: Long)
 
     suspend fun entriesOn(date: String): List<DiaryEntry>

@@ -34,6 +34,7 @@ fun DomainError.messageRes(): Int = when (this) {
     DomainError.RecipeNotFound -> R.string.err_recipe_not_found
     DomainError.EntryNotFound -> R.string.err_entry_not_found
     DomainError.FoodNotFound -> R.string.err_food_not_found
+    DomainError.ProductInUse -> R.string.err_product_in_use
     DomainError.BackupInvalid -> R.string.err_backup_invalid
 }
 

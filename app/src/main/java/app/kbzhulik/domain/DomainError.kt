@@ -17,6 +17,7 @@ enum class DomainError {
     RecipeNotFound,
     EntryNotFound,
     FoodNotFound,
+    ProductInUse,
     BackupInvalid,
 }
 

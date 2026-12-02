@@ -54,13 +54,16 @@ class NutritionTest {
     }
 
     @Test
-    fun `доля продукта считается от 100 г, доля блюда — от всего блюда`() {
+    fun `доля на экране в процентах — 100 это 100 г продукта или всё блюдо`() {
         assertEquals(150.0, Nutrition.gramsForShare(1.5, Nutrition.PRODUCT_SHARE_GRAMS), 1e-9)
         assertEquals(0.5, Nutrition.shareForGrams(50.0, Nutrition.PRODUCT_SHARE_GRAMS), 1e-9)
-        val half = Nutrition.portion(porridge().per100, Nutrition.gramsForShare(0.5, 250.0))
+        assertEquals(50.0, Nutrition.gramsForPercent(50.0, Nutrition.PRODUCT_SHARE_GRAMS), 1e-9)
+        assertEquals(50.0, Nutrition.percentForGrams(125.0, 250.0), 1e-9)
+        val half = Nutrition.portion(porridge().per100, Nutrition.gramsForPercent(50.0, 250.0))
         assertEquals("148", Format.kcal(half.kcal))
-        assertEquals("0,5", Nutrition.mirrorPortion("50", 100.0, fromGrams = true))
-        assertEquals("200", Nutrition.mirrorPortion("2", 100.0, fromGrams = false))
+        assertEquals("50", Nutrition.mirrorPortion("50", 100.0, fromGrams = true))
+        assertEquals("50", Nutrition.mirrorPortion("50", 100.0, fromGrams = false))
+        assertEquals("125", Nutrition.mirrorPortion("50", 250.0, fromGrams = false))
         assertEquals("", Nutrition.mirrorPortion("  ", 100.0, fromGrams = true))
         assertEquals(null, Nutrition.mirrorPortion("1,", 100.0, fromGrams = true))
     }

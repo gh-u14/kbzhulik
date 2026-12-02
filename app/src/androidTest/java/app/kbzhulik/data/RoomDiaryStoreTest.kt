@@ -141,4 +141,23 @@ class RoomDiaryStoreTest {
         val error = assertFailsWith<DomainException> { service.addEntry("2026-12-02", FoodKind.Product, oatmeal, 10.0) }
         assertEquals(DomainError.ProductUnavailable, error.error)
     }
+
+    @Test
+    fun restoreAndDeleteRemoveArchivedRows() = runTest {
+        val (oatmeal, porridge) = porridge()
+        val entry = service.addEntry("2026-12-02", FoodKind.Recipe, porridge, 125.0)
+        service.archiveFood(FoodKind.Product, oatmeal)
+        assertEquals(
+            DomainError.ProductInUse,
+            assertFailsWith<DomainException> { service.deleteFood(FoodKind.Product, oatmeal) }.error,
+        )
+        service.restoreFood(FoodKind.Product, oatmeal)
+        assertEquals(false, assertNotNull(service.getProduct(oatmeal)).archived)
+
+        service.archiveFood(FoodKind.Recipe, porridge)
+        service.deleteFood(FoodKind.Recipe, porridge)
+        assertNull(service.getRecipe(porridge))
+        assertEquals(0, store.recipes().size)
+        assertEquals(125.0, assertNotNull(service.getEntry(entry.id)).portionGrams)
+    }
 }

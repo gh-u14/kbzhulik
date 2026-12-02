@@ -29,6 +29,14 @@ class InMemoryDiaryStore : DiaryStore {
         recipes[recipe.id] = recipe
     }
 
+    override suspend fun deleteProduct(id: String) {
+        products.remove(id)
+    }
+
+    override suspend fun deleteRecipe(id: String) {
+        recipes.remove(id)
+    }
+
     override suspend fun setLastUsed(kind: FoodKind, id: String, at: Long) {
         if (kind == FoodKind.Product) products[id]?.let { products[id] = it.copy(lastUsedAt = at) }
         else recipes[id]?.let { recipes[id] = it.copy(lastUsedAt = at) }

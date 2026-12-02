@@ -240,4 +240,52 @@ class DiaryServiceTest {
         assertEquals(2, foods.count { it.kind == FoodKind.Product })
         assertNotNull(foods.first { it.kind == FoodKind.Recipe }.per100)
     }
+
+    @Test
+    fun `восстановление возвращает позицию в словарь`() = runTest {
+        val (oatmeal, porridge) = oatmealPorridge()
+        service.archiveFood(FoodKind.Product, oatmeal)
+        service.archiveFood(FoodKind.Recipe, porridge)
+        service.restoreFood(FoodKind.Product, oatmeal)
+        service.restoreFood(FoodKind.Recipe, porridge)
+        assertEquals(false, assertNotNull(service.getProduct(oatmeal)).archived)
+        assertEquals(false, assertNotNull(service.getRecipe(porridge)).archived)
+        service.addEntry("2026-12-02", FoodKind.Product, oatmeal, 50.0)
+        assertEquals(
+            DomainError.FoodNotFound,
+            assertFailsWith<DomainException> { service.restoreFood(FoodKind.Product, "нет") }.error,
+        )
+    }
+
+    @Test
+    fun `удаление из архива не трогает дневник и не рвёт рецепт`() = runTest {
+        val (oatmeal, porridge) = oatmealPorridge()
+        val productEntry = service.addEntry("2026-12-02", FoodKind.Product, oatmeal, 40.0)
+        val recipeEntry = service.addEntry("2026-12-02", FoodKind.Recipe, porridge, 125.0)
+
+        assertEquals(
+            DomainError.FoodNotFound,
+            assertFailsWith<DomainException> { service.deleteFood(FoodKind.Product, oatmeal) }.error,
+        )
+
+        service.archiveFood(FoodKind.Product, oatmeal)
+        assertEquals(
+            DomainError.ProductInUse,
+            assertFailsWith<DomainException> { service.deleteFood(FoodKind.Product, oatmeal) }.error,
+        )
+        assertNotNull(service.getProduct(oatmeal))
+
+        service.archiveFood(FoodKind.Recipe, porridge)
+        service.deleteFood(FoodKind.Recipe, porridge)
+        assertNull(service.getRecipe(porridge))
+        assertEquals(125.0, assertNotNull(service.getEntry(recipeEntry.id)).portionGrams)
+
+        service.deleteFood(FoodKind.Product, oatmeal)
+        assertNull(service.getProduct(oatmeal))
+        assertEquals(40.0, assertNotNull(service.getEntry(productEntry.id)).portionGrams)
+        assertEquals(
+            DomainError.FoodNotFound,
+            assertFailsWith<DomainException> { service.deleteFood(FoodKind.Product, oatmeal) }.error,
+        )
+    }
 }

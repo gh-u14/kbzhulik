@@ -37,6 +37,13 @@ class RoomDiaryStore(private val db: AppDatabase) : DiaryStore {
         recipes.upsertIngredients(recipe.ingredientEntities())
     }
 
+    override suspend fun deleteProduct(id: String) = products.delete(id)
+
+    override suspend fun deleteRecipe(id: String) = db.withTransaction {
+        recipes.deleteIngredients(id)
+        recipes.delete(id)
+    }
+
     override suspend fun setLastUsed(kind: FoodKind, id: String, at: Long) {
         if (kind == FoodKind.Product) products.setLastUsed(id, at) else recipes.setLastUsed(id, at)
     }

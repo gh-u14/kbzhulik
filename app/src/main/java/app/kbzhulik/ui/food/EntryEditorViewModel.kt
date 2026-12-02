@@ -103,7 +103,7 @@ class EntryEditorViewModel(
                             loading = false,
                             entry = entry,
                             grams = Format.inputNumber(entry.portionGrams),
-                            share = if (unit != null) Format.inputNumber(Nutrition.shareForGrams(entry.portionGrams, unit)) else "",
+                            share = if (unit != null) Format.inputNumber(Nutrition.percentForGrams(entry.portionGrams, unit)) else "",
                             unitGrams = unit,
                         )
                     }

@@ -1,5 +1,6 @@
 package app.kbzhulik.ui.diary
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,10 +30,12 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -96,9 +99,27 @@ fun DiaryScreen(
     onRetry: () -> Unit,
 ) {
     var showPicker by rememberSaveable { mutableStateOf(false) }
+    val prevDay = rememberUpdatedState(onPrevDay)
+    val nextDay = rememberUpdatedState(onNextDay)
 
     LazyColumn(
-        Modifier.fillMaxSize(),
+        Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                val threshold = 64.dp.toPx()
+                var total = 0f
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        when {
+                            total >= threshold -> prevDay.value()
+                            total <= -threshold -> nextDay.value()
+                        }
+                        total = 0f
+                    },
+                    onDragCancel = { total = 0f },
+                    onHorizontalDrag = { _, dragAmount -> total += dragAmount },
+                )
+            },
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -117,13 +138,15 @@ fun DiaryScreen(
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Text(
                     DateKeys.formatLong(state.date),
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.semantics { heading() },
                 )
-                SecondaryButton(stringResource(R.string.diary_today), onToday, enabled = state.date != state.today)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    SecondaryButton(stringResource(R.string.diary_today), onToday, enabled = state.date != state.today)
+                }
             }
         }
         when {

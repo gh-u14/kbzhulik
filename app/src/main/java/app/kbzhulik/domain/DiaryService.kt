@@ -175,6 +175,36 @@ class DiaryService(
         store.putRecipe(existing.copy(archived = true, updatedAt = at))
     }
 
+    /** Возвращает архивную позицию в словарь. */
+    suspend fun restoreFood(kind: FoodKind, id: String) {
+        val at = now()
+        if (kind == FoodKind.Product) {
+            val existing = store.product(id) ?: throw DomainException(DomainError.FoodNotFound)
+            store.putProduct(existing.copy(archived = false, updatedAt = at))
+            return
+        }
+        val existing = store.recipe(id) ?: throw DomainException(DomainError.FoodNotFound)
+        store.putRecipe(existing.copy(archived = false, updatedAt = at))
+    }
+
+    /**
+     * Удаляет архивную позицию навсегда. Записи дневника не меняет: у них свой снимок.
+     * Продукт, который ещё входит в блюдо, не удаляется.
+     */
+    suspend fun deleteFood(kind: FoodKind, id: String) {
+        if (kind == FoodKind.Product) {
+            val existing = store.product(id) ?: throw DomainException(DomainError.FoodNotFound)
+            if (!existing.archived) throw DomainException(DomainError.FoodNotFound)
+            val used = store.recipes().any { recipe -> recipe.ingredients.any { it.productId == id } }
+            if (used) throw DomainException(DomainError.ProductInUse)
+            store.deleteProduct(id)
+            return
+        }
+        val existing = store.recipe(id) ?: throw DomainException(DomainError.FoodNotFound)
+        if (!existing.archived) throw DomainException(DomainError.FoodNotFound)
+        store.deleteRecipe(id)
+    }
+
     // ---------- дневник ----------
 
     suspend fun loadDay(date: String): DayData = DayData(

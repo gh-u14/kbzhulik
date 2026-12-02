@@ -21,6 +21,9 @@ interface ProductDao {
     @Query("UPDATE products SET lastUsedAt = :at WHERE id = :id")
     suspend fun setLastUsed(id: String, at: Long)
 
+    @Query("DELETE FROM products WHERE id = :id")
+    suspend fun delete(id: String)
+
     @Query("DELETE FROM products")
     suspend fun clear()
 }
@@ -53,6 +56,9 @@ interface RecipeDao {
 
     @Query("UPDATE recipes SET lastUsedAt = :at WHERE id = :id")
     suspend fun setLastUsed(id: String, at: Long)
+
+    @Query("DELETE FROM recipes WHERE id = :id")
+    suspend fun delete(id: String)
 
     @Query("DELETE FROM recipe_ingredients")
     suspend fun clearIngredients()

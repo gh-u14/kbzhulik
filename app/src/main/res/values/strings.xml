@@ -46,6 +46,7 @@
   <string name="err_recipe_not_found">Блюдо не найдено</string>
   <string name="err_entry_not_found">Запись не найдена</string>
   <string name="err_food_not_found">Позиция не найдена</string>
+  <string name="err_product_in_use">Продукт входит в блюдо. Сначала уберите его из рецепта.</string>
   <string name="err_backup_invalid">Файл резервной копии не подходит</string>
   <string name="err_generic">Не удалось выполнить действие</string>
 
@@ -86,9 +87,9 @@
   <!-- Порция и запись -->
   <string name="portion_title">Порция</string>
   <string name="portion_grams_label">Вес порции, г</string>
-  <string name="portion_share_label">Доля</string>
-  <string name="portion_share_product">1 — это 100 г</string>
-  <string name="portion_share_recipe">1 — это всё блюдо</string>
+  <string name="portion_share_label">Доля, %%</string>
+  <string name="portion_share_product">100 — это 100 г</string>
+  <string name="portion_share_recipe">100 — это всё блюдо</string>
   <string name="portion_share_unknown">Долю сейчас не посчитать — укажите массу.</string>
   <string name="portion_preview">Порция: %s</string>
   <string name="portion_hint_enter">Укажите массу или долю — КБЖУ пересчитаются сразу.</string>
@@ -112,6 +113,13 @@
   <string name="filter_recipes">Блюда</string>
   <string name="dictionary_empty">Словарь пуст. Добавьте первый продукт или блюдо.</string>
   <string name="dictionary_nothing_found">Ничего не найдено.</string>
+  <string name="archive_screen">Архив</string>
+  <string name="archive_empty">В архиве пусто.</string>
+  <string name="archive_restore">Восстановить</string>
+  <string name="archive_delete_title">Удалить навсегда?</string>
+  <string name="archive_delete_message">«%s» исчезнет из архива. Записи дневника останутся.</string>
+  <string name="archive_delete_failed">Не удалось удалить</string>
+  <string name="archive_restore_failed">Не удалось восстановить</string>
 
   <!-- Редактор позиции -->
   <string name="food_name">Название</string>

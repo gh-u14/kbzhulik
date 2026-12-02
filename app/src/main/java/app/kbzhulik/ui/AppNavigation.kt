@@ -39,6 +39,8 @@ import app.kbzhulik.BuildConfig
 import app.kbzhulik.R
 import app.kbzhulik.appContainer
 import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.ui.dictionary.ArchiveScreen
+import app.kbzhulik.ui.dictionary.ArchiveViewModel
 import app.kbzhulik.ui.dictionary.DictionaryScreen
 import app.kbzhulik.ui.dictionary.FoodEditorResult
 import app.kbzhulik.ui.dictionary.FoodEditorScreen
@@ -57,6 +59,7 @@ import app.kbzhulik.ui.settings.SettingsViewModel
 private object Routes {
     const val DIARY = "diary"
     const val DICTIONARY = "dictionary"
+    const val ARCHIVE = "archive"
     const val SETTINGS = "settings"
     const val ADD = "add/{date}"
     const val PORTION = "portion/{date}/{kind}/{id}"
@@ -152,7 +155,12 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
                 viewModel = vm,
                 onNew = { kind -> controller.navigate(Routes.editor(kind)) },
                 onOpen = { food -> controller.navigate(Routes.editor(food.kind, id = food.id)) },
+                onOpenArchive = { controller.navigate(Routes.ARCHIVE) },
             )
+        }
+        composable(Routes.ARCHIVE) {
+            val vm: ArchiveViewModel = viewModel(factory = viewModelFactory { initializer { ArchiveViewModel(service) } })
+            ArchiveScreen(viewModel = vm, onBack = { controller.popBackStack() })
         }
         composable(Routes.SETTINGS) {
             val vm: SettingsViewModel = viewModel(
