@@ -27,7 +27,7 @@ cd kbzhulik
 ./gradlew :app:connectedDebugAndroidTest  # запуск тестов Room, нужен телефон или эмулятор (проверено на эмуляторе API 36)
 ```
 
-Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копии для телефона лежат в `apk_versions/`: `kbzhulik-native-debug-<versionName>.apk`. Сейчас это `apk_versions/kbzhulik-native-debug-1.7.1.apk` (`*.apk` в git не входит). Старые версии из каталога не удаляются.
+Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копии для телефона лежат в `apk_versions/`: `kbzhulik-native-debug-<versionName>.apk`. Сейчас это `apk_versions/kbzhulik-native-debug-1.7.1.apk`. В git входит только этот текущий файл (исключение в `.gitignore`). Старые копии остаются на диске и в git не попадают.
 
 ## Структура
 
@@ -69,16 +69,16 @@ Debug-APK: `app/build/outputs/apk/debug/app-debug.apk`. Копии для тел
 
 ## Обновление
 
-Настройки → «Проверить обновления» читает [update/latest.json](update/latest.json) с ветки `main`: `https://raw.githubusercontent.com/gh-u14/kbzhulik/main/update/latest.json`. Если `versionCode` в файле больше, чем у установленного приложения, «Скачать и установить» сохраняет APK и открывает системный установщик. На Android 8 и новее один раз нужно разрешить КБЖУлику установку приложений. Подпись нового APK должна совпадать с уже установленным (сборка с этого Mac). Дневник сохраняется, пока приложение не удалено.
+Настройки → «Проверить обновления» читает [update/latest.json](update/latest.json) с ветки `main`: `https://raw.githubusercontent.com/gh-u14/kbzhulik/main/update/latest.json`. Если `versionCode` в файле больше, чем у установленного приложения, «Скачать и установить» берёт APK по `apkUrl` и открывает системный установщик. На Android 8 и новее один раз нужно разрешить КБЖУлику установку приложений. Подпись нового APK должна совпадать с уже установленным (сборка с этого Mac). Дневник сохраняется, пока приложение не удалено.
 
 Чтобы выложить версию:
 
 1. Поднять `versionCode` и `versionName`, собрать APK в `apk_versions/`.
-2. Создать релиз GitHub и прикрепить этот APK. Имя файла в релизе должно совпасть с `apkUrl`.
-3. Записать в `update/latest.json` новые `versionCode`, `versionName` и `apkUrl`.
-4. Отправить `update/latest.json` в `main`. Пока этого файла нет на GitHub, проверка скажет, что описание версии не найдено.
+2. В `.gitignore` заменить исключение на `!apk_versions/kbzhulik-native-debug-<versionName>.apk`. Предыдущий APK из индекса убрать, файл на диске оставить.
+3. Записать в `update/latest.json` новые `versionCode`, `versionName` и `apkUrl` на `https://raw.githubusercontent.com/gh-u14/kbzhulik/main/apk_versions/kbzhulik-native-debug-<versionName>.apk`.
+4. Отправить в `main` и `update/latest.json`, и этот APK. Пока файла нет на GitHub, скачивание не найдёт его.
 
-Пример для текущей версии: релиз `v1.7.1`, файл `kbzhulik-native-debug-1.7.1.apk`. Текущая версия — 1.7.1 (`versionCode` 9).
+Пример для текущей версии: `apk_versions/kbzhulik-native-debug-1.7.1.apk`. Текущая версия — 1.7.1 (`versionCode` 9).
 
 ## Что проверено автоматически и что остаётся на телефоне
 
