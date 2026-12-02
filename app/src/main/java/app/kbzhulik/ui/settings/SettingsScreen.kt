@@ -6,10 +6,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +30,7 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.Backup
 import app.kbzhulik.domain.BackupSummary
 import app.kbzhulik.domain.DateKeys
+import app.kbzhulik.domain.ThemeMode
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.PrimaryButton
@@ -52,6 +57,12 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() },
         )
+        AppCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
+                ThemeChoice(state.themeMode, viewModel::setThemeMode)
+            }
+        }
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium)
@@ -114,5 +125,24 @@ private fun SummaryLines(summary: BackupSummary) {
         Text(resources.getQuantityString(R.plurals.restore_entries, summary.entries, summary.entries))
         Text(resources.getQuantityString(R.plurals.restore_weights, summary.weights, summary.weights))
         if (summary.archived > 0) Text(stringResource(R.string.restore_archived, summary.archived))
+    }
+}
+
+@Composable
+private fun ThemeChoice(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    val options = listOf(
+        ThemeMode.System to R.string.theme_system,
+        ThemeMode.Light to R.string.theme_light,
+        ThemeMode.Dark to R.string.theme_dark,
+    )
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { index, (mode, label) ->
+            SegmentedButton(
+                selected = selected == mode,
+                onClick = { onSelect(mode) },
+                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(label)) }
+        }
     }
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import app.kbzhulik.data.AppDatabase
 import app.kbzhulik.data.BackupFiles
 import app.kbzhulik.data.RoomDiaryStore
+import app.kbzhulik.data.ThemePreferences
 import app.kbzhulik.domain.DiaryService
 
 /** Composition root: зависимости собираются вручную, DI-фреймворка нет. */
@@ -12,4 +13,7 @@ class AppContainer(context: Context) {
 
     val service = DiaryService(RoomDiaryStore(database))
     val backupFiles = BackupFiles(context.applicationContext.contentResolver)
+    val themePreferences = ThemePreferences(
+        context.applicationContext.getSharedPreferences(ThemePreferences.FILE, Context.MODE_PRIVATE),
+    )
 }

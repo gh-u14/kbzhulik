@@ -155,7 +155,7 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
         }
         composable(Routes.SETTINGS) {
             val vm: SettingsViewModel = viewModel(
-                factory = viewModelFactory { initializer { SettingsViewModel(service, container.backupFiles) } },
+                factory = viewModelFactory { initializer { SettingsViewModel(service, container.backupFiles, container.themePreferences) } },
             )
             SettingsScreen(vm)
         }

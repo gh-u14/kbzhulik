@@ -7,11 +7,13 @@ import androidx.lifecycle.viewModelScope
 import app.kbzhulik.R
 import app.kbzhulik.data.BackupFiles
 import app.kbzhulik.data.FileReadResult
+import app.kbzhulik.data.ThemePreferences
 import app.kbzhulik.domain.Backup
 import app.kbzhulik.domain.BackupFile
 import app.kbzhulik.domain.BackupReadResult
 import app.kbzhulik.domain.BackupSummary
 import app.kbzhulik.domain.DiaryService
+import app.kbzhulik.domain.ThemeMode
 import app.kbzhulik.ui.common.SubmitLock
 import app.kbzhulik.ui.common.attempt
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,16 +35,24 @@ data class SettingsUiState(
     val restore: RestoreState = RestoreState.Idle,
     @StringRes val exportMessage: Int? = null,
     val busy: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.Default,
 )
 
 class SettingsViewModel(
     private val service: DiaryService,
     private val files: BackupFiles,
+    private val theme: ThemePreferences,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(SettingsUiState())
+    private val _state = MutableStateFlow(SettingsUiState(themeMode = theme.mode.value))
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
     private val lock = SubmitLock(viewModelScope) { busy -> _state.update { it.copy(busy = busy) } }
+
+    init {
+        viewModelScope.launch { theme.mode.collect { mode -> _state.update { it.copy(themeMode = mode) } } }
+    }
+
+    fun setThemeMode(mode: ThemeMode) = theme.set(mode)
 
     /** [uri] — документ, созданный пользователем в системном диалоге. */
     fun export(uri: Uri) {

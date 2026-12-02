@@ -140,6 +140,10 @@
 
   <!-- Настройки -->
   <string name="settings_title">Настройки</string>
+  <string name="theme_title">Тема оформления</string>
+  <string name="theme_system">Системная</string>
+  <string name="theme_light">Светлая</string>
+  <string name="theme_dark">Тёмная</string>
   <string name="backup_title">Резервная копия</string>
   <string name="backup_hint">Файл содержит продукты, блюда, архив, дневник и вес. Формат версии 1.</string>
   <string name="export_data">Экспорт данных</string>
