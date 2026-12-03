@@ -217,11 +217,14 @@ fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -
 private val PrimaryButtonHeight = 52.dp
 private val SecondaryButtonHeight = 48.dp
 
-/** «Добавить еду», «Новый продукт», «Новое блюдо»: при большом радиусе торцы полукруглые. */
-private val CapsuleButtonHeight = 40.dp
+/**
+ * «Добавить еду», «Новый продукт», «Новое блюдо» и дата в шапке дневника.
+ * При большом радиусе торцы полукруглые: высота равна двум радиусам.
+ */
+internal val CapsuleButtonHeight = 40.dp
 
-/** «Сегодня». */
-private val TodayButtonHeight = 32.dp
+/** «Сегодня»: видимая плашка. Касание остаётся не меньше 48 dp. */
+private val TodayButtonHeight = 24.dp
 
 /**
  * Горизонталь остаётся библиотечной, иначе «Сегодня» станет уже подписи.
@@ -266,7 +269,7 @@ fun PrimaryButton(
 
 /**
  * Контурная кнопка не ниже 48 dp, большой радиус.
- * `compact` — «Сегодня»: видимые 32 dp, малый радиус, ширина по подписи.
+ * `compact` — «Сегодня»: видимые 24 dp, малый радиус, ширина по подписи.
  * Касание не меньше 48 dp — пустое поле вокруг плашки.
  */
 @Composable

@@ -22,12 +22,14 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
@@ -52,6 +54,7 @@ import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.ui.common.AppCard
+import app.kbzhulik.ui.common.CapsuleButtonHeight
 import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ConfirmDialog
@@ -119,41 +122,50 @@ fun DiaryScreen(
                 )
             },
         contentPadding = topLevelContentPadding(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onPrevDay, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.diary_prev_day))
-                }
-                OutlinedButton(
-                    onClick = { showPicker = true },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .semantics { heading() },
-                    shape = MaterialTheme.shapes.large,
-                ) {
-                    Text(
-                        DateKeys.formatNumeric(state.date),
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        softWrap = true,
-                    )
-                }
-                IconButton(onClick = onNextDay, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.diary_next_day))
+            // Касание 48 dp добавляет слой ввода, а не высота ряда: иначе капсула снова стала бы 48 dp.
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onPrevDay) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.diary_prev_day))
+                    }
+                    OutlinedButton(
+                        onClick = { showPicker = true },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = CapsuleButtonHeight)
+                            .semantics { heading() },
+                        shape = MaterialTheme.shapes.large,
+                    ) {
+                        Text(
+                            DateKeys.formatNumeric(state.date),
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Center,
+                            softWrap = true,
+                        )
+                    }
+                    IconButton(onClick = onNextDay) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.diary_next_day))
+                    }
                 }
             }
         }
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                SecondaryButton(
-                    stringResource(R.string.diary_today),
-                    onToday,
-                    enabled = state.date != state.today,
-                    compact = true,
-                )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = TodayRowGap),
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                    SecondaryButton(
+                        stringResource(R.string.diary_today),
+                        onToday,
+                        enabled = state.date != state.today,
+                        compact = true,
+                    )
+                }
             }
         }
         when {
@@ -195,20 +207,37 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
     item {
         NutrientTotals(Nutrition.summarize(state.entries))
     }
-    item { PrimaryButton(stringResource(R.string.diary_add_food), onAdd, compact = true) }
+    item {
+        PrimaryButton(
+            stringResource(R.string.diary_add_food),
+            onAdd,
+            modifier = Modifier.padding(top = DiaryItemGap),
+            compact = true,
+        )
+    }
     if (state.entries.isEmpty()) {
-        item { CenteredMessage(stringResource(R.string.diary_empty)) }
+        item { CenteredMessage(stringResource(R.string.diary_empty), Modifier.padding(top = DiaryItemGap)) }
     }
     state.deleteError?.let { error ->
-        item { Text(stringResource(error), color = MaterialTheme.colorScheme.error) }
+        item {
+            Text(
+                stringResource(error),
+                modifier = Modifier.padding(top = DiaryItemGap),
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
     }
-    items(state.entries, key = { it.id }) { entry -> EntryCard(entry, onEdit, onRequestDelete) }
+    items(state.entries, key = { it.id }) { entry ->
+        Box(Modifier.padding(top = DiaryItemGap)) { EntryCard(entry, onEdit, onRequestDelete) }
+    }
     item {
-        WeightCard(
-            kg = state.storedWeightKg,
-            errorRes = state.weightError,
-            onPick = onPickWeight,
-        )
+        Box(Modifier.padding(top = DiaryItemGap)) {
+            WeightCard(
+                kg = state.storedWeightKg,
+                errorRes = state.weightError,
+                onPick = onPickWeight,
+            )
+        }
     }
 }
 
@@ -302,3 +331,9 @@ private fun DateDialog(current: String, onDismiss: () -> Unit, onSelected: (Stri
 }
 
 private const val MILLIS_PER_DAY = 86_400_000L
+
+/** Половина прежних 12 dp: только над «Сегодня» и под ней. */
+private val TodayRowGap = 6.dp
+
+/** Между итогами, карточками и остальными элементами списка. */
+private val DiaryItemGap = 12.dp
