@@ -42,6 +42,7 @@ import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.KbzhulikLogo
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
+import app.kbzhulik.ui.topLevelContentPadding
 
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel) {
@@ -84,7 +85,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(topLevelContentPadding()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(

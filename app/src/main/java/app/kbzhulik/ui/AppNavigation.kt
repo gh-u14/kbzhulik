@@ -2,12 +2,21 @@ package app.kbzhulik.ui
 
 import android.net.Uri
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,12 +33,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
@@ -70,6 +83,12 @@ import app.kbzhulik.ui.food.PortionScreen
 import app.kbzhulik.ui.food.PortionViewModel
 import app.kbzhulik.ui.settings.SettingsScreen
 import app.kbzhulik.ui.settings.SettingsViewModel
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 
 private object Routes {
     const val DIARY = "diary"
@@ -105,46 +124,100 @@ private val topLevel = listOf(
     TopLevel(Routes.SETTINGS, R.string.nav_settings, Icons.Filled.Settings),
 )
 
+/**
+ * Нижний запас прокрутки дневника, словаря и настроек: высота капсулы, зазор и inset
+ * системной панели. Ноль на маршрутах без капсулы. Это не обрезка списка.
+ */
+internal val LocalNavigationScrollSpare = compositionLocalOf { 0.dp }
+
+@Composable
+internal fun topLevelContentPadding(): PaddingValues {
+    val spare = LocalNavigationScrollSpare.current
+    return PaddingValues(
+        start = 16.dp,
+        top = 16.dp,
+        end = 16.dp,
+        bottom = if (spare > 0.dp) spare else 16.dp,
+    )
+}
+
 @Composable
 fun AppRoot() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val showBar = destination?.hierarchy?.any { node -> topLevel.any { it.route == node.route } } == true
+    val hazeState = rememberHazeState()
 
-    Scaffold(
-        bottomBar = {
-            if (showBar) {
-                FloatingNavigationBar(destination) { route -> navController.navigateTopLevel(route) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val spare = if (showBar) navigationScrollSpare(maxWidth) else 0.dp
+        CompositionLocalProvider(LocalNavigationScrollSpare provides spare) {
+            Scaffold(
+                contentWindowInsets = if (showBar) {
+                    WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+                } else {
+                    WindowInsets.systemBars
+                },
+            ) { inner ->
+                AppNavHost(
+                    navController,
+                    Modifier
+                        .padding(inner)
+                        .consumeWindowInsets(inner)
+                        .imePadding()
+                        .then(if (showBar) Modifier.hazeSource(hazeState) else Modifier),
+                )
             }
-        },
-    ) { inner ->
-        AppNavHost(navController, Modifier.padding(inner).consumeWindowInsets(inner).imePadding())
+            if (showBar) {
+                FloatingNavigationBar(
+                    destination = destination,
+                    hazeState = hazeState,
+                    onSelect = { route -> navController.navigateTopLevel(route) },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+        }
     }
 }
 
 /**
- * Капсула над системной панелью. Фон экрана виден по бокам и снизу.
- * Inset забирает обёртка; у [NavigationBar] фон прозрачный и нулевые insets.
- * Высота задана снаружи: сама панель не ниже 80 dp, а капсуле нужно около 64 dp
- * и рост, если подпись вкладки переносится на вторую строку.
+ * Капсула поверх списка. Слот [Scaffold] её не резервирует.
+ * Заливка прозрачная: стекло рисует [hazeEffect] (`surfaceContainer` с альфой [CapsuleAlpha]).
+ * На API 31+ размывается фон под капсулой, не значки. Ниже — та же заливка без размытия.
+ * Снизу капсула стоит на 8 dp выше клавиатуры или системной панели, что больше.
  */
 @Composable
-private fun FloatingNavigationBar(destination: NavDestination?, onSelect: (String) -> Unit) {
+private fun FloatingNavigationBar(
+    destination: NavDestination?,
+    hazeState: HazeState,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val glass = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = CapsuleAlpha)
+    val hazeStyle = HazeStyle(
+        backgroundColor = Color.Transparent,
+        tints = listOf(HazeTint(glass)),
+        blurRadius = CapsuleBlurRadius,
+        noiseFactor = 0f,
+        fallbackTint = HazeTint(glass),
+    )
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .windowInsetsPadding(NavigationBarDefaults.windowInsets)
+            .windowInsetsPadding(NavigationBarDefaults.windowInsets.union(WindowInsets.ime))
             .padding(start = CapsuleSideMargin, end = CapsuleSideMargin, bottom = CapsuleBottomGap),
         shape = RoundedCornerShape(percent = 50),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 0.dp,
         shadowElevation = CapsuleShadow,
     ) {
         BoxWithConstraints {
             NavigationBar(
-                modifier = Modifier.fillMaxWidth().height(navigationCapsuleHeight(maxWidth)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(navigationCapsuleHeight(maxWidth))
+                    .hazeEffect(state = hazeState, style = hazeStyle),
                 containerColor = Color.Transparent,
                 tonalElevation = 0.dp,
                 windowInsets = WindowInsets(0, 0, 0, 0),
@@ -168,6 +241,24 @@ private fun FloatingNavigationBar(destination: NavDestination?, onSelect: (Strin
             }
         }
     }
+}
+
+@Composable
+private fun navigationCapsuleWidth(screenWidth: Dp): Dp {
+    val layoutDirection = LocalLayoutDirection.current
+    val insets = NavigationBarDefaults.windowInsets.asPaddingValues()
+    val horizontal = insets.calculateLeftPadding(layoutDirection) + insets.calculateRightPadding(layoutDirection)
+    return (screenWidth - horizontal - CapsuleSideMargin * 2).coerceAtLeast(0.dp)
+}
+
+/** Высота капсулы, зазор 8 dp и та часть системной панели, которую не закрыла клавиатура. */
+@Composable
+private fun navigationScrollSpare(screenWidth: Dp): Dp {
+    val density = LocalDensity.current
+    val navBottom = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
+    val imeBottom = with(density) { WindowInsets.ime.getBottom(this).toDp() }
+    val belowCapsule = (maxOf(navBottom, imeBottom) - imeBottom).coerceAtLeast(0.dp)
+    return navigationCapsuleHeight(navigationCapsuleWidth(screenWidth)) + CapsuleBottomGap + belowCapsule
 }
 
 @Composable
@@ -198,6 +289,8 @@ private val CapsuleMinHeight = 64.dp
 private val CapsuleSideMargin = 16.dp
 private val CapsuleBottomGap = 8.dp
 private val CapsuleShadow = 3.dp
+private val CapsuleBlurRadius = 20.dp
+private const val CapsuleAlpha = 0.75f
 private val NavItemSpacing = 8.dp
 private val NavIconSize = 24.dp
 private val NavIndicatorHeight = 32.dp

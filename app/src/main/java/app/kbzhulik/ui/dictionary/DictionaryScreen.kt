@@ -3,7 +3,6 @@ package app.kbzhulik.ui.dictionary
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +46,7 @@ import app.kbzhulik.ui.common.KindBadge
 import app.kbzhulik.ui.common.foodDisplayName
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.food.FoodListViewModel
+import app.kbzhulik.ui.topLevelContentPadding
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,7 +67,7 @@ fun DictionaryScreen(
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = topLevelContentPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {

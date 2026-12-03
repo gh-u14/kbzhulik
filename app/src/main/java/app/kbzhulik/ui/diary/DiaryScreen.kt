@@ -58,6 +58,7 @@ import app.kbzhulik.ui.common.ErrorWithRetry
 import app.kbzhulik.ui.common.NutrientOutline
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
+import app.kbzhulik.ui.topLevelContentPadding
 
 @Composable
 fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit: (entryId: String) -> Unit) {
@@ -116,7 +117,7 @@ fun DiaryScreen(
                     onHorizontalDrag = { _, dragAmount -> total += dragAmount },
                 )
             },
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+        contentPadding = topLevelContentPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
