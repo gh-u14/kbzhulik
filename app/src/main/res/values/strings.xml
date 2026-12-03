@@ -59,7 +59,7 @@
   <string name="total_kcal">ккал</string>
   <string name="total_protein">белки</string>
   <string name="total_fat">жиры</string>
-  <string name="total_carbs">углеводы</string>
+  <string name="total_carbs">угли</string>
   <string name="diary_total_protein_short">белки</string>
   <string name="diary_total_fat_short">жиры</string>
   <string name="diary_total_carbs_short">угли</string>
@@ -138,7 +138,7 @@
   <string name="food_tags_hint">Несколько имён через запятую</string>
   <string name="macro_protein">белки</string>
   <string name="macro_fat">жиры</string>
-  <string name="macro_carbs">углеводы</string>
+  <string name="macro_carbs">угли</string>
   <string name="need_product_first">Сначала добавьте в словарь хотя бы один продукт.</string>
   <string name="ingredient_title">Ингредиент</string>
   <string name="ingredient_product">Продукт</string>

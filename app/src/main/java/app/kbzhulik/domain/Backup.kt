@@ -377,7 +377,7 @@ object Backup {
             kcal = nonNegative(obj["kcal"], "$label, ккал"),
             protein = nonNegative(obj["protein"], "$label, белки"),
             fat = nonNegative(obj["fat"], "$label, жиры"),
-            carbs = nonNegative(obj["carbs"], "$label, углеводы"),
+            carbs = nonNegative(obj["carbs"], "$label, угли"),
             packageGrams = readPackageGrams(obj["packageGrams"], "$label, масса упаковки"),
             tags = readTags(obj["tags"], "$label, тэги"),
             archived = readBoolean(obj["archived"], "$label, архив"),
