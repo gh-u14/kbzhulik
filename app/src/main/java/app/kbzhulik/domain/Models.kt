@@ -89,6 +89,8 @@ data class FoodSummary(
     val per100: Nutrients?,
     /** Граммы одной доли: у продукта масса упаковки или 100 г, у блюда масса всего блюда. */
     val shareGrams: Double = 100.0,
+    /** Масса упаковки продукта, г. `null` — не задана; у блюда всегда `null`. */
+    val packageGrams: Double? = null,
 )
 
 data class FoodRef(val kind: FoodKind, val id: String)

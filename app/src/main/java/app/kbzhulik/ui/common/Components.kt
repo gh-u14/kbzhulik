@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.kbzhulik.R
 import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.ui.theme.LocalKbzhulikDarkTheme
@@ -66,6 +67,18 @@ fun nutrientLine(value: Nutrients): String = stringResource(
 
 @Composable
 fun kindLabel(kind: FoodKind): String = stringResource(if (kind == FoodKind.Product) R.string.kind_product else R.string.kind_recipe)
+
+/** Заголовок списка словаря: масса упаковки продукта — через запятую после названия. */
+@Composable
+fun foodDisplayName(food: FoodSummary): String = when {
+    food.kind != FoodKind.Product -> food.name
+    food.packageGrams != null -> stringResource(
+        R.string.product_name_with_package,
+        food.name,
+        Format.inputNumber(food.packageGrams),
+    )
+    else -> food.name
+}
 
 /** Четыре плашки КБЖУ, как итоги дня. `null` показывает «—» в каждой. */
 @Composable

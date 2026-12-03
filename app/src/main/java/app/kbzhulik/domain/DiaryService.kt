@@ -122,6 +122,7 @@ class DiaryService(
                 it.lastUsedAt,
                 it.per100,
                 Nutrition.productShareGrams(it.packageGrams),
+                it.packageGrams,
             )
         }
         val recipeSummaries = recipes.map {

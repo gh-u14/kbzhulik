@@ -51,6 +51,7 @@ import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.ErrorWithRetry
 import app.kbzhulik.ui.common.KindBadge
 import app.kbzhulik.ui.common.SecondaryButton
+import app.kbzhulik.ui.common.foodDisplayName
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -156,7 +157,7 @@ private fun ArchiveRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 KindBadge(food.kind)
-                Text(food.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(foodDisplayName(food), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SecondaryButton(stringResource(R.string.archive_restore), onRestore, enabled = enabled)

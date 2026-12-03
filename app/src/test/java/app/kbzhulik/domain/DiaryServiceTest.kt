@@ -461,6 +461,7 @@ class DiaryServiceTest {
         )
         val summary = assertNotNull(service.getFoodSummary(FoodKind.Product, cottage))
         assertEquals(330.0, summary.shareGrams, 1e-9)
+        assertEquals(330.0, assertNotNull(summary.packageGrams), 1e-9)
         val grams = Nutrition.gramsForPercent(50.0, summary.shareGrams)
         assertEquals(165.0, grams, 1e-9)
         val entry = service.addEntry("2026-12-02", FoodKind.Product, cottage, grams)
@@ -475,6 +476,7 @@ class DiaryServiceTest {
         val rice = service.saveProduct(ProductInput(name = "Рис", kcal = 130.0, protein = 2.7, fat = 0.3, carbs = 28.0))
         val plain = assertNotNull(service.getFoodSummary(FoodKind.Product, rice))
         assertNull(service.getProduct(rice)?.packageGrams)
+        assertNull(plain.packageGrams)
         assertEquals(100.0, plain.shareGrams, 1e-9)
         assertEquals(50.0, Nutrition.gramsForPercent(50.0, plain.shareGrams), 1e-9)
     }
@@ -540,6 +542,7 @@ class DiaryServiceTest {
         assertEquals(listOf(80.0, 20.0), stored.ingredients.map { it.grams })
         assertEquals(100.0, stored.cookedWeightGrams, 1e-9)
         val summary = assertNotNull(service.getFoodSummary(FoodKind.Recipe, recipe))
+        assertNull(summary.packageGrams)
         assertEquals(100.0, summary.shareGrams, 1e-9)
         assertEquals(96.0, assertNotNull(summary.per100).kcal, 1e-9)
     }
