@@ -163,7 +163,9 @@
   <string name="theme_dark">Тёмная</string>
   <string name="backup_title">Резервная копия</string>
   <string name="backup_hint">Файл содержит продукты, блюда, архив, дневник и вес. Формат версии 1.</string>
-  <string name="export_data">Экспорт данных</string>
+  <string name="share_backup">Поделиться</string>
+  <string name="save_to_device">Сохранить на устройство</string>
+  <string name="share_failed">Не удалось отправить файл.</string>
   <string name="restore_from_file">Восстановить из файла</string>
   <string name="export_done">Файл сохранён.</string>
   <string name="export_failed">Не удалось сохранить файл.</string>
@@ -201,7 +203,6 @@
     <item quantity="other">%d измерения веса</item>
   </plurals>
   <string name="restore_archived">Из них в архиве: %d</string>
-  <string name="app_section">Приложение</string>
   <string name="app_version">Текущая версия %s</string>
   <string name="update_hint">Если на GitHub есть версия новее, её можно скачать и поставить поверх. Дневник при этом сохраняется.</string>
   <string name="update_check">Проверить обновления</string>

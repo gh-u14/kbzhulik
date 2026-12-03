@@ -4,6 +4,7 @@ import android.content.Context
 import app.kbzhulik.data.AppDatabase
 import app.kbzhulik.data.AppUpdateClient
 import app.kbzhulik.data.BackupFiles
+import app.kbzhulik.data.BackupShare
 import app.kbzhulik.data.RoomDiaryStore
 import app.kbzhulik.data.ThemePreferences
 import app.kbzhulik.domain.DiaryService
@@ -14,6 +15,7 @@ class AppContainer(context: Context) {
 
     val service = DiaryService(RoomDiaryStore(database))
     val backupFiles = BackupFiles(context.applicationContext.contentResolver)
+    val backupShare = BackupShare(context.applicationContext.cacheDir)
     val themePreferences = ThemePreferences(
         context.applicationContext.getSharedPreferences(ThemePreferences.FILE, Context.MODE_PRIVATE),
     )

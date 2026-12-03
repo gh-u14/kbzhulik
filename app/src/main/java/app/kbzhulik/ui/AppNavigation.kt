@@ -372,6 +372,7 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
                         SettingsViewModel(
                             service,
                             container.backupFiles,
+                            container.backupShare,
                             container.themePreferences,
                             container.appUpdateClient,
                             BuildConfig.VERSION_CODE,

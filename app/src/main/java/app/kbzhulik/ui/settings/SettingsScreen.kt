@@ -56,6 +56,17 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
         if (uri != null) viewModel.readBackup(uri)
     }
     val context = LocalContext.current
+    LaunchedEffect(state.pendingShare?.token) {
+        val file = state.pendingShare?.file ?: return@LaunchedEffect
+        viewModel.onShareOpened()
+        try {
+            context.startActivity(viewModel.shareIntent(context, file))
+        } catch (_: ActivityNotFoundException) {
+            viewModel.noteShareFailed()
+        } catch (_: IllegalArgumentException) {
+            viewModel.noteShareFailed()
+        }
+    }
     val installLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
     fun launchInstall() {
         val file = viewModel.downloadedApk()
@@ -103,7 +114,18 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.backup_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                PrimaryButton(stringResource(R.string.export_data), { createDocument.launch(Backup.filename(DateKeys.today())) })
+                SecondaryButton(
+                    stringResource(R.string.share_backup),
+                    viewModel::share,
+                    Modifier.fillMaxWidth(),
+                )
+                state.shareMessage?.let {
+                    Text(stringResource(it), color = MaterialTheme.colorScheme.error)
+                }
+                PrimaryButton(
+                    stringResource(R.string.save_to_device),
+                    { createDocument.launch(Backup.filename(DateKeys.today())) },
+                )
                 state.exportMessage?.let { Text(stringResource(it)) }
                 SecondaryButton(
                     stringResource(R.string.restore_from_file),
@@ -126,7 +148,6 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                     Modifier.size(72.dp).align(Alignment.CenterHorizontally),
                     contentDescription = stringResource(R.string.app_name),
                 )
-                Text(stringResource(R.string.app_section), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME))
                 Text(stringResource(R.string.update_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 UpdateStatus(state.update)

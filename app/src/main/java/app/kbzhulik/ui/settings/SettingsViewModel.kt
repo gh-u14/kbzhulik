@@ -1,5 +1,7 @@
 package app.kbzhulik.ui.settings
 
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
@@ -7,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import app.kbzhulik.R
 import app.kbzhulik.data.AppUpdateClient
 import app.kbzhulik.data.BackupFiles
+import app.kbzhulik.data.BackupShare
 import app.kbzhulik.data.FileReadResult
 import app.kbzhulik.data.ThemePreferences
 import app.kbzhulik.data.UpdateHttpException
@@ -17,6 +20,7 @@ import app.kbzhulik.domain.Backup
 import app.kbzhulik.domain.BackupFile
 import app.kbzhulik.domain.BackupReadResult
 import app.kbzhulik.domain.BackupSummary
+import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.DiaryService
 import app.kbzhulik.domain.ThemeMode
 import app.kbzhulik.ui.common.SubmitLock
@@ -48,9 +52,14 @@ sealed interface RestoreState {
     data object Done : RestoreState
 }
 
+/** Файл в кэше готов к листу отправки. [token] отличает повторное нажатие. */
+data class PendingShare(val file: File, val token: Long)
+
 data class SettingsUiState(
     val restore: RestoreState = RestoreState.Idle,
     @StringRes val exportMessage: Int? = null,
+    @StringRes val shareMessage: Int? = null,
+    val pendingShare: PendingShare? = null,
     val busy: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.Default,
     val update: UpdateState = UpdateState.Idle,
@@ -59,6 +68,7 @@ data class SettingsUiState(
 class SettingsViewModel(
     private val service: DiaryService,
     private val files: BackupFiles,
+    private val shares: BackupShare,
     private val theme: ThemePreferences,
     private val updates: AppUpdateClient,
     private val currentVersionCode: Int,
@@ -68,12 +78,44 @@ class SettingsViewModel(
 
     private val lock = SubmitLock(viewModelScope) { busy -> _state.update { it.copy(busy = busy) } }
     private val updateBusy = AtomicBoolean(false)
+    private val shareBusy = AtomicBoolean(false)
+    private var shareToken = 0L
 
     init {
         viewModelScope.launch { theme.mode.collect { mode -> _state.update { it.copy(themeMode = mode) } } }
     }
 
     fun setThemeMode(mode: ThemeMode) = theme.set(mode)
+
+    /** Собирает тот же JSON, что [export], и кладёт его в кэш для листа отправки. Базу не меняет. */
+    fun share() {
+        if (!shareBusy.compareAndSet(false, true)) return
+        _state.update { it.copy(shareMessage = null) }
+        viewModelScope.launch {
+            try {
+                attempt {
+                    shares.write(Backup.filename(DateKeys.today()), Backup.toJson(service.exportBackup()))
+                }.onSuccess { file ->
+                    shareToken += 1
+                    _state.update { it.copy(pendingShare = PendingShare(file, shareToken), shareMessage = null) }
+                }.onFailure {
+                    _state.update { it.copy(shareMessage = R.string.share_failed, pendingShare = null) }
+                }
+            } finally {
+                shareBusy.set(false)
+            }
+        }
+    }
+
+    fun shareIntent(context: Context, file: File): Intent = shares.intent(context, file)
+
+    fun onShareOpened() {
+        _state.update { it.copy(pendingShare = null, shareMessage = null) }
+    }
+
+    fun noteShareFailed() {
+        _state.update { it.copy(pendingShare = null, shareMessage = R.string.share_failed) }
+    }
 
     /** [uri] — документ, созданный пользователем в системном диалоге. */
     fun export(uri: Uri) {
