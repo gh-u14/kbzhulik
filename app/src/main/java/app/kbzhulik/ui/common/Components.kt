@@ -101,6 +101,7 @@ fun NutrientTotals(nutrients: Nutrients?, modifier: Modifier = Modifier) {
 private fun RowScope.NutrientTotalCell(labelRes: Int, value: String) {
     Card(
         modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+        shape = MaterialTheme.shapes.small,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
     ) {
         Column(
@@ -203,18 +204,20 @@ fun FlowScreen(
 fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = modifier,
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         content = content,
     )
 }
 
-/** Крупная основная кнопка, не уже 48 dp по высоте. */
+/** Крупная основная кнопка, не ниже 52 dp. Угол — большой радиус темы, не капсула токена. */
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
+        shape = MaterialTheme.shapes.large,
     ) { Text(text) }
 }
 
@@ -224,6 +227,7 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = 48.dp),
+        shape = MaterialTheme.shapes.large,
     ) { Text(text) }
 }
 
@@ -233,6 +237,7 @@ fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        shape = MaterialTheme.shapes.large,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
     ) { Text(text) }
 }
@@ -270,6 +275,7 @@ fun AppTextField(
         supportingText = support,
         singleLine = singleLine,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
+        shape = MaterialTheme.shapes.large,
     )
 }
 
@@ -287,6 +293,7 @@ fun ConfirmDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(title) },
         text = content,
+        shape = MaterialTheme.shapes.extraLarge,
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
@@ -302,7 +309,13 @@ fun ConfirmDialog(
 
 @Composable
 fun KindBadge(kind: FoodKind, modifier: Modifier = Modifier) {
-    SuggestionChip(onClick = {}, enabled = false, label = { Text(kindLabel(kind)) }, modifier = modifier)
+    SuggestionChip(
+        onClick = {},
+        enabled = false,
+        label = { Text(kindLabel(kind)) },
+        modifier = modifier,
+        shape = MaterialTheme.shapes.small,
+    )
 }
 
 @Composable

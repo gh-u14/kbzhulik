@@ -1,14 +1,17 @@
 package app.kbzhulik.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 
 /**
  * Светлая тема — «Хвоя и тёплый песок»: хвойно-зелёный акцент на тёплом светлом фоне.
@@ -102,10 +105,36 @@ private val DarkColors: ColorScheme = darkColorScheme(
 /** Схема, которую сейчас рисует `KbzhulikTheme`. Ресурсы `values-night` сами за ней не следуют. */
 val LocalKbzhulikDarkTheme = staticCompositionLocalOf { false }
 
+/** Плашки КБЖУ, бейдж типа, подсветка колёс веса. */
+private val CornerSmall = RoundedCornerShape(8.dp)
+
+/** Поля, карточки, кнопки, внешние углы сегментов, диалоги. */
+private val CornerLarge = RoundedCornerShape(20.dp)
+
+/**
+ * Два радиуса на всю шкалу. Публичный конструктор из пяти аргументов оставляет
+ * `largeIncreased` / `extraLargeIncreased` / `extraExtraLarge` на 20 / 32 / 48 dp библиотеки.
+ */
+@Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
+private val AppShapes = Shapes(
+    extraSmall = CornerSmall,
+    small = CornerSmall,
+    medium = CornerLarge,
+    large = CornerLarge,
+    extraLarge = CornerLarge,
+    largeIncreased = CornerLarge,
+    extraLargeIncreased = CornerLarge,
+    extraExtraLarge = CornerLarge,
+)
+
 /** Светлая или тёмная схема по `darkTheme`. Dynamic color не используется. */
 @Composable
 fun KbzhulikTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalKbzhulikDarkTheme provides darkTheme) {
-        MaterialTheme(colorScheme = if (darkTheme) DarkColors else LightColors, content = content)
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColors else LightColors,
+            shapes = AppShapes,
+            content = content,
+        )
     }
 }

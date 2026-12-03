@@ -122,7 +122,7 @@ private fun EditorForm(state: FoodEditorUiState, vm: FoodEditorViewModel) {
                 SegmentedButton(
                     selected = state.kind == kind,
                     onClick = { vm.switchKind(kind) },
-                    shape = SegmentedButtonDefaults.itemShape(index, kinds.size),
+                    shape = SegmentedButtonDefaults.itemShape(index, kinds.size, MaterialTheme.shapes.large),
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text(stringResource(label)) }
             }
@@ -217,6 +217,7 @@ private fun MacroField(
             isError = errorText != null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
+            shape = MaterialTheme.shapes.large,
         )
         Text(
             text = caption,
@@ -271,7 +272,7 @@ private fun RecipePreview(state: FoodEditorUiState) {
             SegmentedButton(
                 selected = whole == isWhole,
                 onClick = { whole = isWhole },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                shape = SegmentedButtonDefaults.itemShape(index, options.size, MaterialTheme.shapes.large),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(label)) }
         }

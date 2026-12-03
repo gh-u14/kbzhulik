@@ -111,7 +111,7 @@ fun DictionaryScreen(
                     SegmentedButton(
                         selected = filter == item,
                         onClick = { filterName = item.name },
-                        shape = SegmentedButtonDefaults.itemShape(index, filters.size),
+                        shape = SegmentedButtonDefaults.itemShape(index, filters.size, MaterialTheme.shapes.large),
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) { Text(stringResource(label)) }
                 }

@@ -243,7 +243,7 @@ private fun ThemeChoice(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
             SegmentedButton(
                 selected = selected == mode,
                 onClick = { onSelect(mode) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                shape = SegmentedButtonDefaults.itemShape(index, options.size, MaterialTheme.shapes.large),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(label)) }
         }

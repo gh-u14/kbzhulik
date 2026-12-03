@@ -196,7 +196,7 @@ private fun NumberWheel(
                     .align(Alignment.Center)
                     .fillMaxWidth()
                     .height(ItemHeight)
-                    .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.medium),
+                    .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.small),
             )
             LazyColumn(
                 state = listState,

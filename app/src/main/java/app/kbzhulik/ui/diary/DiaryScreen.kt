@@ -127,6 +127,7 @@ fun DiaryScreen(
                 OutlinedButton(
                     onClick = { showPicker = true },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    shape = MaterialTheme.shapes.large,
                 ) { Text(state.date) }
                 IconButton(onClick = onNextDay, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.diary_next_day))
@@ -286,6 +287,7 @@ private fun DateDialog(current: String, onDismiss: () -> Unit, onSelected: (Stri
             ) { Text(stringResource(R.string.diary_pick_confirm)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        shape = MaterialTheme.shapes.extraLarge,
     ) { DatePicker(state = pickerState) }
 }
 
