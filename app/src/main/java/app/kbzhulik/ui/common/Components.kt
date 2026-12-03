@@ -2,6 +2,7 @@ package app.kbzhulik.ui.common
 
 import android.content.res.Configuration
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -41,13 +43,16 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kbzhulik.R
 import app.kbzhulik.domain.FoodKind
@@ -106,6 +111,51 @@ private fun RowScope.NutrientTotalCell(labelRes: Int, value: String) {
             Text(stringResource(labelRes), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
         }
     }
+}
+
+/** Четыре контурных квадратика КБЖУ для карточки записи. Меньше [NutrientTotals] и без заливки. */
+@Composable
+fun NutrientOutline(nutrients: Nutrients, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NutrientOutlineCell(R.string.total_kcal, Format.kcal(nutrients.kcal))
+        NutrientOutlineCell(R.string.total_protein, Format.macro(nutrients.protein))
+        NutrientOutlineCell(R.string.total_fat, Format.macro(nutrients.fat))
+        NutrientOutlineCell(R.string.total_carbs, Format.macro(nutrients.carbs))
+    }
+}
+
+@Composable
+private fun RowScope.NutrientOutlineCell(@StringRes labelRes: Int, value: String) {
+    Surface(
+        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+        shape = MaterialTheme.shapes.small,
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(
+            Modifier.padding(4.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            FittingText(value, MaterialTheme.typography.labelLarge)
+            FittingText(stringResource(labelRes), MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+/** Текст по центру ячейки: длинная строка сжимается и не раздвигает соседние квадратики. */
+@Composable
+private fun FittingText(text: String, style: TextStyle) {
+    Text(
+        text,
+        modifier = Modifier.fillMaxWidth(),
+        style = style,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.6, maxFontSize = style.fontSize),
+    )
 }
 
 /**

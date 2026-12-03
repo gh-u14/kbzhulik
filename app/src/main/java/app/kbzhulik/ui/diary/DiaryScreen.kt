@@ -3,6 +3,7 @@ package app.kbzhulik.ui.diary
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -52,9 +55,9 @@ import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.ErrorWithRetry
+import app.kbzhulik.ui.common.NutrientOutline
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
-import app.kbzhulik.ui.common.nutrientLine
 
 @Composable
 fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit: (entryId: String) -> Unit) {
@@ -200,16 +203,35 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
 
 @Composable
 private fun EntryCard(entry: DiaryEntry, onEdit: (String) -> Unit, onDelete: (DiaryEntry) -> Unit) {
+    val grams = stringResource(R.string.grams_value, Format.inputNumber(entry.portionGrams))
     AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(entry.nameSnapshot, style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.grams_value, Format.inputNumber(entry.portionGrams)))
-            Text(nutrientLine(Nutrition.entry(entry)), style = MaterialTheme.typography.bodyMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SecondaryButton(stringResource(R.string.edit), { onEdit(entry.id) })
-                TextButton(onClick = { onDelete(entry) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+        Box(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClick = { onEdit(entry.id) })
+                    .semantics(mergeDescendants = true) {}
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Column(
+                    Modifier.padding(end = 32.dp).heightIn(min = 48.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(entry.nameSnapshot, style = MaterialTheme.typography.titleMedium)
+                    Text(grams, style = MaterialTheme.typography.bodyMedium)
                 }
+                NutrientOutline(Nutrition.entry(entry))
+            }
+            IconButton(
+                onClick = { onDelete(entry) },
+                modifier = Modifier.align(Alignment.TopEnd).size(48.dp),
+            ) {
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.delete),
+                    tint = MaterialTheme.colorScheme.error,
+                )
             }
         }
     }
