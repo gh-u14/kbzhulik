@@ -6,8 +6,10 @@ captures/
 .idea/
 *.iml
 *.apk
-# Только APK из update/latest.json. При новой версии замени имя файла.
-!apk_versions/kbzhulik-native-1.10.0.apk
+# Архив сборок с номером версии. В git не входит.
+apk_versions/
+# В репозитории и на GitHub один файл. Адрес в update/latest.json не меняется.
+!/kbzhulik-latest.apk
 keystore/
 .DS_Store
 .kotlin/

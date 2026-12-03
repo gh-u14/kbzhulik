@@ -28,7 +28,7 @@ cd kbzhulik
 ./gradlew :app:connectedDebugAndroidTest  # запуск тестов Room, нужен телефон или эмулятор (проверено на эмуляторе API 36)
 ```
 
-Файл для телефона — подписанный release: `app/build/outputs/apk/release/app-release.apk`. Копия лежит в `apk_versions/kbzhulik-native-<versionName>.apk`. Сейчас это `apk_versions/kbzhulik-native-1.10.0.apk`. В git входит только этот текущий файл (исключение в `.gitignore`). Старые копии остаются на диске и в git не попадают. Debug-APK на телефон не ставить.
+Файл для телефона — подписанный release: `app/build/outputs/apk/release/app-release.apk`. Копия с номером версии лежит в `apk_versions/kbzhulik-native-<versionName>.apk` и в git не входит. Сейчас это `apk_versions/kbzhulik-native-1.10.0.apk`. Тот же файл копируется в корень репозитория как `kbzhulik-latest.apk`: в git и на GitHub всегда только он. Старые копии в `apk_versions` остаются на диске. Debug-APK на телефон не ставить.
 
 Подпись release берётся из `keystore/signing.properties` и `keystore/kbzhulik-release.jks`. Каталог `keystore/` в git не входит: это единственный ключ, которым ставятся обновления поверх. Скопируйте его в надёжное место. Потеря ключа означает, что новую сборку нельзя поставить поверх старой без удаления приложения.
 
@@ -50,14 +50,14 @@ cd kbzhulik
 
 Файл ставят вручную: разрешите установку из источника, откройте APK. Удаление приложения или очистка его данных удаляет базу.
 
-С 1.9.0 сборка подписана отдельным ключом, не debug-сертификатом Android. Если на телефоне уже стоит 1.8.0 или более ранняя сборка из этого репозитория, установщик откажется заменить её: подписи не совпадут. Сначала экспортируйте дневник, удалите старое приложение, поставьте `apk_versions/kbzhulik-native-1.10.0.apk` и восстановите файл.
+С 1.9.0 сборка подписана отдельным ключом, не debug-сертификатом Android. Если на телефоне уже стоит 1.8.0 или более ранняя сборка из этого репозитория, установщик откажется заменить её: подписи не совпадут. Сначала экспортируйте дневник, удалите старое приложение, поставьте `kbzhulik-latest.apk` и восстановите файл.
 
 ### Если на телефоне стоит Capacitor-версия из `project_k`
 
 У приложений разные `applicationId` (у нового `app.kbzhulik`), поэтому они ставятся рядом и не заменяют друг друга. Базу IndexedDB нативное приложение не читает, данные переносятся только через JSON:
 
 1. В старом приложении: Настройки → «Экспорт данных», сохраните файл в «Файлы».
-2. Установите `apk_versions/kbzhulik-native-1.10.0.apk`.
+2. Установите `kbzhulik-latest.apk`.
 3. В новом: Настройки → «Восстановить из файла», выберите JSON, проверьте сводку и подтвердите замену.
 
 Старое приложение удалять не обязательно, удалите его после проверки данных. Файл из PWA в браузере читается так же.
@@ -80,12 +80,12 @@ cd kbzhulik
 
 Чтобы выложить версию:
 
-1. Поднять `versionCode` и `versionName`, собрать `./gradlew :app:assembleRelease` и скопировать APK в `apk_versions/`.
-2. В `.gitignore` заменить исключение на `!apk_versions/kbzhulik-native-<versionName>.apk`. Предыдущий APK из индекса убрать, файл на диске оставить.
-3. Записать в `update/latest.json` новые `versionCode`, `versionName` и `apkUrl` на `https://raw.githubusercontent.com/gh-u14/kbzhulik/main/apk_versions/kbzhulik-native-<versionName>.apk`.
-4. Отправить в `main` и `update/latest.json`, и этот APK. Пока файла нет на GitHub, загрузка из браузера не найдёт его.
+1. Поднять `versionCode` и `versionName`, собрать `./gradlew :app:assembleRelease`.
+2. Скопировать APK в `apk_versions/kbzhulik-native-<versionName>.apk` и в `kbzhulik-latest.apk`. Каталог `apk_versions/` не коммитить. Старые файлы там не удалять.
+3. Записать в `update/latest.json` новые `versionCode` и `versionName`. `apkUrl` не менять: `https://raw.githubusercontent.com/gh-u14/kbzhulik/main/kbzhulik-latest.apk`.
+4. Отправить в `main` `update/latest.json` и `kbzhulik-latest.apk`. Пока файла нет на GitHub, загрузка из браузера не найдёт его.
 
-Пример для текущей версии: `apk_versions/kbzhulik-native-1.10.0.apk`. Текущая версия — 1.10.0 (`versionCode` 12).
+Сейчас `kbzhulik-latest.apk` — это сборка 1.10.0 (`versionCode` 12). Архив на диске: `apk_versions/kbzhulik-native-1.10.0.apk`.
 
 ## Что проверено автоматически и что остаётся на телефоне
 
