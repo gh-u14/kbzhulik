@@ -46,7 +46,6 @@ import app.kbzhulik.ui.common.ErrorWithRetry
 import app.kbzhulik.ui.common.KindBadge
 import app.kbzhulik.ui.common.foodDisplayName
 import app.kbzhulik.ui.common.PrimaryButton
-import app.kbzhulik.ui.common.SecondaryButton
 import app.kbzhulik.ui.food.FoodListViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -90,7 +89,7 @@ fun DictionaryScreen(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 PrimaryButton(stringResource(R.string.new_product), { onNew(FoodKind.Product) }, Modifier.weight(1f))
-                SecondaryButton(stringResource(R.string.new_recipe), { onNew(FoodKind.Recipe) }, Modifier.weight(1f).heightIn(min = 52.dp))
+                PrimaryButton(stringResource(R.string.new_recipe), { onNew(FoodKind.Recipe) }, Modifier.weight(1f))
             }
         }
         item {
