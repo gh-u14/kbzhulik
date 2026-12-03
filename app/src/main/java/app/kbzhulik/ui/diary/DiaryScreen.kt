@@ -1,5 +1,6 @@
 package app.kbzhulik.ui.diary
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,19 +37,18 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
+import app.kbzhulik.domain.BodyWeight
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.NutrientTotals
-import app.kbzhulik.ui.common.AppTextField
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.ErrorWithRetry
@@ -72,8 +71,7 @@ fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit:
         onRequestDelete = viewModel::requestDelete,
         onCancelDelete = viewModel::cancelDelete,
         onConfirmDelete = viewModel::confirmDelete,
-        onWeightInput = viewModel::onWeightInput,
-        onClearWeight = viewModel::clearWeight,
+        onPickWeight = viewModel::pickWeight,
         onRetry = viewModel::retry,
     )
 }
@@ -90,8 +88,7 @@ fun DiaryScreen(
     onRequestDelete: (DiaryEntry) -> Unit,
     onCancelDelete: () -> Unit,
     onConfirmDelete: () -> Unit,
-    onWeightInput: (String) -> Unit,
-    onClearWeight: () -> Unit,
+    onPickWeight: (Double) -> Unit,
     onRetry: () -> Unit,
 ) {
     var showPicker by rememberSaveable { mutableStateOf(false) }
@@ -148,7 +145,7 @@ fun DiaryScreen(
         when {
             state.loadFailed -> item { ErrorWithRetry(R.string.diary_read_error, onRetry) }
             !state.dayReady -> item { CenteredMessage(stringResource(R.string.loading)) }
-            else -> dayContent(state, onAdd, onEdit, onRequestDelete, onWeightInput, onClearWeight)
+            else -> dayContent(state, onAdd, onEdit, onRequestDelete, onPickWeight)
         }
     }
 
@@ -179,8 +176,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     onRequestDelete: (DiaryEntry) -> Unit,
-    onWeightInput: (String) -> Unit,
-    onClearWeight: () -> Unit,
+    onPickWeight: (Double) -> Unit,
 ) {
     item {
         NutrientTotals(Nutrition.summarize(state.entries))
@@ -195,11 +191,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
     items(state.entries, key = { it.id }) { entry -> EntryCard(entry, onEdit, onRequestDelete) }
     item {
         WeightCard(
-            input = state.weightInput,
+            kg = state.storedWeightKg,
             errorRes = state.weightError,
-            canClear = state.storedWeightKg != null || state.weightInput.isNotBlank(),
-            onInput = onWeightInput,
-            onClear = onClearWeight,
+            onPick = onPickWeight,
         )
     }
 }
@@ -222,37 +216,33 @@ private fun EntryCard(entry: DiaryEntry, onEdit: (String) -> Unit, onDelete: (Di
 }
 
 @Composable
-private fun WeightCard(
-    input: String,
-    errorRes: Int?,
-    canClear: Boolean,
-    onInput: (String) -> Unit,
-    onClear: () -> Unit,
-) {
+private fun WeightCard(kg: Double?, errorRes: Int?, onPick: (Double) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
     AppCard(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.Top,
+        Column(
+            Modifier.fillMaxWidth().clickable { open = true }.padding(16.dp).heightIn(min = 48.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            AppTextField(
-                label = stringResource(R.string.weight_label),
-                value = input,
-                onValueChange = onInput,
-                errorRes = errorRes,
-                keyboardType = KeyboardType.Decimal,
-                imeAction = androidx.compose.ui.text.input.ImeAction.Done,
-                modifier = Modifier.weight(1f),
+            Text(stringResource(R.string.weight_label), style = MaterialTheme.typography.titleMedium)
+            Text(
+                kg?.let(Format::inputNumber) ?: stringResource(R.string.weight_empty),
+                style = MaterialTheme.typography.headlineSmall,
+                color = if (kg == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             )
-            if (canClear) {
-                IconButton(
-                    onClick = onClear,
-                    modifier = Modifier.padding(top = 4.dp).size(48.dp),
-                ) {
-                    Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.weight_clear))
-                }
+            errorRes?.let {
+                Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
         }
+    }
+    if (open) {
+        WeightPickerSheet(
+            initial = kg?.let(BodyWeight::partsOf) ?: BodyWeight.default,
+            onDismiss = { open = false },
+            onConfirm = {
+                open = false
+                onPick(it)
+            },
+        )
     }
 }
 

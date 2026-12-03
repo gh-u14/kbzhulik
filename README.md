@@ -28,7 +28,7 @@ cd kbzhulik
 ./gradlew :app:connectedDebugAndroidTest  # запуск тестов Room, нужен телефон или эмулятор (проверено на эмуляторе API 36)
 ```
 
-Файл для телефона — подписанный release: `app/build/outputs/apk/release/app-release.apk`. Копия с номером версии лежит в `apk_versions/kbzhulik-native-<versionName>.apk` и в git не входит. Сейчас это `apk_versions/kbzhulik-native-1.13.0.apk`. Тот же файл копируется в корень репозитория как `kbzhulik-latest.apk`: в git и на GitHub всегда только он. Старые копии в `apk_versions` остаются на диске. Debug-APK на телефон не ставить.
+Файл для телефона — подписанный release: `app/build/outputs/apk/release/app-release.apk`. Копия с номером версии лежит в `apk_versions/kbzhulik-native-<versionName>.apk` и в git не входит. Сейчас это `apk_versions/kbzhulik-native-1.14.0.apk`. Тот же файл копируется в корень репозитория как `kbzhulik-latest.apk`: в git и на GitHub всегда только он. Старые копии в `apk_versions` остаются на диске. Debug-APK на телефон не ставить.
 
 Подпись release берётся из `keystore/signing.properties` и `keystore/kbzhulik-release.jks`. Каталог `keystore/` в git не входит: это единственный ключ, которым ставятся обновления поверх. Скопируйте его в надёжное место. Потеря ключа означает, что новую сборку нельзя поставить поверх старой без удаления приложения.
 
@@ -85,11 +85,11 @@ cd kbzhulik
 3. Записать в `update/latest.json` новые `versionCode` и `versionName`. `apkUrl` не менять: `https://raw.githubusercontent.com/gh-u14/kbzhulik/main/kbzhulik-latest.apk`.
 4. Отправить в `main` `update/latest.json` и `kbzhulik-latest.apk`. Пока файла нет на GitHub, загрузка внутри приложения не найдёт его.
 
-Сейчас `kbzhulik-latest.apk` — это сборка 1.13.0 (`versionCode` 16). Архив на диске: `apk_versions/kbzhulik-native-1.13.0.apk`.
+Сейчас `kbzhulik-latest.apk` — это сборка 1.14.0 (`versionCode` 17). Архив на диске: `apk_versions/kbzhulik-native-1.14.0.apk`.
 
 ## Что проверено автоматически и что остаётся на телефоне
 
-Без устройства: unit-тесты предметного слоя (86 шт.: формулы, доля порции от массы упаковки или от 100 г, контрольный пример овсянки и следование дневника словарю, округление, даты, ввод, черновик веса, поиск, архив словаря, формы, выбор темы, резервная копия, описание обновления, `DiaryService` на подменном хранилище — в том числе восстановление и удаление из архива), сборка release-APK.
+Без устройства: unit-тесты предметного слоя (86 шт.: формулы, доля порции от массы упаковки или от 100 г, контрольный пример овсянки и следование дневника словарю, округление, даты, ввод, вес тела с шагом 0,1 кг, поиск, архив словаря, формы, выбор темы, резервная копия, описание обновления, `DiaryService` на подменном хранилище — в том числе восстановление и удаление из архива), сборка release-APK.
 
 На эмуляторе (Android 16, API 36, arm64, 1080x2400):
 

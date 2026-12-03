@@ -64,9 +64,15 @@
   <string name="diary_read_error">Не удалось прочитать день</string>
   <string name="diary_pick_confirm">Выбрать</string>
   <string name="weight_label">Вес тела, кг</string>
-  <string name="weight_clear">Очистить</string>
+  <string name="weight_empty">Не задан</string>
+  <string name="weight_value">%1$d,%2$d</string>
+  <string name="weight_separator">,</string>
+  <string name="weight_whole">Килограммы</string>
+  <string name="weight_tenth">Десятые</string>
+  <string name="weight_done">Готово</string>
+  <string name="weight_increase">Увеличить</string>
+  <string name="weight_decrease">Уменьшить</string>
   <string name="weight_save_failed">Не удалось сохранить вес</string>
-  <string name="weight_clear_failed">Не удалось очистить вес</string>
   <string name="delete_entry_title">Удалить запись?</string>
   <string name="delete_entry_message">«%s» будет удалена из этого дня.</string>
   <string name="delete_entry_failed">Не удалось удалить запись</string>
