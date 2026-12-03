@@ -86,6 +86,7 @@ import app.kbzhulik.ui.food.PortionScreen
 import app.kbzhulik.ui.food.PortionViewModel
 import app.kbzhulik.ui.settings.SettingsScreen
 import app.kbzhulik.ui.settings.SettingsViewModel
+import app.kbzhulik.ui.theme.LocalKbzhulikDarkTheme
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -198,7 +199,8 @@ fun AppRoot() {
 
 /**
  * Капсула поверх списка. Слот [Scaffold] её не резервирует.
- * Заливка прозрачная: стекло рисует [hazeEffect] (`surfaceContainer` с альфой [CapsuleAlpha]).
+ * Заливка прозрачная: стекло рисует [hazeEffect]
+ * (светлая тема — `surfaceContainerLowest`, тёмная — `surfaceContainerHigh`, альфа [CapsuleAlpha]).
  * На API 31+ размывается фон под капсулой, не значки. Ниже — та же заливка без размытия.
  * Снизу капсула стоит на 8 dp выше клавиатуры или системной панели, что больше.
  */
@@ -209,7 +211,9 @@ private fun FloatingNavigationBar(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val glass = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = CapsuleAlpha)
+    val scheme = MaterialTheme.colorScheme
+    val capsule = if (LocalKbzhulikDarkTheme.current) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest
+    val glass = capsule.copy(alpha = CapsuleAlpha)
     val hazeStyle = HazeStyle(
         backgroundColor = Color.Transparent,
         tints = listOf(HazeTint(glass)),
