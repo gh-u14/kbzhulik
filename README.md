@@ -1,6 +1,6 @@
 # КБЖУлик — нативное приложение для Android
 
-Личный дневник питания на Kotlin и Jetpack Compose. Словарь продуктов и блюд, записи за любой день, КБЖУ, вес тела, резервная копия в JSON. Дневник лежит в базе Room внутри приложения, сервера для него нет. Сеть нужна только кнопке «Проверить обновления»: она читает описание версии на GitHub и открывает загрузку APK в браузере.
+Личный дневник питания на Kotlin и Jetpack Compose. Словарь продуктов и блюд, записи за любой день, КБЖУ, вес тела, резервная копия в JSON. Дневник лежит в базе Room внутри приложения, сервера для него нет. Сеть нужна только кнопке «Проверить обновления»: она читает описание версии на GitHub, скачивает APK внутри приложения и открывает системный установщик.
 
 Это переписанная версия PWA из `../project_k`. PWA и Capacitor-APK остались как есть. Расчёты и формат резервной копии версии 1 повторяют `project_k/src/lib`, `project_k/src/db` и `project_k/src/backup`. Дневник нативного приложения следует текущему словарю: в PWA тот же ключ `per100` остаётся замороженным снимком.
 
@@ -28,14 +28,14 @@ cd kbzhulik
 ./gradlew :app:connectedDebugAndroidTest  # запуск тестов Room, нужен телефон или эмулятор (проверено на эмуляторе API 36)
 ```
 
-Файл для телефона — подписанный release: `app/build/outputs/apk/release/app-release.apk`. Копия с номером версии лежит в `apk_versions/kbzhulik-native-<versionName>.apk` и в git не входит. Сейчас это `apk_versions/kbzhulik-native-1.11.1.apk`. Тот же файл копируется в корень репозитория как `kbzhulik-latest.apk`: в git и на GitHub всегда только он. Старые копии в `apk_versions` остаются на диске. Debug-APK на телефон не ставить.
+Файл для телефона — подписанный release: `app/build/outputs/apk/release/app-release.apk`. Копия с номером версии лежит в `apk_versions/kbzhulik-native-<versionName>.apk` и в git не входит. Сейчас это `apk_versions/kbzhulik-native-1.12.0.apk`. Тот же файл копируется в корень репозитория как `kbzhulik-latest.apk`: в git и на GitHub всегда только он. Старые копии в `apk_versions` остаются на диске. Debug-APK на телефон не ставить.
 
 Подпись release берётся из `keystore/signing.properties` и `keystore/kbzhulik-release.jks`. Каталог `keystore/` в git не входит: это единственный ключ, которым ставятся обновления поверх. Скопируйте его в надёжное место. Потеря ключа означает, что новую сборку нельзя поставить поверх старой без удаления приложения.
 
 ## Структура
 
 - `domain` — чистый Kotlin без Android API: КБЖУ, форматирование, даты, разбор чисел, поиск, проверка форм, резервная копия, `DiaryService` поверх интерфейса `DiaryStore`.
-- `data` — Room (`AppDatabase`, entities, DAO), `RoomDiaryStore`, чтение и запись файла копии, чтение описания версии с GitHub.
+- `data` — Room (`AppDatabase`, entities, DAO), `RoomDiaryStore`, чтение и запись файла копии, чтение описания версии с GitHub и скачивание APK в кэш.
 - `ui` — Compose-экраны, `ViewModel` и навигация. Зависимости собирает `AppContainer`, DI-фреймворка нет.
 
 База Room версии 2. Схема экспортируется в `app/schemas`. Версия 2 добавляет продукту необязательную массу упаковки `packageGrams`; миграция с 1 не стирает строки. Следующее изменение схемы — `version = 3` и явная `Migration`; `fallbackToDestructiveMigration` не использовать.
@@ -74,18 +74,18 @@ cd kbzhulik
 
 ## Обновление
 
-Настройки → «Проверить обновления» читает [update/latest.json](update/latest.json) с ветки `main`: `https://raw.githubusercontent.com/gh-u14/kbzhulik/main/update/latest.json`. Если `versionCode` в файле больше, чем у установленного приложения, «Открыть загрузку» открывает `apkUrl` в браузере. Дальше файл ставит установщик Android, не само приложение. Подпись нового APK должна совпадать с уже установленным (ключ из `keystore/` на этом Mac). Дневник сохраняется, пока приложение не удалено.
+Настройки → «Проверить обновления» читает [update/latest.json](update/latest.json) с ветки `main`: `https://raw.githubusercontent.com/gh-u14/kbzhulik/main/update/latest.json`. Если `versionCode` в файле больше, чем у установленного приложения, «Скачать и установить» качает `apkUrl` в кэш приложения и показывает полоску с процентом. Готовый файл открывает установщик Android через `FileProvider`. Если установка из КБЖУлика ещё не разрешена, экран ведёт в системные настройки и просит разрешить её. Подпись нового APK должна совпадать с уже установленным (ключ из `keystore/` на этом Mac). Дневник сохраняется, пока приложение не удалено.
 
-Приложение не запрашивает право ставить другие пакеты и не скачивает APK само. Иначе Google Защита помечает установку как вредоносную. На телефон кладётся release без `android:debuggable`, не debug-сборка.
+Право `REQUEST_INSTALL_PACKAGES` нужно, чтобы отдать скачанный файл установщику. Google Защита иногда предупреждает о таком праве у приложений не из Play. На телефон кладётся release без `android:debuggable`, не debug-сборка.
 
 Чтобы выложить версию:
 
 1. Поднять `versionCode` и `versionName`, собрать `./gradlew :app:assembleRelease`.
 2. Скопировать APK в `apk_versions/kbzhulik-native-<versionName>.apk` и в `kbzhulik-latest.apk`. Каталог `apk_versions/` не коммитить. Старые файлы там не удалять.
 3. Записать в `update/latest.json` новые `versionCode` и `versionName`. `apkUrl` не менять: `https://raw.githubusercontent.com/gh-u14/kbzhulik/main/kbzhulik-latest.apk`.
-4. Отправить в `main` `update/latest.json` и `kbzhulik-latest.apk`. Пока файла нет на GitHub, загрузка из браузера не найдёт его.
+4. Отправить в `main` `update/latest.json` и `kbzhulik-latest.apk`. Пока файла нет на GitHub, загрузка внутри приложения не найдёт его.
 
-Сейчас `kbzhulik-latest.apk` — это сборка 1.11.1 (`versionCode` 14). Архив на диске: `apk_versions/kbzhulik-native-1.11.1.apk`.
+Сейчас `kbzhulik-latest.apk` — это сборка 1.12.0 (`versionCode` 15). Архив на диске: `apk_versions/kbzhulik-native-1.12.0.apk`.
 
 ## Что проверено автоматически и что остаётся на телефоне
 

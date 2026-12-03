@@ -197,14 +197,20 @@
   <string name="restore_archived">Из них в архиве: %d</string>
   <string name="app_section">Приложение</string>
   <string name="app_version">Текущая версия %s</string>
-  <string name="update_hint">Если на GitHub есть версия новее, загрузка откроется в браузере. Установщик Android поставит файл поверх, дневник сохранится.</string>
+  <string name="update_hint">Если на GitHub есть версия новее, её можно скачать и поставить поверх. Дневник при этом сохраняется.</string>
   <string name="update_check">Проверить обновления</string>
   <string name="update_checking">Проверка…</string>
   <string name="update_none">Обновлений нет</string>
   <string name="update_available">Доступна версия %1$s</string>
-  <string name="update_download">Открыть загрузку</string>
+  <string name="update_download">Скачать и установить</string>
+  <string name="update_downloading">Скачивание…</string>
+  <string name="update_downloading_percent">Скачивание… %1$d%%</string>
+  <string name="update_install">Установить</string>
+  <string name="update_ready">Версия %1$s скачана</string>
+  <string name="update_allow_install">Разрешите КБЖУлику установку приложений и снова нажмите «Установить».</string>
   <string name="update_failed">Не удалось проверить обновление. Нужна сеть.</string>
   <string name="update_not_published">На GitHub ещё нет описания версии.</string>
   <string name="update_invalid">Описание версии на GitHub повреждено.</string>
-  <string name="update_browser_missing">Не удалось открыть браузер для загрузки.</string>
+  <string name="update_download_failed">Не удалось скачать обновление.</string>
+  <string name="update_install_failed">Не удалось открыть установку обновления.</string>
 </resources>
