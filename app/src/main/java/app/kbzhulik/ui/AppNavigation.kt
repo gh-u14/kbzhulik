@@ -1,6 +1,12 @@
 package app.kbzhulik.ui
 
 import android.net.Uri
+import androidx.activity.BackEventCompat
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -64,6 +70,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
+import androidx.navigation.compose.DefaultNavTransitions
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -341,8 +348,32 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
     val container = LocalContext.current.appContainer
     val service = container.service
 
-    NavHost(controller, startDestination = Routes.DIARY, modifier = modifier) {
-        screen(Routes.DIARY) {
+    // Предпросмотр жеста читает predictive* у NavHost. composable() в 2.10.2 их не задаёт,
+    // поэтому масштаб выключается здесь и только для словаря и настроек.
+    NavHost(
+        controller,
+        startDestination = Routes.DIARY,
+        modifier = modifier,
+        predictivePopExitTransition = { swipeEdge ->
+            if (initialState.destination.returnsToDiaryBySlide()) {
+                slideOffDiary(swipeEdge)
+            } else {
+                DefaultNavTransitions.predictivePopExitTransition(this, swipeEdge)
+            }
+        },
+        predictivePopEnterTransition = { swipeEdge ->
+            if (initialState.destination.returnsToDiaryBySlide()) {
+                EnterTransition.None
+            } else {
+                DefaultNavTransitions.predictivePopEnterTransition(this, swipeEdge)
+            }
+        },
+    ) {
+        screen(
+            Routes.DIARY,
+            enterTransition = { diaryUnderReturningSlide() },
+            popEnterTransition = { diaryUnderReturningSlide() },
+        ) {
             val vm: DiaryViewModel = viewModel(
                 factory = viewModelFactory { initializer { DiaryViewModel(service, createSavedStateHandle()) } },
             )
@@ -352,7 +383,11 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
                 onEdit = { id -> controller.navigate(Routes.entry(id)) },
             )
         }
-        screen(Routes.DICTIONARY) {
+        screen(
+            Routes.DICTIONARY,
+            exitTransition = { if (targetState.destination.route == Routes.DIARY) slideOffDiary() else null },
+            popExitTransition = { slideOffDiary() },
+        ) {
             val vm: FoodListViewModel = viewModel(factory = viewModelFactory { initializer { FoodListViewModel(service) } })
             DictionaryScreen(
                 viewModel = vm,
@@ -365,7 +400,11 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
             val vm: ArchiveViewModel = viewModel(factory = viewModelFactory { initializer { ArchiveViewModel(service) } })
             ArchiveScreen(viewModel = vm, onBack = { controller.popBackStack() })
         }
-        screen(Routes.SETTINGS) {
+        screen(
+            Routes.SETTINGS,
+            exitTransition = { if (targetState.destination.route == Routes.DIARY) slideOffDiary() else null },
+            popExitTransition = { slideOffDiary() },
+        ) {
             val vm: SettingsViewModel = viewModel(
                 factory = viewModelFactory {
                     initializer {
@@ -467,14 +506,50 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
 private fun NavGraphBuilder.screen(
     route: String,
     arguments: List<NamedNavArgument> = emptyList(),
+    enterTransition: (AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition?)? = null,
+    exitTransition: (AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition?)? = null,
+    popEnterTransition: (AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition?)? = null,
+    popExitTransition: (AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition?)? = null,
     content: @Composable (NavBackStackEntry) -> Unit,
 ) {
-    composable(route, arguments) { entry ->
+    composable(
+        route = route,
+        arguments = arguments,
+        enterTransition = enterTransition,
+        exitTransition = exitTransition,
+        popEnterTransition = popEnterTransition,
+        popExitTransition = popExitTransition,
+    ) { entry ->
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
             content(entry)
         }
     }
 }
+
+/** Словарь и настройки лежат на дневнике: возврат — сдвиг, не масштаб. */
+private fun NavDestination.returnsToDiaryBySlide(): Boolean =
+    route == Routes.DICTIONARY || route == Routes.SETTINGS
+
+private const val DiaryReturnSlideMillis = 300
+
+/**
+ * Уходящий экран едет за пальцем на всю ширину, без scale.
+ * Жест слева и системная «Назад» — вправо, жест справа — влево.
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.slideOffDiary(
+    swipeEdge: Int = BackEventCompat.EDGE_NONE,
+): ExitTransition = slideOutOfContainer(
+    towards = if (swipeEdge == BackEventCompat.EDGE_RIGHT) {
+        AnimatedContentTransitionScope.SlideDirection.Left
+    } else {
+        AnimatedContentTransitionScope.SlideDirection.Right
+    },
+    animationSpec = tween(durationMillis = DiaryReturnSlideMillis, easing = LinearEasing),
+)
+
+/** Дневник уже под листом и не растворяется. null — переход библиотеки. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.diaryUnderReturningSlide(): EnterTransition? =
+    if (initialState.destination.returnsToDiaryBySlide()) EnterTransition.None else null
 
 /** Что делать после сохранения или архивирования: зависит от того, откуда открыт редактор. */
 private fun NavController.finishEditor(result: FoodEditorResult, date: String?, forEntry: Boolean) {
