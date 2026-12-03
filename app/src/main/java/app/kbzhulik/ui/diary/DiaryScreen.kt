@@ -1,9 +1,11 @@
 package app.kbzhulik.ui.diary
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,12 +13,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,7 +48,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -52,10 +60,10 @@ import app.kbzhulik.domain.BodyWeight
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.Format
+import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.CapsuleButtonHeight
-import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.ErrorWithRetry
@@ -205,7 +213,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
     onPickWeight: (Double) -> Unit,
 ) {
     item {
-        NutrientTotals(Nutrition.summarize(state.entries))
+        DayTotalsRow(
+            nutrients = Nutrition.summarize(state.entries),
+            weightKg = state.storedWeightKg,
+            weightErrorRes = state.weightError,
+            onPickWeight = onPickWeight,
+        )
     }
     item {
         PrimaryButton(
@@ -230,15 +243,119 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
     items(state.entries, key = { it.id }) { entry ->
         Box(Modifier.padding(top = DiaryItemGap)) { EntryCard(entry, onEdit, onRequestDelete) }
     }
-    item {
-        Box(Modifier.padding(top = DiaryItemGap)) {
-            WeightCard(
-                kg = state.storedWeightKg,
-                errorRes = state.weightError,
-                onPick = onPickWeight,
+}
+
+/**
+ * Итоги дня и вес тела одним рядом.
+ * [onNutrientsClick] — одна область на четырёх плашках КБЖУ.
+ * Пока его нет, эти плашки не кнопка: без роли и без ripple.
+ * Дневник параметр не задаёт.
+ */
+@Composable
+private fun DayTotalsRow(
+    nutrients: Nutrients,
+    weightKg: Double?,
+    weightErrorRes: Int?,
+    onPickWeight: (Double) -> Unit,
+    onNutrientsClick: (() -> Unit)? = null,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val empty = stringResource(R.string.value_unavailable)
+    Column(Modifier.fillMaxWidth()) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val gap = SummaryGap
+            val cellWidth = (maxWidth - gap * 4) / 5
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                Row(
+                    modifier = if (onNutrientsClick != null) {
+                        Modifier.clickable(role = Role.Button, onClick = onNutrientsClick)
+                    } else {
+                        Modifier
+                    },
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                ) {
+                    SummaryCell(R.string.total_kcal, Format.kcal(nutrients.kcal), Modifier.width(cellWidth))
+                    SummaryCell(R.string.diary_total_protein_short, Format.macro(nutrients.protein), Modifier.width(cellWidth))
+                    SummaryCell(R.string.diary_total_fat_short, Format.macro(nutrients.fat), Modifier.width(cellWidth))
+                    SummaryCell(R.string.diary_total_carbs_short, Format.macro(nutrients.carbs), Modifier.width(cellWidth))
+                }
+                SummaryCell(
+                    R.string.diary_body_mass,
+                    weightKg?.let(Format::inputNumber) ?: empty,
+                    Modifier.width(cellWidth),
+                    onClick = { open = true },
+                )
+            }
+        }
+        weightErrorRes?.let { error ->
+            Text(
+                stringResource(error),
+                modifier = Modifier.padding(top = 4.dp),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }
+    if (open) {
+        WeightPickerSheet(
+            initial = weightKg?.let(BodyWeight::partsOf) ?: BodyWeight.default,
+            onDismiss = { open = false },
+            onConfirm = {
+                open = false
+                onPickWeight(it)
+            },
+        )
+    }
+}
+
+@Composable
+private fun SummaryCell(
+    @StringRes labelRes: Int,
+    value: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val shape = MaterialTheme.shapes.small
+    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    val cellModifier = modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) {}
+    if (onClick != null) {
+        Card(onClick = onClick, modifier = cellModifier, shape = shape, colors = colors) {
+            SummaryCellText(labelRes, value)
+        }
+    } else {
+        Card(modifier = cellModifier, shape = shape, colors = colors) {
+            SummaryCellText(labelRes, value)
+        }
+    }
+}
+
+@Composable
+private fun SummaryCellText(@StringRes labelRes: Int, value: String) {
+    Column(
+        Modifier.padding(horizontal = 4.dp, vertical = 8.dp).fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        SummaryFittingText(value, MaterialTheme.typography.titleLarge)
+        SummaryFittingText(stringResource(labelRes), MaterialTheme.typography.labelSmall)
+    }
+}
+
+/** Длинное число сжимается в одну строку и не раздвигает соседние плашки. */
+@Composable
+private fun SummaryFittingText(text: String, style: TextStyle) {
+    Text(
+        text,
+        modifier = Modifier.fillMaxWidth(),
+        style = style,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.6, maxFontSize = style.fontSize),
+    )
 }
 
 @Composable
@@ -277,37 +394,6 @@ private fun EntryCard(entry: DiaryEntry, onEdit: (String) -> Unit, onDelete: (Di
     }
 }
 
-@Composable
-private fun WeightCard(kg: Double?, errorRes: Int?, onPick: (Double) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    AppCard(Modifier.fillMaxWidth()) {
-        Column(
-            Modifier.fillMaxWidth().clickable { open = true }.padding(16.dp).heightIn(min = 48.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(stringResource(R.string.weight_label), style = MaterialTheme.typography.titleMedium)
-            Text(
-                kg?.let(Format::inputNumber) ?: stringResource(R.string.weight_empty),
-                style = MaterialTheme.typography.headlineSmall,
-                color = if (kg == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-            )
-            errorRes?.let {
-                Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-    }
-    if (open) {
-        WeightPickerSheet(
-            initial = kg?.let(BodyWeight::partsOf) ?: BodyWeight.default,
-            onDismiss = { open = false },
-            onConfirm = {
-                open = false
-                onPick(it)
-            },
-        )
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DateDialog(current: String, onDismiss: () -> Unit, onSelected: (String) -> Unit) {
@@ -337,3 +423,6 @@ private val TodayRowGap = 6.dp
 
 /** Между итогами, карточками и остальными элементами списка. */
 private val DiaryItemGap = 12.dp
+
+/** Зазор между пятью плашками итогов и веса. */
+private val SummaryGap = 8.dp
