@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.launch
 
@@ -35,7 +34,7 @@ sealed interface UpdateState {
     data object UpToDate : UpdateState
     data class Available(val versionName: String, val apkUrl: String) : UpdateState
     data class Downloading(val percent: Int?) : UpdateState
-    data class Ready(val versionName: String, val promptInstall: Boolean, val permissionHint: Boolean) : UpdateState
+    data class Ready(val versionName: String) : UpdateState
     data class Failed(@StringRes val messageRes: Int) : UpdateState
 }
 
@@ -133,7 +132,6 @@ class SettingsViewModel(
                         UpdateState.Failed(message)
                     },
                 )
-                if (next is UpdateState.UpToDate) updates.deleteDownload()
                 _state.update { it.copy(update = next) }
             } finally {
                 updateBusy.set(false)
@@ -148,16 +146,14 @@ class SettingsViewModel(
             try {
                 _state.update { it.copy(update = UpdateState.Downloading(null)) }
                 val downloaded = attempt {
-                    updates.downloadApk(available.apkUrl) { percent ->
+                    updates.downloadApk(available.apkUrl, available.versionName) { percent ->
                         _state.update { state -> state.copy(update = UpdateState.Downloading(percent)) }
                     }
                 }
                 _state.update { state ->
                     state.copy(
                         update = downloaded.fold(
-                            onSuccess = {
-                                UpdateState.Ready(available.versionName, promptInstall = true, permissionHint = false)
-                            },
+                            onSuccess = { UpdateState.Ready(available.versionName) },
                             onFailure = { UpdateState.Failed(R.string.update_download_failed) },
                         ),
                     )
@@ -166,26 +162,6 @@ class SettingsViewModel(
                 updateBusy.set(false)
             }
         }
-    }
-
-    fun downloadedApk(): File? = updates.downloadedApk()
-
-    fun onInstallOpened() {
-        _state.update { state ->
-            val ready = state.update as? UpdateState.Ready ?: return@update state
-            state.copy(update = ready.copy(promptInstall = false, permissionHint = false))
-        }
-    }
-
-    fun noteInstallPermissionNeeded() {
-        _state.update { state ->
-            val ready = state.update as? UpdateState.Ready ?: return@update state
-            state.copy(update = ready.copy(promptInstall = false, permissionHint = true))
-        }
-    }
-
-    fun noteInstallFailed() {
-        _state.update { it.copy(update = UpdateState.Failed(R.string.update_install_failed)) }
     }
 
     private fun manifestState(body: String): UpdateState = when (val parsed = AppUpdate.parse(body)) {
