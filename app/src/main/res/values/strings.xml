@@ -60,9 +60,9 @@
   <string name="total_protein">белки</string>
   <string name="total_fat">жиры</string>
   <string name="total_carbs">углеводы</string>
-  <string name="diary_total_protein_short">б</string>
-  <string name="diary_total_fat_short">ж</string>
-  <string name="diary_total_carbs_short">у</string>
+  <string name="diary_total_protein_short">белки</string>
+  <string name="diary_total_fat_short">жиры</string>
+  <string name="diary_total_carbs_short">угли</string>
   <string name="diary_body_mass">масса</string>
   <string name="diary_add_food">Добавить еду</string>
   <string name="diary_empty">За этот день пока ничего не записано.</string>
