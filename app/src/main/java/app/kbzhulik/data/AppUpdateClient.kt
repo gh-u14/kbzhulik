@@ -1,36 +1,25 @@
 package app.kbzhulik.data
 
-import android.app.DownloadManager
-import android.content.Context
-import android.net.Uri
-import android.os.Environment
 import app.kbzhulik.domain.AppUpdate
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
 
 class UpdateHttpException(val code: Int) : IOException("HTTP $code")
 
-/**
- * Читает `update/latest.json` и скачивает APK через системный [DownloadManager].
- * Приложение само установщик не открывает: у файла нет `REQUEST_INSTALL_PACKAGES`,
- * иначе Google Защита помечает сборку как небезопасную. Ставит уведомление «Загрузки».
- */
+/** Читает `update/latest.json` и скачивает APK в cache. Дневник сюда не входит. */
 class AppUpdateClient(
-    context: Context,
+    private val cacheDir: File,
     private val manifestUrl: String = AppUpdate.MANIFEST_URL,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    private val appContext = context.applicationContext
-    private val downloads = appContext.getSystemService(DownloadManager::class.java)
-
     suspend fun fetchManifest(): String = withContext(io) {
         openStream(manifestUrl, "application/json") { connection ->
             val length = connection.contentLengthLong
@@ -39,102 +28,79 @@ class AppUpdateClient(
         }
     }
 
-    suspend fun downloadApk(url: String, versionName: String, onProgress: (Int?) -> Unit) = withContext(io) {
-        val finalUrl = resolveFinalUrl(url)
-        val request = DownloadManager.Request(Uri.parse(finalUrl))
-            .setMimeType(APK_MIME)
-            .setTitle("КБЖУлик $versionName")
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "kbzhulik-$versionName.apk")
-            .addRequestHeader("User-Agent", USER_AGENT)
-        val id = downloads.enqueue(request)
+    suspend fun downloadApk(url: String, onProgress: (Int?) -> Unit) = withContext(io) {
+        if (!AppUpdate.isAllowedDownloadUrl(url)) throw IOException("Адрес APK не разрешён")
+        val directory = File(cacheDir, "updates").apply { mkdirs() }
+        val part = File(directory, PART_NAME)
+        val target = File(directory, APK_NAME)
+        if (part.exists() && !part.delete()) throw IOException("Не удалось очистить временный файл")
         try {
-            waitForDownload(id, onProgress)
+            openStream(url, "application/vnd.android.package-archive, application/octet-stream, */*") { connection ->
+                val length = connection.contentLengthLong
+                if (length > AppUpdate.MAX_APK_BYTES) throw IOException("APK слишком большой")
+                connection.inputStream.use { input ->
+                    part.outputStream().use { output ->
+                        val buffer = ByteArray(BUFFER_SIZE)
+                        var readTotal = 0L
+                        var lastPercent = -1
+                        onProgress(if (length > 0) 0 else null)
+                        while (true) {
+                            coroutineContext.ensureActive()
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            readTotal += count
+                            if (readTotal > AppUpdate.MAX_APK_BYTES) throw IOException("APK слишком большой")
+                            output.write(buffer, 0, count)
+                            if (length > 0) {
+                                val percent = ((readTotal * 100) / length).toInt().coerceIn(0, 100)
+                                if (percent != lastPercent) {
+                                    lastPercent = percent
+                                    onProgress(percent)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (!isZip(part)) throw IOException("Файл не APK")
+            if (target.exists() && !target.delete()) throw IOException("Не удалось заменить APK")
+            if (!part.renameTo(target)) throw IOException("Не удалось сохранить APK")
         } catch (error: Exception) {
-            downloads.remove(id)
+            part.delete()
             throw error
         }
     }
 
-    private suspend fun waitForDownload(id: Long, onProgress: (Int?) -> Unit) {
-        while (true) {
-            coroutineContext.ensureActive()
-            val row = query(id) ?: throw IOException("Не удалось скачать обновление")
-            when (row.status) {
-                DownloadManager.STATUS_SUCCESSFUL -> {
-                    if (!isZip(row.localUri)) throw IOException("Файл не APK")
-                    onProgress(100)
-                    return
-                }
-                DownloadManager.STATUS_FAILED -> throw IOException("Не удалось скачать обновление")
-                else -> {
-                    if (row.total > AppUpdate.MAX_APK_BYTES || row.got > AppUpdate.MAX_APK_BYTES) {
-                        throw IOException("APK слишком большой")
-                    }
-                    val percent = if (row.total > 0) ((row.got * 100) / row.total).toInt().coerceIn(0, 99) else null
-                    onProgress(percent)
-                    delay(POLL_MS)
-                }
-            }
-        }
+    fun downloadedApk(): File? = apkFile().takeIf { it.isFile && it.length() > 2L }
+
+    suspend fun deleteDownload() = withContext(io) {
+        apkFile().delete()
+        File(File(cacheDir, "updates"), PART_NAME).delete()
     }
 
-    private fun query(id: Long): DownloadRow? {
-        downloads.query(DownloadManager.Query().setFilterById(id)).use { cursor ->
-            if (!cursor.moveToFirst()) return null
-            val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-            val got = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
-            val total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
-            val local = cursor.getString(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))
-            return DownloadRow(status, got, total, local)
-        }
-    }
-
-    private fun isZip(localUri: String?): Boolean {
-        if (localUri.isNullOrEmpty()) return false
-        val uri = Uri.parse(localUri)
-        val stream = when (uri.scheme) {
-            "file" -> java.io.File(uri.path ?: return false).inputStream()
-            else -> appContext.contentResolver.openInputStream(uri) ?: return false
-        }
-        stream.use { input ->
-            val magic = ByteArray(2)
-            return input.read(magic) == 2 && magic[0] == 0x50.toByte() && magic[1] == 0x4B.toByte()
-        }
-    }
-
-    /** Финальный адрес после редиректов. Каждый хост проверяется, тело APK не читается. */
-    private fun resolveFinalUrl(startUrl: String): String {
-        var url = startUrl
-        repeat(MAX_REDIRECTS) {
-            if (!AppUpdate.isAllowedDownloadUrl(url)) throw IOException("Адрес APK не разрешён")
-            val connection = openConnection(url, APK_ACCEPT)
-            try {
-                val code = connection.responseCode
-                if (code in 300..399) {
-                    url = nextUrl(url, connection)
-                    return@repeat
-                }
-                if (code != HttpURLConnection.HTTP_OK) throw UpdateHttpException(code)
-                val length = connection.contentLengthLong
-                if (length > AppUpdate.MAX_APK_BYTES) throw IOException("APK слишком большой")
-                return url
-            } finally {
-                connection.disconnect()
-            }
-        }
-        throw IOException("Слишком много редиректов")
-    }
+    private fun apkFile(): File = File(File(cacheDir, "updates"), APK_NAME)
 
     private fun <T> openStream(startUrl: String, accept: String, block: (HttpURLConnection) -> T): T {
         var url = startUrl
         repeat(MAX_REDIRECTS) {
             if (!AppUpdate.isAllowedDownloadUrl(url)) throw IOException("Адрес не разрешён")
-            val connection = openConnection(url, accept)
+            val connection = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+                setRequestProperty("User-Agent", USER_AGENT)
+                setRequestProperty("Accept", accept)
+            }
             try {
                 val code = connection.responseCode
                 if (code in 300..399) {
-                    url = nextUrl(url, connection)
+                    val location = connection.getHeaderField("Location")?.trim().orEmpty()
+                    if (location.isEmpty()) throw IOException("Нет адреса редиректа")
+                    url = try {
+                        URI(url).resolve(location).toString()
+                    } catch (_: IllegalArgumentException) {
+                        throw IOException("Некорректный редирект")
+                    }
                     return@repeat
                 }
                 if (code != HttpURLConnection.HTTP_OK) throw UpdateHttpException(code)
@@ -144,25 +110,6 @@ class AppUpdateClient(
             }
         }
         throw IOException("Слишком много редиректов")
-    }
-
-    private fun openConnection(url: String, accept: String): HttpURLConnection =
-        (URI(url).toURL().openConnection() as HttpURLConnection).apply {
-            instanceFollowRedirects = false
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
-            setRequestProperty("User-Agent", USER_AGENT)
-            setRequestProperty("Accept", accept)
-        }
-
-    private fun nextUrl(current: String, connection: HttpURLConnection): String {
-        val location = connection.getHeaderField("Location")?.trim().orEmpty()
-        if (location.isEmpty()) throw IOException("Нет адреса редиректа")
-        return try {
-            URI(current).resolve(location).toString()
-        } catch (_: IllegalArgumentException) {
-            throw IOException("Некорректный редирект")
-        }
     }
 
     private fun readLimited(connection: HttpURLConnection, maxBytes: Int): ByteArray {
@@ -179,16 +126,21 @@ class AppUpdateClient(
         }
     }
 
-    private data class DownloadRow(val status: Int, val got: Long, val total: Long, val localUri: String?)
+    private fun isZip(file: File): Boolean {
+        if (file.length() < 2L) return false
+        file.inputStream().use { input ->
+            val magic = ByteArray(2)
+            return input.read(magic) == 2 && magic[0] == 0x50.toByte() && magic[1] == 0x4B.toByte()
+        }
+    }
 
     private companion object {
-        const val APK_MIME = "application/vnd.android.package-archive"
-        const val APK_ACCEPT = "application/vnd.android.package-archive, application/octet-stream, */*"
+        const val APK_NAME = "kbzhulik-update.apk"
+        const val PART_NAME = "kbzhulik-update.apk.part"
         const val USER_AGENT = "Kbzhulik"
         const val MAX_REDIRECTS = 5
         const val CONNECT_TIMEOUT_MS = 15_000
         const val READ_TIMEOUT_MS = 30_000
         const val BUFFER_SIZE = 64 * 1024
-        const val POLL_MS = 250L
     }
 }
