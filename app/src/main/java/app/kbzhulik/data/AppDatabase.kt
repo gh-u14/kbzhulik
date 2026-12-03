@@ -8,7 +8,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * Версия 2 — колонка `products.packageGrams`. Версия 1 — начальная схема.
+ * Версия 3 — колонка `tags` у продуктов и блюд. Версия 2 — `products.packageGrams`. Версия 1 — начальная схема.
  * Не использовать `fallbackToDestructiveMigration`: обновление не должно стирать дневник.
  */
 @Database(
@@ -19,7 +19,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DiaryEntryEntity::class,
         WeightEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -37,9 +37,16 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `products` ADD COLUMN `tags` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `recipes` ADD COLUMN `tags` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun open(context: Context): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

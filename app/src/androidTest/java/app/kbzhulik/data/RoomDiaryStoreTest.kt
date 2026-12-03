@@ -214,16 +214,91 @@ class RoomDiaryStoreTest {
         helper.close()
 
         val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
             .build()
         try {
             val migratedStore = RoomDiaryStore(migrated)
             val product = assertNotNull(migratedStore.product("p1"))
             assertEquals("Творог", product.name)
             assertNull(product.packageGrams)
+            assertEquals(emptyList(), product.tags)
             assertEquals(100.0, product.kcal, 1e-9)
-            assertEquals(80.0, assertNotNull(migratedStore.recipe("r1")).ingredients.single().grams, 1e-9)
+            val recipe = assertNotNull(migratedStore.recipe("r1"))
+            assertEquals(80.0, recipe.ingredients.single().grams, 1e-9)
+            assertEquals(emptyList(), recipe.tags)
             assertEquals(165.0, assertNotNull(migratedStore.entry("e1")).portionGrams, 1e-9)
+            assertEquals(70.5, assertNotNull(migratedStore.weight("2026-12-01")).kg, 1e-9)
+        } finally {
+            migrated.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun migrationFromVersion2KeepsRowsAndLeavesTagsEmpty() = runTest {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "kbzhulik-migration-v2.db"
+        context.deleteDatabase(name)
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(name)
+                .callback(object : SupportSQLiteOpenHelper.Callback(2) {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        db.execSQL(
+                            "CREATE TABLE IF NOT EXISTS `products` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `kcal` REAL NOT NULL, `protein` REAL NOT NULL, `fat` REAL NOT NULL, `carbs` REAL NOT NULL, `archived` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `lastUsedAt` INTEGER, `packageGrams` REAL, PRIMARY KEY(`id`))",
+                        )
+                        db.execSQL(
+                            "CREATE TABLE IF NOT EXISTS `recipes` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `cookedWeightGrams` REAL NOT NULL, `archived` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `lastUsedAt` INTEGER, PRIMARY KEY(`id`))",
+                        )
+                        db.execSQL(
+                            "CREATE TABLE IF NOT EXISTS `recipe_ingredients` (`recipeId` TEXT NOT NULL, `position` INTEGER NOT NULL, `productId` TEXT NOT NULL, `grams` REAL NOT NULL, PRIMARY KEY(`recipeId`, `position`), FOREIGN KEY(`recipeId`) REFERENCES `recipes`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                        )
+                        db.execSQL("CREATE INDEX IF NOT EXISTS `index_recipe_ingredients_productId` ON `recipe_ingredients` (`productId`)")
+                        db.execSQL(
+                            "CREATE TABLE IF NOT EXISTS `diary_entries` (`id` TEXT NOT NULL, `date` TEXT NOT NULL, `foodKind` TEXT NOT NULL, `foodId` TEXT NOT NULL, `nameSnapshot` TEXT NOT NULL, `portionGrams` REAL NOT NULL, `kcal100` REAL NOT NULL, `protein100` REAL NOT NULL, `fat100` REAL NOT NULL, `carbs100` REAL NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                        )
+                        db.execSQL("CREATE INDEX IF NOT EXISTS `index_diary_entries_date` ON `diary_entries` (`date`)")
+                        db.execSQL(
+                            "CREATE TABLE IF NOT EXISTS `weights` (`date` TEXT NOT NULL, `kg` REAL NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`date`))",
+                        )
+                        db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+                        db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c8f25d5b3dd519dcdfcbafc74b13c1d6')")
+                        db.execSQL(
+                            "INSERT INTO products (id, name, kcal, protein, fat, carbs, archived, createdAt, updatedAt, lastUsedAt, packageGrams) VALUES ('p1', 'Творог', 100, 18, 5, 3, 0, 1, 1, NULL, 330)",
+                        )
+                        db.execSQL(
+                            "INSERT INTO recipes (id, name, cookedWeightGrams, archived, createdAt, updatedAt, lastUsedAt) VALUES ('r1', 'Смесь', 100, 0, 1, 1, NULL)",
+                        )
+                        db.execSQL("INSERT INTO recipe_ingredients (recipeId, position, productId, grams) VALUES ('r1', 0, 'p1', 80)")
+                        db.execSQL(
+                            "INSERT INTO diary_entries (id, date, foodKind, foodId, nameSnapshot, portionGrams, kcal100, protein100, fat100, carbs100, createdAt, updatedAt) VALUES ('e1', '2026-12-01', 'product', 'p1', 'Творог', 165, 100, 18, 5, 3, 1, 1)",
+                        )
+                        db.execSQL("INSERT INTO weights (date, kg, updatedAt) VALUES ('2026-12-01', 70.5, 1)")
+                    }
+
+                    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+                })
+                .build(),
+        )
+        helper.writableDatabase.close()
+        helper.close()
+
+        val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .addMigrations(AppDatabase.MIGRATION_2_3)
+            .build()
+        try {
+            val migratedStore = RoomDiaryStore(migrated)
+            val product = assertNotNull(migratedStore.product("p1"))
+            assertEquals("Творог", product.name)
+            assertEquals(330.0, product.packageGrams)
+            assertEquals(emptyList(), product.tags)
+            assertEquals(100.0, product.kcal, 1e-9)
+            val recipe = assertNotNull(migratedStore.recipe("r1"))
+            assertEquals(80.0, recipe.ingredients.single().grams, 1e-9)
+            assertEquals(emptyList(), recipe.tags)
+            val entry = assertNotNull(migratedStore.entry("e1"))
+            assertEquals("Творог", entry.nameSnapshot)
+            assertEquals(165.0, entry.portionGrams, 1e-9)
             assertEquals(70.5, assertNotNull(migratedStore.weight("2026-12-01")).kg, 1e-9)
         } finally {
             migrated.close()

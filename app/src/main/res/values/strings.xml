@@ -28,6 +28,7 @@
   <string name="field_not_positive">Значение должно быть больше нуля</string>
   <string name="field_negative">Значение не может быть отрицательным</string>
   <string name="field_name_required">Введите название</string>
+  <string name="field_name_taken">Такое название уже есть</string>
   <string name="field_need_ingredient">Добавьте хотя бы один ингредиент</string>
   <string name="field_pick_product">Выберите продукт</string>
 
@@ -130,6 +131,8 @@
   <string name="kcal_100">Ккал на 100 г</string>
   <string name="package_grams">Масса упаковки, г</string>
   <string name="package_grams_hint">Пустое поле — доля порции от 100 г.</string>
+  <string name="food_tags">Тэги</string>
+  <string name="food_tags_hint">Несколько имён через запятую</string>
   <string name="macro_protein">белки</string>
   <string name="macro_fat">жиры</string>
   <string name="macro_carbs">углеводы</string>

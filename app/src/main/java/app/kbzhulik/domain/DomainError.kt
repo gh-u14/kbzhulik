@@ -4,6 +4,7 @@ enum class DomainError {
     InvalidDate,
     InvalidPortion,
     NameRequired,
+    NameTaken,
     InvalidNutrient,
     InvalidPackageGrams,
     NeedIngredient,

@@ -1,6 +1,7 @@
 package app.kbzhulik.domain
 
 import java.time.Instant
+import java.util.Locale
 import java.util.UUID
 
 data class ProductInput(
@@ -12,6 +13,7 @@ data class ProductInput(
     val carbs: Double,
     /** `null` — масса упаковки не задана. */
     val packageGrams: Double? = null,
+    val tags: List<String> = emptyList(),
 )
 
 data class RecipeInput(
@@ -19,6 +21,7 @@ data class RecipeInput(
     val name: String,
     val ingredients: List<RecipeIngredient>,
     val cookedWeightGrams: Double,
+    val tags: List<String> = emptyList(),
 )
 
 /**
@@ -31,6 +34,7 @@ class DiaryService(
     private val now: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
+    private val ru: Locale = Locale.forLanguageTag("ru")
     private class ResolvedFood(val name: String, val per100: Nutrients)
 
     /** Словарь на момент чтения: по нему показывается день и обновляется запасной снимок. */
@@ -84,6 +88,20 @@ class DiaryService(
         if (name.isBlank()) throw DomainException(DomainError.NameRequired)
     }
 
+    /** После trim, без учёта регистра. Своя строка в проверку не входит, архив входит. */
+    private fun sameName(left: String, right: String): Boolean =
+        left.trim().lowercase(ru) == right.trim().lowercase(ru)
+
+    private suspend fun assertProductNameFree(name: String, exceptId: String?) {
+        val taken = store.products().any { it.id != exceptId && sameName(it.name, name) }
+        if (taken) throw DomainException(DomainError.NameTaken)
+    }
+
+    private suspend fun assertRecipeNameFree(name: String, exceptId: String?) {
+        val taken = store.recipes().any { it.id != exceptId && sameName(it.name, name) }
+        if (taken) throw DomainException(DomainError.NameTaken)
+    }
+
     private fun assertNutrient(value: Double) {
         if (!value.isFinite() || value < 0) throw DomainException(DomainError.InvalidNutrient)
     }
@@ -123,6 +141,7 @@ class DiaryService(
                 it.per100,
                 Nutrition.productShareGrams(it.packageGrams),
                 it.packageGrams,
+                it.tags,
             )
         }
         val recipeSummaries = recipes.map {
@@ -134,6 +153,7 @@ class DiaryService(
                 it.lastUsedAt,
                 Nutrition.recipePer100(it, productMap),
                 it.cookedWeightGrams,
+                tags = it.tags,
             )
         }
         return productSummaries + recipeSummaries
@@ -154,9 +174,11 @@ class DiaryService(
         assertNutrient(input.carbs)
         assertPackage(input.packageGrams)
         val name = input.name.trim()
+        val tags = Validation.normalizeTags(input.tags)
         val at = now()
         if (input.id != null) {
             val existing = store.product(input.id) ?: throw DomainException(DomainError.ProductNotFound)
+            assertProductNameFree(name, existing.id)
             val updated = existing.copy(
                 name = name,
                 kcal = input.kcal,
@@ -164,6 +186,7 @@ class DiaryService(
                 fat = input.fat,
                 carbs = input.carbs,
                 packageGrams = input.packageGrams,
+                tags = tags,
                 updatedAt = at,
             )
             store.transaction {
@@ -173,6 +196,7 @@ class DiaryService(
             }
             return existing.id
         }
+        assertProductNameFree(name, null)
         val id = newId()
         store.putProduct(
             Product(
@@ -187,6 +211,7 @@ class DiaryService(
                 updatedAt = at,
                 lastUsedAt = null,
                 packageGrams = input.packageGrams,
+                tags = tags,
             ),
         )
         return id
@@ -203,14 +228,17 @@ class DiaryService(
             if (store.product(ingredient.productId) == null) throw DomainException(DomainError.UnknownIngredientProduct)
         }
         val name = input.name.trim()
+        val tags = Validation.normalizeTags(input.tags)
         val ingredients = input.ingredients.map { it.copy() }
         val at = now()
         if (input.id != null) {
             val existing = store.recipe(input.id) ?: throw DomainException(DomainError.RecipeNotFound)
+            assertRecipeNameFree(name, existing.id)
             val updated = existing.copy(
                 name = name,
                 ingredients = ingredients,
                 cookedWeightGrams = input.cookedWeightGrams,
+                tags = tags,
                 updatedAt = at,
             )
             store.transaction {
@@ -220,6 +248,7 @@ class DiaryService(
             }
             return existing.id
         }
+        assertRecipeNameFree(name, null)
         val id = newId()
         store.putRecipe(
             Recipe(
@@ -231,6 +260,7 @@ class DiaryService(
                 createdAt = at,
                 updatedAt = at,
                 lastUsedAt = null,
+                tags = tags,
             ),
         )
         return id

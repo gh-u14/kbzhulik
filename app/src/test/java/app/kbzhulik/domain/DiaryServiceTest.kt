@@ -546,4 +546,104 @@ class DiaryServiceTest {
         assertEquals(100.0, summary.shareGrams, 1e-9)
         assertEquals(96.0, assertNotNull(summary.per100).kcal, 1e-9)
     }
+
+    @Test
+    fun `второе такое же название продукта не сохраняется`() = runTest {
+        val id = service.saveProduct(
+            ProductInput(name = "Овсянка", kcal = 1.0, protein = 0.0, fat = 0.0, carbs = 0.0, tags = listOf("хлопья")),
+        )
+        assertEquals(
+            DomainError.NameTaken,
+            assertFailsWith<DomainException> {
+                service.saveProduct(ProductInput(name = "Овсянка", kcal = 2.0, protein = 0.0, fat = 0.0, carbs = 0.0))
+            }.error,
+        )
+        assertEquals(
+            DomainError.NameTaken,
+            assertFailsWith<DomainException> {
+                service.saveProduct(ProductInput(name = " овсянка ", kcal = 3.0, protein = 0.0, fat = 0.0, carbs = 0.0))
+            }.error,
+        )
+        service.archiveFood(FoodKind.Product, id)
+        assertEquals(
+            DomainError.NameTaken,
+            assertFailsWith<DomainException> {
+                service.saveProduct(ProductInput(name = "ОВСЯНКА", kcal = 4.0, protein = 0.0, fat = 0.0, carbs = 0.0))
+            }.error,
+        )
+        val kept = assertNotNull(service.getProduct(id))
+        assertEquals("Овсянка", kept.name)
+        assertEquals(1.0, kept.kcal, 1e-9)
+        assertEquals(listOf("хлопья"), kept.tags)
+        assertEquals(1, store.products().size)
+        val other = service.saveProduct(
+            ProductInput(name = "Рис", kcal = 2.0, protein = 0.0, fat = 0.0, carbs = 0.0, tags = listOf("Овсянка")),
+        )
+        assertEquals(listOf("Овсянка"), assertNotNull(service.getProduct(other)).tags)
+    }
+
+    @Test
+    fun `второе такое же название блюда не сохраняется`() = runTest {
+        val product = service.saveProduct(ProductInput(name = "Рис", kcal = 1.0, protein = 0.0, fat = 0.0, carbs = 0.0))
+        val id = service.saveRecipe(porridge(product, "Каша"))
+        assertEquals(
+            DomainError.NameTaken,
+            assertFailsWith<DomainException> { service.saveRecipe(porridge(product, "каша")) }.error,
+        )
+        service.archiveFood(FoodKind.Recipe, id)
+        assertEquals(
+            DomainError.NameTaken,
+            assertFailsWith<DomainException> { service.saveRecipe(porridge(product, " КАША ")) }.error,
+        )
+        val kept = assertNotNull(service.getRecipe(id))
+        assertEquals("Каша", kept.name)
+        assertEquals(1, store.recipes().size)
+    }
+
+    @Test
+    fun `продукт и блюдо с одним названием сохраняются, своё имя не занято`() = runTest {
+        val product = service.saveProduct(ProductInput(name = "Каша", kcal = 1.0, protein = 0.0, fat = 0.0, carbs = 0.0))
+        val recipe = service.saveRecipe(porridge(product, "Каша"))
+        service.saveProduct(ProductInput(id = product, name = "каша", kcal = 2.0, protein = 0.0, fat = 0.0, carbs = 0.0))
+        assertEquals("каша", assertNotNull(service.getProduct(product)).name)
+        assertEquals(2.0, assertNotNull(service.getProduct(product)).kcal, 1e-9)
+        service.saveRecipe(porridge(product, " Каша ", recipe))
+        assertEquals("Каша", assertNotNull(service.getRecipe(recipe)).name)
+    }
+
+    @Test
+    fun `тэги читаются обратно и не меняют карточку дня`() = runTest {
+        val id = service.saveProduct(ProductInput(name = "Овсянка", kcal = 370.0, protein = 13.0, fat = 7.0, carbs = 62.0))
+        val entry = service.addEntry("2026-12-02", FoodKind.Product, id, 125.0)
+        val storedBefore = assertNotNull(store.entry(entry.id))
+        service.saveProduct(
+            ProductInput(
+                id = id,
+                name = "Овсянка",
+                kcal = 370.0,
+                protein = 13.0,
+                fat = 7.0,
+                carbs = 62.0,
+                tags = listOf(" Хлопья ", "хлопья", "каша"),
+            ),
+        )
+        val product = assertNotNull(service.getProduct(id))
+        assertEquals(listOf("Хлопья", "каша"), product.tags)
+        assertEquals(listOf("Хлопья", "каша"), assertNotNull(service.getFoodSummary(FoodKind.Product, id)).tags)
+        val shown = assertNotNull(service.getEntry(entry.id))
+        assertEquals("Овсянка", shown.nameSnapshot)
+        assertEquals(storedBefore.per100, shown.per100)
+        assertEquals(125.0, shown.portionGrams, 1e-9)
+        val stored = assertNotNull(store.entry(entry.id))
+        assertEquals("Овсянка", stored.nameSnapshot)
+        assertEquals(storedBefore.per100, stored.per100)
+        assertEquals(storedBefore.updatedAt, stored.updatedAt)
+    }
+
+    private fun porridge(productId: String, name: String, id: String? = null) = RecipeInput(
+        id = id,
+        name = name,
+        ingredients = listOf(RecipeIngredient(productId, 10.0)),
+        cookedWeightGrams = 10.0,
+    )
 }

@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import app.kbzhulik.R
 import app.kbzhulik.domain.DiaryService
 import app.kbzhulik.domain.DecimalInput
+import app.kbzhulik.domain.DomainError
+import app.kbzhulik.domain.DomainException
 import app.kbzhulik.domain.FieldError
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodSummary
@@ -58,6 +60,7 @@ data class FoodEditorUiState(
     val fat: String = "",
     val carbs: String = "",
     val packageGrams: String = "",
+    val tags: String = "",
     val rows: List<IngredientRow> = emptyList(),
     val products: List<FoodSummary> = emptyList(),
     val errors: Map<String, FieldError> = emptyMap(),
@@ -131,11 +134,13 @@ class FoodEditorViewModel(
                                 fat = Format.inputNumber(product.fat),
                                 carbs = Format.inputNumber(product.carbs),
                                 packageGrams = product.packageGrams?.let(Format::inputNumber).orEmpty(),
+                                tags = product.tags.joinToString(", "),
                             )
                             recipe != null -> current.copy(
                                 ready = true,
                                 products = products,
                                 name = recipe.name,
+                                tags = recipe.tags.joinToString(", "),
                                 rows = recipe.ingredients.map { ingredient ->
                                     IngredientRow(
                                         key = UUID.randomUUID().toString(),
@@ -200,6 +205,10 @@ class FoodEditorViewModel(
         clearError(FormKeys.PACKAGE_GRAMS)
     }
 
+    fun onTags(value: String) {
+        _state.update { it.copy(tags = value) }
+    }
+
     fun addRow() = _state.update { it.copy(rows = it.rows + newRow(), errors = it.errors - FormKeys.INGREDIENTS) }
 
     fun removeRow(key: String) = _state.update { it.copy(rows = it.rows.filterNot { row -> row.key == key }) }
@@ -240,6 +249,7 @@ class FoodEditorViewModel(
                         current.fat,
                         current.carbs,
                         current.packageGrams,
+                        current.tags,
                     )
                 ) {
                     is ValidationResult.Invalid -> _state.update { it.copy(errors = parsed.errors) }
@@ -248,27 +258,47 @@ class FoodEditorViewModel(
                         val form = parsed.value
                         attempt {
                             service.saveProduct(
-                                ProductInput(id, form.name, form.kcal, form.protein, form.fat, form.carbs, form.packageGrams),
+                                ProductInput(
+                                    id,
+                                    form.name,
+                                    form.kcal,
+                                    form.protein,
+                                    form.fat,
+                                    form.carbs,
+                                    form.packageGrams,
+                                    form.tags,
+                                ),
                             )
                         }
                             .onSuccess { savedId -> _state.update { it.copy(result = FoodEditorResult.Saved(FoodKind.Product, savedId)) } }
-                            .onFailure { error -> _state.update { it.copy(formError = error.messageRes(R.string.save_failed)) } }
+                            .onFailure(::onSaveFailure)
                     }
                 }
                 return@run
             }
             val knownIds = current.products.mapTo(HashSet()) { it.id }
             val inputs = current.rows.map { IngredientInput(it.productId, it.grams) }
-            when (val parsed = Validation.recipe(current.name, inputs, knownIds)) {
+            when (val parsed = Validation.recipe(current.name, inputs, knownIds, current.tags)) {
                 is ValidationResult.Invalid -> _state.update { it.copy(errors = parsed.errors) }
                 is ValidationResult.Valid -> {
                     _state.update { it.copy(errors = emptyMap()) }
                     val form = parsed.value
-                    attempt { service.saveRecipe(RecipeInput(id, form.name, form.ingredients, form.cookedWeightGrams)) }
+                    attempt {
+                        service.saveRecipe(RecipeInput(id, form.name, form.ingredients, form.cookedWeightGrams, form.tags))
+                    }
                         .onSuccess { savedId -> _state.update { it.copy(result = FoodEditorResult.Saved(FoodKind.Recipe, savedId)) } }
-                        .onFailure { error -> _state.update { it.copy(formError = error.messageRes(R.string.save_failed)) } }
+                        .onFailure(::onSaveFailure)
                 }
             }
+        }
+    }
+
+    /** Занятое название остаётся ошибкой поля. Остальные сбои — строка под кнопкой. */
+    private fun onSaveFailure(error: Throwable) {
+        if (error is DomainException && error.error == DomainError.NameTaken) {
+            _state.update { it.copy(formError = null, errors = mapOf(FormKeys.NAME to FieldError.NameTaken)) }
+        } else {
+            _state.update { it.copy(formError = error.messageRes(R.string.save_failed)) }
         }
     }
 

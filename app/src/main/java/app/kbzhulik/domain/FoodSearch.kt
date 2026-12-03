@@ -15,11 +15,11 @@ object FoodSearch {
     }
 
     private fun matches(food: FoodSummary, needle: String): Boolean =
-        food.name.lowercase(ru).contains(needle)
+        food.name.lowercase(ru).contains(needle) || food.tags.any { it.lowercase(ru).contains(needle) }
 
     private fun normalize(query: String): String = query.trim().lowercase(ru)
 
-    /** Поиск при добавлении: часть названия без учёта регистра, архив скрыт, пустой запрос — пустой список. */
+    /** Поиск при добавлении: часть названия или тэга без учёта регистра, архив скрыт, пустой запрос — пустой список. */
     fun filter(foods: List<FoodSummary>, query: String): List<FoodSummary> {
         val needle = normalize(query)
         if (needle.isEmpty()) return emptyList()

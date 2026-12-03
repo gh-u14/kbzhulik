@@ -62,6 +62,21 @@ class ValidationTest {
     }
 
     @Test
+    fun `тэги режутся по запятой, пустые куски и повтор отбрасываются`() {
+        assertEquals(emptyList(), Validation.parseTags("  "))
+        assertEquals(emptyList(), Validation.parseTags(" , , "))
+        assertEquals(listOf("хлопья", "Каша"), Validation.parseTags(" хлопья, , Каша, хлопья , КАША "))
+        val product = assertIs<ValidationResult.Valid<ProductForm>>(
+            Validation.product("Овсянка", "1", "0", "0", "0", tags = "хлопья, каша"),
+        )
+        assertEquals(listOf("хлопья", "каша"), product.value.tags)
+        val recipe = assertIs<ValidationResult.Valid<RecipeForm>>(
+            Validation.recipe("Каша", listOf(IngredientInput("p1", "10")), setOf("p1"), tags = "утро, Утро"),
+        )
+        assertEquals(listOf("утро"), recipe.value.tags)
+    }
+
+    @Test
     fun `масса порции больше нуля`() {
         assertEquals(ValidationResult.Valid(125.0), Validation.portionGrams("125"))
         assertEquals(FieldError.Empty, assertIs<ValidationResult.Invalid>(Validation.portionGrams("")).errors[FormKeys.GRAMS])

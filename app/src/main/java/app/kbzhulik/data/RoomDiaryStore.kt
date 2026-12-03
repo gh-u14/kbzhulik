@@ -87,10 +87,10 @@ class RoomDiaryStore(private val db: AppDatabase) : DiaryStore {
 }
 
 private fun ProductEntity.toDomain() =
-    Product(id, name, kcal, protein, fat, carbs, archived, createdAt, updatedAt, lastUsedAt, packageGrams)
+    Product(id, name, kcal, protein, fat, carbs, archived, createdAt, updatedAt, lastUsedAt, packageGrams, TagColumn.decode(tags))
 
 private fun Product.toEntity() =
-    ProductEntity(id, name, kcal, protein, fat, carbs, archived, createdAt, updatedAt, lastUsedAt, packageGrams)
+    ProductEntity(id, name, kcal, protein, fat, carbs, archived, createdAt, updatedAt, lastUsedAt, packageGrams, TagColumn.encode(tags))
 
 private fun RecipeEntity.toDomain(ingredients: List<RecipeIngredientEntity>) = Recipe(
     id = id,
@@ -101,9 +101,10 @@ private fun RecipeEntity.toDomain(ingredients: List<RecipeIngredientEntity>) = R
     createdAt = createdAt,
     updatedAt = updatedAt,
     lastUsedAt = lastUsedAt,
+    tags = TagColumn.decode(tags),
 )
 
-private fun Recipe.toEntity() = RecipeEntity(id, name, cookedWeightGrams, archived, createdAt, updatedAt, lastUsedAt)
+private fun Recipe.toEntity() = RecipeEntity(id, name, cookedWeightGrams, archived, createdAt, updatedAt, lastUsedAt, TagColumn.encode(tags))
 
 private fun Recipe.ingredientEntities() =
     ingredients.mapIndexed { index, item -> RecipeIngredientEntity(id, index, item.productId, item.grams) }

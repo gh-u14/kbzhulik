@@ -20,6 +20,8 @@ import kotlinx.serialization.json.put
  * `formatVersion`, `exportedAt`, `products`, `recipes`, `entries`, `weights`.
  * У продукта необязательное `packageGrams`: пишется только если масса задана.
  * Нет ключа и `null` равнозначны.
+ * У продукта и блюда необязательный массив `tags`: пишется только если тэги есть.
+ * Нет ключа — тэгов нет. Ключ не того типа файл не принимает. `formatVersion` остаётся 1.
  */
 data class BackupFile(
     val formatVersion: Int,
@@ -82,6 +84,10 @@ object Backup {
     private fun num(value: Double): JsonPrimitive =
         if (value == Math.rint(value) && Math.abs(value) < 1e15) JsonPrimitive(value.toLong()) else JsonPrimitive(value)
 
+    private fun tagArray(tags: List<String>): JsonArray = buildJsonArray {
+        for (tag in tags) add(JsonPrimitive(tag))
+    }
+
     private fun nutrients(value: Nutrients): JsonObject = buildJsonObject {
         put("kcal", num(value.kcal))
         put("protein", num(value.protein))
@@ -105,6 +111,7 @@ object Backup {
                             put("fat", num(p.fat))
                             put("carbs", num(p.carbs))
                             if (p.packageGrams != null) put("packageGrams", num(p.packageGrams))
+                            if (p.tags.isNotEmpty()) put("tags", tagArray(p.tags))
                             put("archived", p.archived)
                             put("createdAt", p.createdAt)
                             put("updatedAt", p.updatedAt)
@@ -136,6 +143,7 @@ object Backup {
                                 },
                             )
                             put("cookedWeightGrams", num(r.cookedWeightGrams))
+                            if (r.tags.isNotEmpty()) put("tags", tagArray(r.tags))
                             put("archived", r.archived)
                             put("createdAt", r.createdAt)
                             put("updatedAt", r.updatedAt)
@@ -330,6 +338,17 @@ object Backup {
     private fun readLastUsed(value: JsonElement?, label: String): Long? =
         if (value is JsonNull) null else number(value, label).toLong()
 
+    /** Нет ключа — тэгов нет. Не массив и не строка в элементе — файл не принимается. */
+    private fun readTags(value: JsonElement?, label: String): List<String> {
+        if (value == null) return emptyList()
+        val array = value as? JsonArray ?: fail("$label: ожидается список")
+        val raw = array.map { item ->
+            if (!isString(item)) fail("$label: ожидается строка")
+            (item as JsonPrimitive).content
+        }
+        return Validation.normalizeTags(raw)
+    }
+
     /** Нет ключа и `null` — масса не задана. Число должно быть конечным и больше нуля. */
     private fun readPackageGrams(value: JsonElement?, label: String): Double? =
         if (value == null || value is JsonNull) null else positive(value, label)
@@ -360,6 +379,7 @@ object Backup {
             fat = nonNegative(obj["fat"], "$label, жиры"),
             carbs = nonNegative(obj["carbs"], "$label, углеводы"),
             packageGrams = readPackageGrams(obj["packageGrams"], "$label, масса упаковки"),
+            tags = readTags(obj["tags"], "$label, тэги"),
             archived = readBoolean(obj["archived"], "$label, архив"),
             createdAt = readTimestamp(obj["createdAt"], "$label, createdAt"),
             updatedAt = readTimestamp(obj["updatedAt"], "$label, updatedAt"),
@@ -385,6 +405,7 @@ object Backup {
             name = readName(obj["name"], label),
             ingredients = items.mapIndexed { i, item -> readIngredient(item, "$label, ингредиент ${i + 1}") },
             cookedWeightGrams = positive(obj["cookedWeightGrams"], "$label, масса готового блюда"),
+            tags = readTags(obj["tags"], "$label, тэги"),
             archived = readBoolean(obj["archived"], "$label, архив"),
             createdAt = readTimestamp(obj["createdAt"], "$label, createdAt"),
             updatedAt = readTimestamp(obj["updatedAt"], "$label, updatedAt"),

@@ -1,5 +1,7 @@
 package app.kbzhulik.domain
 
+import java.util.Locale
+
 /** Ключи ошибок формы: поля продукта и блюда. Для строк ингредиентов — [ingredientProduct] и [ingredientGrams]. */
 object FormKeys {
     const val NAME = "name"
@@ -29,18 +31,43 @@ data class ProductForm(
     val carbs: Double,
     /** `null` — поле пустое, масса упаковки не задана. */
     val packageGrams: Double? = null,
+    val tags: List<String> = emptyList(),
 )
 
 data class RecipeForm(
     val name: String,
     val cookedWeightGrams: Double,
     val ingredients: List<RecipeIngredient>,
+    val tags: List<String> = emptyList(),
 )
 
 data class IngredientInput(val productId: String, val grams: String)
 
 object Validation {
+    private val ru: Locale = Locale.forLanguageTag("ru")
+
     private fun nameError(name: String): FieldError? = if (name.isBlank()) FieldError.NameRequired else null
+
+    /**
+     * Поле «Тэги»: куски через запятую, края обрезаются, пустые куски отбрасываются.
+     * Повтор без учёта регистра схлопывается, остаётся первое написание.
+     */
+    fun parseTags(raw: String): List<String> {
+        if (raw.isBlank()) return emptyList()
+        return normalizeTags(raw.split(','))
+    }
+
+    /** То же схлопывание для уже разделённого списка: обрезка, пустые строки, повтор регистра. */
+    fun normalizeTags(tags: Iterable<String>): List<String> {
+        val seen = HashSet<String>()
+        val result = ArrayList<String>()
+        for (raw in tags) {
+            val tag = raw.trim()
+            if (tag.isEmpty()) continue
+            if (seen.add(tag.lowercase(ru))) result += tag
+        }
+        return result
+    }
 
     fun product(
         name: String,
@@ -49,6 +76,7 @@ object Validation {
         fat: String,
         carbs: String,
         packageGrams: String = "",
+        tags: String = "",
     ): ValidationResult<ProductForm> {
         val errors = LinkedHashMap<String, FieldError>()
         nameError(name)?.let { errors[FormKeys.NAME] = it }
@@ -66,7 +94,15 @@ object Validation {
             return ValidationResult.Invalid(errors)
         }
         return ValidationResult.Valid(
-            ProductForm(name.trim(), k.value, p.value, f.value, c.value, (pack as? ParseResult.Ok)?.value),
+            ProductForm(
+                name.trim(),
+                k.value,
+                p.value,
+                f.value,
+                c.value,
+                (pack as? ParseResult.Ok)?.value,
+                parseTags(tags),
+            ),
         )
     }
 
@@ -81,6 +117,7 @@ object Validation {
         name: String,
         ingredients: List<IngredientInput>,
         knownProductIds: Set<String>,
+        tags: String = "",
     ): ValidationResult<RecipeForm> {
         val errors = LinkedHashMap<String, FieldError>()
         nameError(name)?.let { errors[FormKeys.NAME] = it }
@@ -95,7 +132,7 @@ object Validation {
         }
         if (errors.isNotEmpty()) return ValidationResult.Invalid(errors)
         val whole = parsed.sumOf { it.grams }
-        return ValidationResult.Valid(RecipeForm(name.trim(), whole, parsed))
+        return ValidationResult.Valid(RecipeForm(name.trim(), whole, parsed, parseTags(tags)))
     }
 
     fun portionGrams(raw: String): ValidationResult<Double> =

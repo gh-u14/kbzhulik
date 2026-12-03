@@ -16,6 +16,9 @@ enum class FieldError {
     /** Пустое название. */
     NameRequired,
 
+    /** Такое название уже есть у другой позиции того же вида. */
+    NameTaken,
+
     /** У блюда нет ингредиентов. */
     NeedIngredient,
 

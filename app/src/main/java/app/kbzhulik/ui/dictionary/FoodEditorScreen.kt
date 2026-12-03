@@ -153,14 +153,26 @@ private fun EditorForm(state: FoodEditorUiState, vm: FoodEditorViewModel) {
             errorRes = error(FormKeys.PACKAGE_GRAMS),
             hint = stringResource(R.string.package_grams_hint),
             keyboardType = KeyboardType.Decimal,
-            imeAction = ImeAction.Done,
         )
+        TagsField(state.tags, vm::onTags, ImeAction.Done)
     } else {
+        TagsField(state.tags, vm::onTags, ImeAction.Next)
         RecipeSection(state, vm, ::error)
     }
     if (state.existingId != null) {
         DangerButton(stringResource(R.string.archive), vm::requestArchive, enabled = !state.busy)
     }
+}
+
+@Composable
+private fun TagsField(value: String, onValueChange: (String) -> Unit, imeAction: ImeAction) {
+    AppTextField(
+        label = stringResource(R.string.food_tags),
+        value = value,
+        onValueChange = onValueChange,
+        hint = stringResource(R.string.food_tags_hint),
+        imeAction = imeAction,
+    )
 }
 
 @Composable

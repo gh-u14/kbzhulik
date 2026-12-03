@@ -12,6 +12,7 @@ fun FieldError.messageRes(): Int = when (this) {
     FieldError.NotPositive -> R.string.field_not_positive
     FieldError.Negative -> R.string.field_negative
     FieldError.NameRequired -> R.string.field_name_required
+    FieldError.NameTaken -> R.string.field_name_taken
     FieldError.NeedIngredient -> R.string.field_need_ingredient
     FieldError.PickProduct -> R.string.field_pick_product
 }
@@ -21,6 +22,7 @@ fun DomainError.messageRes(): Int = when (this) {
     DomainError.InvalidDate -> R.string.err_invalid_date
     DomainError.InvalidPortion -> R.string.err_invalid_portion
     DomainError.NameRequired -> R.string.field_name_required
+    DomainError.NameTaken -> R.string.field_name_taken
     DomainError.InvalidNutrient -> R.string.err_invalid_nutrient
     DomainError.InvalidPackageGrams -> R.string.err_invalid_package
     DomainError.NeedIngredient -> R.string.field_need_ingredient

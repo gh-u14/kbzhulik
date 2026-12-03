@@ -35,6 +35,8 @@ data class Product(
     val lastUsedAt: Long?,
     /** Масса упаковки, г. `null` — не задана, доля порции считается от 100 г. */
     val packageGrams: Double? = null,
+    /** Дополнительные имена для поиска. В запись дневника не попадают. */
+    val tags: List<String> = emptyList(),
 ) {
     val per100: Nutrients get() = Nutrients(kcal, protein, fat, carbs)
 }
@@ -53,6 +55,8 @@ data class Recipe(
     val createdAt: Long,
     val updatedAt: Long,
     val lastUsedAt: Long?,
+    /** Дополнительные имена для поиска. В запись дневника не попадают. */
+    val tags: List<String> = emptyList(),
 )
 
 /**
@@ -91,6 +95,8 @@ data class FoodSummary(
     val shareGrams: Double = 100.0,
     /** Масса упаковки продукта, г. `null` — не задана; у блюда всегда `null`. */
     val packageGrams: Double? = null,
+    /** Дополнительные имена для поиска. В списках не показываются. */
+    val tags: List<String> = emptyList(),
 )
 
 data class FoodRef(val kind: FoodKind, val id: String)

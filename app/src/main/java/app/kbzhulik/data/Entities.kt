@@ -1,5 +1,6 @@
 package app.kbzhulik.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -19,6 +20,9 @@ data class ProductEntity(
     val lastUsedAt: Long?,
     /** Масса упаковки, г. `null` — не задана. */
     val packageGrams: Double?,
+    /** JSON-массив строк. Пустая строка и `[]` — тэгов нет. */
+    @ColumnInfo(defaultValue = "''")
+    val tags: String = "",
 )
 
 @Entity(tableName = "recipes")
@@ -30,6 +34,9 @@ data class RecipeEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val lastUsedAt: Long?,
+    /** JSON-массив строк. Пустая строка и `[]` — тэгов нет. */
+    @ColumnInfo(defaultValue = "''")
+    val tags: String = "",
 )
 
 /** Ингредиенты блюда. [position] хранит порядок строк. Продукт по [productId] не связан внешним ключом: архивные позиции остаются. */

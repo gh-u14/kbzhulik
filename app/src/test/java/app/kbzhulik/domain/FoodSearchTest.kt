@@ -4,8 +4,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class FoodSearchTest {
-    private fun food(id: String, name: String, kind: FoodKind = FoodKind.Product, archived: Boolean = false, lastUsedAt: Long? = null) =
-        FoodSummary(kind, id, name, archived, lastUsedAt, Nutrients(1.0, 0.0, 0.0, 0.0))
+    private fun food(
+        id: String,
+        name: String,
+        kind: FoodKind = FoodKind.Product,
+        archived: Boolean = false,
+        lastUsedAt: Long? = null,
+        tags: List<String> = emptyList(),
+    ) = FoodSummary(kind, id, name, archived, lastUsedAt, Nutrients(1.0, 0.0, 0.0, 0.0), tags = tags)
 
     private val foods = listOf(
         food("1", "Овсянка", lastUsedAt = 10),
@@ -56,5 +62,22 @@ class FoodSearchTest {
         assertEquals(emptyList(), FoodSearch.archived(foods, "", DictionaryFilter.Recipes))
         assertEquals(emptyList(), FoodSearch.archived(foods, "овсян", DictionaryFilter.All))
         assertEquals(listOf("3"), FoodSearch.archived(foods, "вод", DictionaryFilter.Products).map { it.id })
+    }
+
+    @Test
+    fun `ищет по тэгу и по названию, архив в фильтре скрыт`() {
+        val tagged = listOf(
+            food("1", "Овсянка", tags = listOf("Хлопья")),
+            food("2", "Рис"),
+            food("3", "Вода", archived = true, tags = listOf("Хлопья"), lastUsedAt = 40),
+            food("4", "Гречка", lastUsedAt = 50, tags = listOf("крупа")),
+        )
+        assertEquals(listOf("1"), FoodSearch.filter(tagged, "хлоп").map { it.id })
+        assertEquals(listOf("2"), FoodSearch.filter(tagged, "рис").map { it.id })
+        assertEquals(listOf("1"), FoodSearch.filter(tagged, "ХЛОПЬЯ").map { it.id })
+        assertEquals(emptyList(), FoodSearch.filter(tagged, "вода"))
+        assertEquals(listOf("1"), FoodSearch.dictionary(tagged, "хлопья", DictionaryFilter.All).map { it.id })
+        assertEquals(listOf("3"), FoodSearch.archived(tagged, "хлопья", DictionaryFilter.All).map { it.id })
+        assertEquals("4", FoodSearch.recent(tagged, 5).first().id)
     }
 }

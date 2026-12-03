@@ -182,4 +182,35 @@ class BackupTest {
         assertTrue("масса упаковки" in failure(pwaFile.replace("\"carbs\": 62", "\"carbs\": 62, \"packageGrams\": -5")))
         assertTrue("масса упаковки" in failure(pwaFile.replace("\"carbs\": 62", "\"carbs\": 62, \"packageGrams\": \"нет\"")))
     }
+
+    @Test
+    fun `старый файл без тэгов читается, тэги пишутся только когда есть`() {
+        val original = parseOk(pwaFile)
+        assertEquals(emptyList(), original.products[0].tags)
+        assertEquals(emptyList(), original.recipes[0].tags)
+        val plain = Backup.toJson(Backup.create(original.products, original.recipes, original.entries, original.weights, Instant.EPOCH))
+        assertTrue("\"tags\"" !in plain)
+        assertEquals(1, parseOk(plain).formatVersion)
+
+        val withTags = original.copy(
+            products = original.products.map { if (it.id == "p1") it.copy(tags = listOf("хлопья", "каша")) else it },
+            recipes = original.recipes.map { it.copy(tags = listOf("завтрак")) },
+        )
+        val exported = Backup.toJson(Backup.create(withTags.products, withTags.recipes, withTags.entries, withTags.weights, Instant.EPOCH))
+        assertTrue("\"tags\"" in exported)
+        assertEquals(1, parseOk(exported).formatVersion)
+        val again = parseOk(exported)
+        assertEquals(listOf("хлопья", "каша"), again.products.first { it.id == "p1" }.tags)
+        assertEquals(emptyList(), again.products.first { it.id == "p2" }.tags)
+        assertEquals(listOf("завтрак"), again.recipes.single().tags)
+
+        assertTrue("тэги" in failure(pwaFile.replace("\"name\": \"Овсянка\"", "\"name\": \"Овсянка\", \"tags\": \"хлопья\"")))
+        assertTrue("тэги" in failure(pwaFile.replace("\"name\": \"Овсянка\"", "\"name\": \"Овсянка\", \"tags\": 1")))
+        assertTrue("тэги" in failure(pwaFile.replace("\"name\": \"Овсянка\"", "\"name\": \"Овсянка\", \"tags\": [1]")))
+        assertTrue("тэги" in failure(pwaFile.replace("\"name\": \"Каша\"", "\"name\": \"Каша\", \"tags\": {}")))
+        assertEquals(
+            emptyList(),
+            parseOk(pwaFile.replace("\"name\": \"Овсянка\"", "\"name\": \"Овсянка\", \"tags\": []")).products[0].tags,
+        )
+    }
 }
