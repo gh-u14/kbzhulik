@@ -43,6 +43,14 @@ object DateKeys {
         return "${weekdays[date.dayOfWeek.value - 1]}, ${date.dayOfMonth} ${months[date.monthValue - 1]} ${date.year}"
     }
 
+    /** «Четверг, 03-12-2026»: день недели и `ДД-ММ-ГГГГ`. Неверный ключ возвращается как есть. */
+    fun formatNumeric(key: String): String {
+        val date = parse(key) ?: return key
+        val day = date.dayOfMonth.toString().padStart(2, '0')
+        val month = date.monthValue.toString().padStart(2, '0')
+        return "${weekdays[date.dayOfWeek.value - 1]}, $day-$month-${date.year}"
+    }
+
     fun fromEpochDay(epochDay: Long): String = format(LocalDate.ofEpochDay(epochDay))
 
     fun toEpochDay(key: String): Long? = parse(key)?.toEpochDay()

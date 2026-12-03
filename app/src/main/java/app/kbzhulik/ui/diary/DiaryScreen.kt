@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -127,24 +128,27 @@ fun DiaryScreen(
                 }
                 OutlinedButton(
                     onClick = { showPicker = true },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .semantics { heading() },
                     shape = MaterialTheme.shapes.large,
-                ) { Text(state.date) }
+                ) {
+                    Text(
+                        DateKeys.formatNumeric(state.date),
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                        softWrap = true,
+                    )
+                }
                 IconButton(onClick = onNextDay, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.diary_next_day))
                 }
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    DateKeys.formatLong(state.date),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    SecondaryButton(stringResource(R.string.diary_today), onToday, enabled = state.date != state.today)
-                }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                SecondaryButton(stringResource(R.string.diary_today), onToday, enabled = state.date != state.today)
             }
         }
         when {

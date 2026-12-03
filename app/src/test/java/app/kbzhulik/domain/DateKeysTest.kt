@@ -44,4 +44,14 @@ class DateKeysTest {
         assertEquals("Среда, 2 декабря 2026", DateKeys.formatLong("2026-12-02"))
         assertEquals("Воскресенье, 1 марта 2026", DateKeys.formatLong("2026-03-01"))
     }
+
+    @Test
+    fun `числовая дата дневника с днём недели`() {
+        assertEquals("Четверг, 03-12-2026", DateKeys.formatNumeric("2026-12-03"))
+        assertEquals("Среда, 02-12-2026", DateKeys.formatNumeric("2026-12-02"))
+        assertEquals("Воскресенье, 01-03-2026", DateKeys.formatNumeric("2026-03-01"))
+        assertEquals("Понедельник, 09-02-2026", DateKeys.formatNumeric("2026-02-09"))
+        assertEquals("вчера", DateKeys.formatNumeric("вчера"))
+        assertEquals(DateKeys.formatLong("2026-02-29"), DateKeys.formatNumeric("2026-02-29"))
+    }
 }
