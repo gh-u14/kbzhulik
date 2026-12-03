@@ -1,33 +1,48 @@
 package app.kbzhulik.ui
 
 import android.net.Uri
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.navigation.NavHostController
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavHostController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -100,30 +115,93 @@ fun AppRoot() {
     Scaffold(
         bottomBar = {
             if (showBar) {
-                NavigationBar {
-                    topLevel.forEach { item ->
-                        val selected = destination.hierarchy.any { it.route == item.route } == true
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { navController.navigateTopLevel(item.route) },
-                            icon = { Icon(item.icon, contentDescription = null) },
-                            label = { Text(stringResource(item.labelRes)) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                        )
-                    }
-                }
+                FloatingNavigationBar(destination) { route -> navController.navigateTopLevel(route) }
             }
         },
     ) { inner ->
         AppNavHost(navController, Modifier.padding(inner).consumeWindowInsets(inner).imePadding())
     }
 }
+
+/**
+ * Капсула над системной панелью. Фон экрана виден по бокам и снизу.
+ * Inset забирает обёртка; у [NavigationBar] фон прозрачный и нулевые insets.
+ * Высота задана снаружи: сама панель не ниже 80 dp, а капсуле нужно около 64 dp
+ * и рост, если подпись вкладки переносится на вторую строку.
+ */
+@Composable
+private fun FloatingNavigationBar(destination: NavDestination?, onSelect: (String) -> Unit) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(NavigationBarDefaults.windowInsets)
+            .padding(start = CapsuleSideMargin, end = CapsuleSideMargin, bottom = CapsuleBottomGap),
+        shape = RoundedCornerShape(percent = 50),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 0.dp,
+        shadowElevation = CapsuleShadow,
+    ) {
+        BoxWithConstraints {
+            NavigationBar(
+                modifier = Modifier.fillMaxWidth().height(navigationCapsuleHeight(maxWidth)),
+                containerColor = Color.Transparent,
+                tonalElevation = 0.dp,
+                windowInsets = WindowInsets(0, 0, 0, 0),
+            ) {
+                topLevel.forEach { item ->
+                    val selected = destination?.hierarchy?.any { it.route == item.route } == true
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = { onSelect(item.route) },
+                        icon = { Icon(item.icon, contentDescription = null) },
+                        label = { Text(stringResource(item.labelRes)) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun navigationCapsuleHeight(barWidth: Dp): Dp {
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelMedium
+    val itemWidth = (barWidth - NavItemSpacing * (topLevel.size - 1)) / topLevel.size
+    val itemWidthPx = with(density) { itemWidth.roundToPx() }
+    if (itemWidthPx <= 0) return CapsuleMinHeight
+    var labelPx = 0
+    for (item in topLevel) {
+        val measured = textMeasurer.measure(
+            text = stringResource(item.labelRes),
+            style = labelStyle,
+            constraints = Constraints(maxWidth = itemWidthPx),
+        ).size.height
+        if (measured > labelPx) labelPx = measured
+    }
+    val labelHeight = with(density) { labelPx.toDp() }
+    val indicatorPad = (NavIndicatorHeight - NavIconSize) / 2
+    val content = NavIconSize + indicatorPad + NavIndicatorToLabel + labelHeight
+    val padded = content + indicatorPad * 2
+    return if (padded <= CapsuleMinHeight) CapsuleMinHeight else padded + 1.dp
+}
+
+private val CapsuleMinHeight = 64.dp
+private val CapsuleSideMargin = 16.dp
+private val CapsuleBottomGap = 8.dp
+private val CapsuleShadow = 3.dp
+private val NavItemSpacing = 8.dp
+private val NavIconSize = 24.dp
+private val NavIndicatorHeight = 32.dp
+private val NavIndicatorToLabel = 4.dp
 
 private fun NavController.navigateTopLevel(route: String) {
     navigate(route) {
