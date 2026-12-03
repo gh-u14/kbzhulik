@@ -10,6 +10,7 @@ object FormKeys {
     const val INGREDIENTS = "ingredients"
     const val GRAMS = "grams"
     const val SHARE = "share"
+    const val PACKAGE_GRAMS = "packageGrams"
 
     fun ingredientProduct(index: Int) = "ingredient-$index-product"
     fun ingredientGrams(index: Int) = "ingredient-$index-grams"
@@ -26,6 +27,8 @@ data class ProductForm(
     val protein: Double,
     val fat: Double,
     val carbs: Double,
+    /** `null` — поле пустое, масса упаковки не задана. */
+    val packageGrams: Double? = null,
 )
 
 data class RecipeForm(
@@ -39,7 +42,14 @@ data class IngredientInput(val productId: String, val grams: String)
 object Validation {
     private fun nameError(name: String): FieldError? = if (name.isBlank()) FieldError.NameRequired else null
 
-    fun product(name: String, kcal: String, protein: String, fat: String, carbs: String): ValidationResult<ProductForm> {
+    fun product(
+        name: String,
+        kcal: String,
+        protein: String,
+        fat: String,
+        carbs: String,
+        packageGrams: String = "",
+    ): ValidationResult<ProductForm> {
         val errors = LinkedHashMap<String, FieldError>()
         nameError(name)?.let { errors[FormKeys.NAME] = it }
         val k = DecimalInput.parse(kcal, NumberKind.NonNegative)
@@ -50,10 +60,20 @@ object Validation {
         (p as? ParseResult.Error)?.let { errors[FormKeys.PROTEIN] = it.error }
         (f as? ParseResult.Error)?.let { errors[FormKeys.FAT] = it.error }
         (c as? ParseResult.Error)?.let { errors[FormKeys.CARBS] = it.error }
+        val pack = optionalPositive(packageGrams)
+        (pack as? ParseResult.Error)?.let { errors[FormKeys.PACKAGE_GRAMS] = it.error }
         if (errors.isNotEmpty() || k !is ParseResult.Ok || p !is ParseResult.Ok || f !is ParseResult.Ok || c !is ParseResult.Ok) {
             return ValidationResult.Invalid(errors)
         }
-        return ValidationResult.Valid(ProductForm(name.trim(), k.value, p.value, f.value, c.value))
+        return ValidationResult.Valid(
+            ProductForm(name.trim(), k.value, p.value, f.value, c.value, (pack as? ParseResult.Ok)?.value),
+        )
+    }
+
+    /** Пустая строка — значение не задано. Ноль и отрицательное — ошибка, не ноль в базе. */
+    private fun optionalPositive(raw: String): ParseResult? {
+        if (raw.isBlank()) return null
+        return DecimalInput.parse(raw, NumberKind.Positive)
     }
 
     /** Масса всего блюда — сумма масс ингредиентов. Поле готового блюда форма не спрашивает. */

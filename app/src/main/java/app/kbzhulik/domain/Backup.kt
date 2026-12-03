@@ -18,6 +18,8 @@ import kotlinx.serialization.json.put
 /**
  * Резервная копия, формат версии 1. Совместима с `project_k/src/backup/backup.ts`:
  * `formatVersion`, `exportedAt`, `products`, `recipes`, `entries`, `weights`.
+ * У продукта необязательное `packageGrams`: пишется только если масса задана.
+ * Нет ключа и `null` равнозначны.
  */
 data class BackupFile(
     val formatVersion: Int,
@@ -102,6 +104,7 @@ object Backup {
                             put("protein", num(p.protein))
                             put("fat", num(p.fat))
                             put("carbs", num(p.carbs))
+                            if (p.packageGrams != null) put("packageGrams", num(p.packageGrams))
                             put("archived", p.archived)
                             put("createdAt", p.createdAt)
                             put("updatedAt", p.updatedAt)
@@ -327,6 +330,10 @@ object Backup {
     private fun readLastUsed(value: JsonElement?, label: String): Long? =
         if (value is JsonNull) null else number(value, label).toLong()
 
+    /** Нет ключа и `null` — масса не задана. Число должно быть конечным и больше нуля. */
+    private fun readPackageGrams(value: JsonElement?, label: String): Double? =
+        if (value == null || value is JsonNull) null else positive(value, label)
+
     private fun readDate(value: JsonElement?, label: String): String {
         if (!isString(value) || !DateKeys.isValid((value as JsonPrimitive).content)) fail("$label: ожидается дата YYYY-MM-DD")
         return value.content
@@ -352,6 +359,7 @@ object Backup {
             protein = nonNegative(obj["protein"], "$label, белки"),
             fat = nonNegative(obj["fat"], "$label, жиры"),
             carbs = nonNegative(obj["carbs"], "$label, углеводы"),
+            packageGrams = readPackageGrams(obj["packageGrams"], "$label, масса упаковки"),
             archived = readBoolean(obj["archived"], "$label, архив"),
             createdAt = readTimestamp(obj["createdAt"], "$label, createdAt"),
             updatedAt = readTimestamp(obj["updatedAt"], "$label, updatedAt"),

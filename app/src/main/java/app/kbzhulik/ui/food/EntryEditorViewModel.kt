@@ -199,7 +199,7 @@ class EntryEditorViewModel(
     }
 
     private suspend fun shareUnit(entry: DiaryEntry): Double? = when (entry.foodKind) {
-        FoodKind.Product -> Nutrition.PRODUCT_SHARE_GRAMS
+        FoodKind.Product -> service.getProduct(entry.foodId)?.let { Nutrition.productShareGrams(it.packageGrams) }
         FoodKind.Recipe -> service.getRecipe(entry.foodId)?.cookedWeightGrams?.takeIf { it > 0.0 }
     }
 

@@ -4,9 +4,11 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * Версия 1 — начальная схема. Следующее изменение — `version = 2` и явная `Migration`.
+ * Версия 2 — колонка `products.packageGrams`. Версия 1 — начальная схема.
  * Не использовать `fallbackToDestructiveMigration`: обновление не должно стирать дневник.
  */
 @Database(
@@ -17,7 +19,7 @@ import androidx.room.RoomDatabase
         DiaryEntryEntity::class,
         WeightEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -29,7 +31,15 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         const val NAME = "kbzhulik.db"
 
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `products` ADD COLUMN `packageGrams` REAL")
+            }
+        }
+
         fun open(context: Context): AppDatabase =
-            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, NAME).build()
+            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, NAME)
+                .addMigrations(MIGRATION_1_2)
+                .build()
     }
 }

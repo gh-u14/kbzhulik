@@ -46,8 +46,12 @@ object Nutrition {
         return recipe(parts, recipe.cookedWeightGrams)?.per100
     }
 
-    /** Граммы одной целой доли продукта: 100% = 100 г. */
+    /** Граммы одной целой доли продукта, если масса упаковки не задана: 100% = 100 г. */
     const val PRODUCT_SHARE_GRAMS = 100.0
+
+    /** Единица доли продукта: [packageGrams], если оно больше нуля, иначе 100 г. */
+    fun productShareGrams(packageGrams: Double?): Double =
+        packageGrams?.takeIf { it.isFinite() && it > 0.0 } ?: PRODUCT_SHARE_GRAMS
 
     /** На экране доля вводится в процентах. 100 — одна единица: 100 г продукта или всё блюдо. */
     const val SHARE_PERCENT = 100.0

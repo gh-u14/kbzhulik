@@ -33,6 +33,8 @@ data class Product(
     val createdAt: Long,
     val updatedAt: Long,
     val lastUsedAt: Long?,
+    /** Масса упаковки, г. `null` — не задана, доля порции считается от 100 г. */
+    val packageGrams: Double? = null,
 ) {
     val per100: Nutrients get() = Nutrients(kcal, protein, fat, carbs)
 }
@@ -85,7 +87,7 @@ data class FoodSummary(
     val lastUsedAt: Long?,
     /** `null`, если КБЖУ блюда не удаётся рассчитать. */
     val per100: Nutrients?,
-    /** Граммы одной доли: у продукта 100, у блюда масса всего блюда. */
+    /** Граммы одной доли: у продукта масса упаковки или 100 г, у блюда масса всего блюда. */
     val shareGrams: Double = 100.0,
 )
 

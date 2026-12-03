@@ -35,6 +35,7 @@
   <string name="err_invalid_date">Некорректная дата</string>
   <string name="err_invalid_portion">Некорректная масса порции</string>
   <string name="err_invalid_nutrient">Некорректное значение КБЖУ</string>
+  <string name="err_invalid_package">Масса упаковки должна быть больше нуля</string>
   <string name="err_invalid_cooked">Некорректная масса готового блюда</string>
   <string name="err_invalid_ingredient_weight">Некорректная масса ингредиента</string>
   <string name="err_unknown_ingredient">В рецепте указан неизвестный продукт</string>
@@ -88,7 +89,7 @@
   <string name="portion_title">Порция</string>
   <string name="portion_grams_label">Вес порции, г</string>
   <string name="portion_share_label">Доля, %%</string>
-  <string name="portion_share_product">100 — это 100 г</string>
+  <string name="portion_share_product">100 — это %1$s г</string>
   <string name="portion_share_recipe">100 — это всё блюдо</string>
   <string name="portion_share_unknown">Долю сейчас не посчитать — укажите массу.</string>
   <string name="portion_hint_enter">Укажите массу или долю — КБЖУ пересчитаются сразу.</string>
@@ -123,6 +124,8 @@
   <!-- Редактор позиции -->
   <string name="food_name">Название</string>
   <string name="kcal_100">Ккал на 100 г</string>
+  <string name="package_grams">Масса упаковки, г</string>
+  <string name="package_grams_hint">Пустое поле — доля порции от 100 г.</string>
   <string name="macro_protein">белки</string>
   <string name="macro_fat">жиры</string>
   <string name="macro_carbs">углеводы</string>

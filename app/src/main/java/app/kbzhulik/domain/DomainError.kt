@@ -5,6 +5,7 @@ enum class DomainError {
     InvalidPortion,
     NameRequired,
     InvalidNutrient,
+    InvalidPackageGrams,
     NeedIngredient,
     InvalidCookedWeight,
     InvalidIngredientWeight,

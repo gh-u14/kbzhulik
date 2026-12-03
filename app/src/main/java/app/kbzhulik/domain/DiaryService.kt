@@ -10,6 +10,8 @@ data class ProductInput(
     val protein: Double,
     val fat: Double,
     val carbs: Double,
+    /** `null` — масса упаковки не задана. */
+    val packageGrams: Double? = null,
 )
 
 data class RecipeInput(
@@ -86,6 +88,10 @@ class DiaryService(
         if (!value.isFinite() || value < 0) throw DomainException(DomainError.InvalidNutrient)
     }
 
+    private fun assertPackage(grams: Double?) {
+        if (grams != null && (!grams.isFinite() || !(grams > 0.0))) throw DomainException(DomainError.InvalidPackageGrams)
+    }
+
     private suspend fun resolveFood(kind: FoodKind, id: String, allowArchived: Boolean): ResolvedFood {
         if (kind == FoodKind.Product) {
             val product = store.product(id)
@@ -108,7 +114,15 @@ class DiaryService(
         val recipes = store.recipes()
         val productMap = products.associateBy { it.id }
         val productSummaries = products.map {
-            FoodSummary(FoodKind.Product, it.id, it.name, it.archived, it.lastUsedAt, it.per100, Nutrition.PRODUCT_SHARE_GRAMS)
+            FoodSummary(
+                FoodKind.Product,
+                it.id,
+                it.name,
+                it.archived,
+                it.lastUsedAt,
+                it.per100,
+                Nutrition.productShareGrams(it.packageGrams),
+            )
         }
         val recipeSummaries = recipes.map {
             FoodSummary(
@@ -137,6 +151,7 @@ class DiaryService(
         assertNutrient(input.protein)
         assertNutrient(input.fat)
         assertNutrient(input.carbs)
+        assertPackage(input.packageGrams)
         val name = input.name.trim()
         val at = now()
         if (input.id != null) {
@@ -147,6 +162,7 @@ class DiaryService(
                 protein = input.protein,
                 fat = input.fat,
                 carbs = input.carbs,
+                packageGrams = input.packageGrams,
                 updatedAt = at,
             )
             store.transaction {
@@ -169,6 +185,7 @@ class DiaryService(
                 createdAt = at,
                 updatedAt = at,
                 lastUsedAt = null,
+                packageGrams = input.packageGrams,
             ),
         )
         return id

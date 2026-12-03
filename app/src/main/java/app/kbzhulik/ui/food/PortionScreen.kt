@@ -16,6 +16,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.domain.Format
+import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.ui.common.AppTextField
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.FlowScreen
@@ -56,7 +58,7 @@ fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () ->
                     share = state.share,
                     gramsError = state.gramsError,
                     shareError = state.shareError,
-                    shareHint = stringResource(shareHint(food.kind)),
+                    shareHint = portionShareHint(food.kind, food.shareGrams),
                     onGrams = viewModel::onGrams,
                     onShare = viewModel::onShare,
                 )
@@ -107,7 +109,12 @@ fun PortionAmountFields(
     )
 }
 
-fun shareHint(kind: FoodKind): Int = if (kind == FoodKind.Product) R.string.portion_share_product else R.string.portion_share_recipe
+@Composable
+fun portionShareHint(kind: FoodKind, unitGrams: Double?): String = when {
+    unitGrams == null || !(unitGrams > 0.0) -> stringResource(R.string.portion_share_unknown)
+    kind == FoodKind.Recipe -> stringResource(R.string.portion_share_recipe)
+    else -> stringResource(R.string.portion_share_product, Format.inputNumber(unitGrams))
+}
 
 @Composable
 fun SelectedFood(kind: FoodKind, name: String) {

@@ -17,6 +17,8 @@ data class ProductEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val lastUsedAt: Long?,
+    /** Масса упаковки, г. `null` — не задана. */
+    val packageGrams: Double?,
 )
 
 @Entity(tableName = "recipes")

@@ -453,4 +453,94 @@ class DiaryServiceTest {
             assertFailsWith<DomainException> { service.deleteFood(FoodKind.Product, oatmeal) }.error,
         )
     }
+
+    @Test
+    fun `половина упаковки 330 г — это 165 г, без массы 50 процентов — 50 г`() = runTest {
+        val cottage = service.saveProduct(
+            ProductInput(name = "Творог", kcal = 100.0, protein = 18.0, fat = 5.0, carbs = 3.0, packageGrams = 330.0),
+        )
+        val summary = assertNotNull(service.getFoodSummary(FoodKind.Product, cottage))
+        assertEquals(330.0, summary.shareGrams, 1e-9)
+        val grams = Nutrition.gramsForPercent(50.0, summary.shareGrams)
+        assertEquals(165.0, grams, 1e-9)
+        val entry = service.addEntry("2026-12-02", FoodKind.Product, cottage, grams)
+        val shown = assertNotNull(service.getEntry(entry.id))
+        assertEquals(165.0, shown.portionGrams, 1e-9)
+        val portion = Nutrition.entry(shown)
+        assertEquals(100.0 * 1.65, portion.kcal, 1e-9)
+        assertEquals(18.0 * 1.65, portion.protein, 1e-9)
+        assertEquals(5.0 * 1.65, portion.fat, 1e-9)
+        assertEquals(3.0 * 1.65, portion.carbs, 1e-9)
+
+        val rice = service.saveProduct(ProductInput(name = "Рис", kcal = 130.0, protein = 2.7, fat = 0.3, carbs = 28.0))
+        val plain = assertNotNull(service.getFoodSummary(FoodKind.Product, rice))
+        assertNull(service.getProduct(rice)?.packageGrams)
+        assertEquals(100.0, plain.shareGrams, 1e-9)
+        assertEquals(50.0, Nutrition.gramsForPercent(50.0, plain.shareGrams), 1e-9)
+    }
+
+    @Test
+    fun `пустая масса упаковки не задана, ноль и минус не затирают продукт`() = runTest {
+        val id = service.saveProduct(ProductInput(name = "Творог", kcal = 100.0, protein = 1.0, fat = 1.0, carbs = 1.0))
+        assertNull(service.getProduct(id)?.packageGrams)
+        service.saveProduct(ProductInput(id = id, name = "Творог", kcal = 100.0, protein = 1.0, fat = 1.0, carbs = 1.0, packageGrams = 330.0))
+        assertEquals(330.0, service.getProduct(id)?.packageGrams)
+
+        for (bad in listOf(0.0, -1.0, Double.NaN)) {
+            assertEquals(
+                DomainError.InvalidPackageGrams,
+                assertFailsWith<DomainException> {
+                    service.saveProduct(ProductInput(id = id, name = "Другое", kcal = 50.0, protein = 1.0, fat = 1.0, carbs = 1.0, packageGrams = bad))
+                }.error,
+            )
+            val kept = assertNotNull(service.getProduct(id))
+            assertEquals("Творог", kept.name)
+            assertEquals(100.0, kept.kcal, 1e-9)
+            assertEquals(330.0, kept.packageGrams)
+        }
+
+        service.saveProduct(ProductInput(id = id, name = "Творог", kcal = 100.0, protein = 1.0, fat = 1.0, carbs = 1.0, packageGrams = null))
+        assertNull(service.getProduct(id)?.packageGrams)
+    }
+
+    @Test
+    fun `смена массы упаковки не меняет граммы уже лежащей порции`() = runTest {
+        val id = service.saveProduct(
+            ProductInput(name = "Творог", kcal = 100.0, protein = 18.0, fat = 5.0, carbs = 3.0, packageGrams = 330.0),
+        )
+        val entry = service.addEntry("2026-12-02", FoodKind.Product, id, 165.0)
+        service.saveProduct(ProductInput(id = id, name = "Творог", kcal = 100.0, protein = 18.0, fat = 5.0, carbs = 3.0, packageGrams = 200.0))
+        val shown = assertNotNull(service.getEntry(entry.id))
+        assertEquals(165.0, shown.portionGrams, 1e-9)
+        assertEquals(100.0, shown.per100.kcal, 1e-9)
+        val unit = assertNotNull(service.getFoodSummary(FoodKind.Product, id)).shareGrams
+        assertEquals(200.0, unit, 1e-9)
+        assertEquals(82.5, Nutrition.percentForGrams(shown.portionGrams, unit), 1e-9)
+
+        service.saveProduct(ProductInput(id = id, name = "Творог", kcal = 100.0, protein = 18.0, fat = 5.0, carbs = 3.0, packageGrams = null))
+        assertEquals(165.0, assertNotNull(service.getEntry(entry.id)).portionGrams, 1e-9)
+        assertEquals(100.0, assertNotNull(service.getFoodSummary(FoodKind.Product, id)).shareGrams, 1e-9)
+    }
+
+    @Test
+    fun `блюдо и граммы ингредиентов не зависят от массы упаковки`() = runTest {
+        val cottage = service.saveProduct(
+            ProductInput(name = "Творог", kcal = 100.0, protein = 18.0, fat = 5.0, carbs = 3.0, packageGrams = 330.0),
+        )
+        val water = service.saveProduct(ProductInput(name = "Вода", kcal = 0.0, protein = 0.0, fat = 0.0, carbs = 0.0))
+        val recipe = service.saveRecipe(
+            RecipeInput(
+                name = "Смесь",
+                ingredients = listOf(RecipeIngredient(cottage, 80.0), RecipeIngredient(water, 20.0)),
+                cookedWeightGrams = 100.0,
+            ),
+        )
+        service.saveProduct(ProductInput(id = cottage, name = "Творог", kcal = 120.0, protein = 18.0, fat = 5.0, carbs = 3.0, packageGrams = 200.0))
+        val stored = assertNotNull(service.getRecipe(recipe))
+        assertEquals(listOf(80.0, 20.0), stored.ingredients.map { it.grams })
+        assertEquals(100.0, stored.cookedWeightGrams, 1e-9)
+        val summary = assertNotNull(service.getFoodSummary(FoodKind.Recipe, recipe))
+        assertEquals(100.0, summary.shareGrams, 1e-9)
+        assertEquals(96.0, assertNotNull(summary.per100).kcal, 1e-9)
+    }
 }

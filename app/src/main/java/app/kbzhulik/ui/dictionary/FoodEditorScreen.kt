@@ -146,6 +146,15 @@ private fun EditorForm(state: FoodEditorUiState, vm: FoodEditorViewModel) {
             keyboardType = KeyboardType.Decimal,
         )
         MacroRow(state, vm, ::error)
+        AppTextField(
+            label = stringResource(R.string.package_grams),
+            value = state.packageGrams,
+            onValueChange = vm::onPackageGrams,
+            errorRes = error(FormKeys.PACKAGE_GRAMS),
+            hint = stringResource(R.string.package_grams_hint),
+            keyboardType = KeyboardType.Decimal,
+            imeAction = ImeAction.Done,
+        )
     } else {
         RecipeSection(state, vm, ::error)
     }
@@ -181,7 +190,6 @@ private fun MacroRow(state: FoodEditorUiState, vm: FoodEditorViewModel, error: (
             onValueChange = vm::onCarbs,
             errorRes = error(FormKeys.CARBS),
             modifier = Modifier.weight(1f),
-            imeAction = ImeAction.Done,
         )
     }
 }

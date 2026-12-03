@@ -46,6 +46,22 @@ class ValidationTest {
     }
 
     @Test
+    fun `масса упаковки необязательна, ноль и минус отклоняются`() {
+        val empty = Validation.product("Творог", "100", "1", "1", "1", "  ")
+        assertEquals(null, assertIs<ValidationResult.Valid<ProductForm>>(empty).value.packageGrams)
+
+        val comma = Validation.product("Творог", "100", "1", "1", "1", "330,5")
+        assertEquals(330.5, assertIs<ValidationResult.Valid<ProductForm>>(comma).value.packageGrams)
+
+        val zero = assertIs<ValidationResult.Invalid>(Validation.product("Творог", "100", "1", "1", "1", "0")).errors
+        assertEquals(FieldError.NotPositive, zero[FormKeys.PACKAGE_GRAMS])
+        val negative = assertIs<ValidationResult.Invalid>(Validation.product("Творог", "100", "1", "1", "1", "-5")).errors
+        assertEquals(FieldError.NotPositive, negative[FormKeys.PACKAGE_GRAMS])
+        val text = assertIs<ValidationResult.Invalid>(Validation.product("Творог", "100", "1", "1", "1", "нет")).errors
+        assertEquals(FieldError.NotNumber, text[FormKeys.PACKAGE_GRAMS])
+    }
+
+    @Test
     fun `масса порции больше нуля`() {
         assertEquals(ValidationResult.Valid(125.0), Validation.portionGrams("125"))
         assertEquals(FieldError.Empty, assertIs<ValidationResult.Invalid>(Validation.portionGrams("")).errors[FormKeys.GRAMS])

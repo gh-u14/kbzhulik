@@ -158,4 +158,28 @@ class BackupTest {
         assertEquals("Каша", again.entries.single().nameSnapshot)
         assertEquals(125.0, again.entries.single().portionGrams)
     }
+
+    @Test
+    fun `старый файл без массы упаковки читается, поле пишется только когда задано`() {
+        val original = parseOk(pwaFile)
+        assertEquals(null, original.products[0].packageGrams)
+        val plain = Backup.toJson(Backup.create(original.products, original.recipes, original.entries, original.weights, Instant.EPOCH))
+        assertTrue("packageGrams" !in plain)
+        assertEquals(1, parseOk(plain).formatVersion)
+
+        val withNull = pwaFile.replace("\"carbs\": 62", "\"carbs\": 62, \"packageGrams\": null")
+        assertEquals(null, parseOk(withNull).products[0].packageGrams)
+
+        val tagged = original.products.map { if (it.id == "p1") it.copy(packageGrams = 330.0) else it }
+        val exported = Backup.toJson(Backup.create(tagged, original.recipes, original.entries, original.weights, Instant.EPOCH))
+        assertTrue("\"packageGrams\": 330" in exported)
+        assertEquals(1, parseOk(exported).formatVersion)
+        val again = parseOk(exported)
+        assertEquals(330.0, again.products.first { it.id == "p1" }.packageGrams)
+        assertEquals(null, again.products.first { it.id == "p2" }.packageGrams)
+
+        assertTrue("масса упаковки" in failure(pwaFile.replace("\"carbs\": 62", "\"carbs\": 62, \"packageGrams\": 0")))
+        assertTrue("масса упаковки" in failure(pwaFile.replace("\"carbs\": 62", "\"carbs\": 62, \"packageGrams\": -5")))
+        assertTrue("масса упаковки" in failure(pwaFile.replace("\"carbs\": 62", "\"carbs\": 62, \"packageGrams\": \"нет\"")))
+    }
 }

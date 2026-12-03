@@ -55,9 +55,7 @@ fun EntryEditorScreen(
                     share = state.share,
                     gramsError = state.gramsError,
                     shareError = state.shareError,
-                    shareHint = stringResource(
-                        if (state.activeUnit == null) R.string.portion_share_unknown else shareHint(chosen.kind),
-                    ),
+                    shareHint = portionShareHint(chosen.kind, state.activeUnit),
                     onGrams = viewModel::onGrams,
                     onShare = viewModel::onShare,
                 )

@@ -86,9 +86,11 @@ class RoomDiaryStore(private val db: AppDatabase) : DiaryStore {
     override suspend fun <T> transaction(block: suspend () -> T): T = db.withTransaction { block() }
 }
 
-private fun ProductEntity.toDomain() = Product(id, name, kcal, protein, fat, carbs, archived, createdAt, updatedAt, lastUsedAt)
+private fun ProductEntity.toDomain() =
+    Product(id, name, kcal, protein, fat, carbs, archived, createdAt, updatedAt, lastUsedAt, packageGrams)
 
-private fun Product.toEntity() = ProductEntity(id, name, kcal, protein, fat, carbs, archived, createdAt, updatedAt, lastUsedAt)
+private fun Product.toEntity() =
+    ProductEntity(id, name, kcal, protein, fat, carbs, archived, createdAt, updatedAt, lastUsedAt, packageGrams)
 
 private fun RecipeEntity.toDomain(ingredients: List<RecipeIngredientEntity>) = Recipe(
     id = id,

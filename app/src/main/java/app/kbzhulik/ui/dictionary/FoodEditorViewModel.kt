@@ -57,6 +57,7 @@ data class FoodEditorUiState(
     val protein: String = "",
     val fat: String = "",
     val carbs: String = "",
+    val packageGrams: String = "",
     val rows: List<IngredientRow> = emptyList(),
     val products: List<FoodSummary> = emptyList(),
     val errors: Map<String, FieldError> = emptyMap(),
@@ -129,6 +130,7 @@ class FoodEditorViewModel(
                                 protein = Format.inputNumber(product.protein),
                                 fat = Format.inputNumber(product.fat),
                                 carbs = Format.inputNumber(product.carbs),
+                                packageGrams = product.packageGrams?.let(Format::inputNumber).orEmpty(),
                             )
                             recipe != null -> current.copy(
                                 ready = true,
@@ -193,6 +195,11 @@ class FoodEditorViewModel(
         clearError(FormKeys.CARBS)
     }
 
+    fun onPackageGrams(value: String) {
+        _state.update { it.copy(packageGrams = value) }
+        clearError(FormKeys.PACKAGE_GRAMS)
+    }
+
     fun addRow() = _state.update { it.copy(rows = it.rows + newRow(), errors = it.errors - FormKeys.INGREDIENTS) }
 
     fun removeRow(key: String) = _state.update { it.copy(rows = it.rows.filterNot { row -> row.key == key }) }
@@ -225,12 +232,25 @@ class FoodEditorViewModel(
             _state.update { it.copy(formError = null) }
             val current = _state.value
             if (current.kind == FoodKind.Product) {
-                when (val parsed = Validation.product(current.name, current.kcal, current.protein, current.fat, current.carbs)) {
+                when (
+                    val parsed = Validation.product(
+                        current.name,
+                        current.kcal,
+                        current.protein,
+                        current.fat,
+                        current.carbs,
+                        current.packageGrams,
+                    )
+                ) {
                     is ValidationResult.Invalid -> _state.update { it.copy(errors = parsed.errors) }
                     is ValidationResult.Valid -> {
                         _state.update { it.copy(errors = emptyMap()) }
                         val form = parsed.value
-                        attempt { service.saveProduct(ProductInput(id, form.name, form.kcal, form.protein, form.fat, form.carbs)) }
+                        attempt {
+                            service.saveProduct(
+                                ProductInput(id, form.name, form.kcal, form.protein, form.fat, form.carbs, form.packageGrams),
+                            )
+                        }
                             .onSuccess { savedId -> _state.update { it.copy(result = FoodEditorResult.Saved(FoodKind.Product, savedId)) } }
                             .onFailure { error -> _state.update { it.copy(formError = error.messageRes(R.string.save_failed)) } }
                     }
