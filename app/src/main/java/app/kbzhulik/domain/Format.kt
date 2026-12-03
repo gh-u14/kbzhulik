@@ -9,6 +9,9 @@ object Format {
     /** Ккал — до целого, половина округляется вверх, как `Math.round`. */
     fun kcal(value: Double): String = floor(value + 0.5).toLong().toString()
 
+    /** Граммы на карточке дневника — до целого, половина округляется вверх, как `kcal`. */
+    fun grams(value: Double): String = floor(value + 0.5).toLong().toString()
+
     /** БЖУ — до одного знака, десятичная запятая. */
     fun macro(value: Double): String {
         val rounded = floor(value * 10 + 0.5) / 10

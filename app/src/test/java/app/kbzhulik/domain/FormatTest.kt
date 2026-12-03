@@ -13,6 +13,16 @@ class FormatTest {
     }
 
     @Test
+    fun `граммы карточки дневника округляются до целого, половина вверх`() {
+        assertEquals("125", Format.grams(125.0))
+        assertEquals("13", Format.grams(12.5))
+        assertEquals("12", Format.grams(12.4))
+        assertEquals("1", Format.grams(0.5))
+        assertEquals("0", Format.grams(0.4))
+        assertEquals("0", Format.grams(0.0))
+    }
+
+    @Test
     fun `БЖУ — один знак и запятая`() {
         assertEquals("10,0", Format.macro(10.0))
         assertEquals("0,0", Format.macro(0.0))

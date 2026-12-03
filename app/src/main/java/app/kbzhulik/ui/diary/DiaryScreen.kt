@@ -214,7 +214,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
 
 @Composable
 private fun EntryCard(entry: DiaryEntry, onEdit: (String) -> Unit, onDelete: (DiaryEntry) -> Unit) {
-    val grams = stringResource(R.string.grams_value, Format.inputNumber(entry.portionGrams))
+    val grams = stringResource(R.string.grams_value, Format.grams(entry.portionGrams))
     AppCard(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth()) {
             Column(
