@@ -55,9 +55,12 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NamedNavArgument
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -339,7 +342,7 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
     val service = container.service
 
     NavHost(controller, startDestination = Routes.DIARY, modifier = modifier) {
-        composable(Routes.DIARY) {
+        screen(Routes.DIARY) {
             val vm: DiaryViewModel = viewModel(
                 factory = viewModelFactory { initializer { DiaryViewModel(service, createSavedStateHandle()) } },
             )
@@ -349,7 +352,7 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
                 onEdit = { id -> controller.navigate(Routes.entry(id)) },
             )
         }
-        composable(Routes.DICTIONARY) {
+        screen(Routes.DICTIONARY) {
             val vm: FoodListViewModel = viewModel(factory = viewModelFactory { initializer { FoodListViewModel(service) } })
             DictionaryScreen(
                 viewModel = vm,
@@ -358,11 +361,11 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
                 onOpenArchive = { controller.navigate(Routes.ARCHIVE) },
             )
         }
-        composable(Routes.ARCHIVE) {
+        screen(Routes.ARCHIVE) {
             val vm: ArchiveViewModel = viewModel(factory = viewModelFactory { initializer { ArchiveViewModel(service) } })
             ArchiveScreen(viewModel = vm, onBack = { controller.popBackStack() })
         }
-        composable(Routes.SETTINGS) {
+        screen(Routes.SETTINGS) {
             val vm: SettingsViewModel = viewModel(
                 factory = viewModelFactory {
                     initializer {
@@ -378,7 +381,7 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
             )
             SettingsScreen(vm)
         }
-        composable(Routes.ADD, arguments = listOf(navArgument("date") { type = NavType.StringType })) { entry ->
+        screen(Routes.ADD, arguments = listOf(navArgument("date") { type = NavType.StringType })) { entry ->
             val date = requireNotNull(entry.arguments?.getString("date"))
             val vm: FoodListViewModel = viewModel(factory = viewModelFactory { initializer { FoodListViewModel(service) } })
             FoodPickerScreen(
@@ -390,7 +393,7 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
                 onCreate = { query -> controller.navigate(Routes.editor(FoodKind.Product, name = query, date = date)) },
             )
         }
-        composable(
+        screen(
             Routes.PORTION,
             arguments = listOf(
                 navArgument("date") { type = NavType.StringType },
@@ -407,7 +410,7 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
                 onDone = { controller.popBackStack(Routes.DIARY, inclusive = false) },
             )
         }
-        composable(Routes.ENTRY, arguments = listOf(navArgument("entryId") { type = NavType.StringType })) {
+        screen(Routes.ENTRY, arguments = listOf(navArgument("entryId") { type = NavType.StringType })) {
             val vm: EntryEditorViewModel = viewModel(
                 factory = viewModelFactory { initializer { EntryEditorViewModel(service, createSavedStateHandle()) } },
             )
@@ -418,7 +421,7 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
                 onPickOther = { controller.navigate(Routes.PICK) },
             )
         }
-        composable(Routes.PICK) {
+        screen(Routes.PICK) {
             val vm: FoodListViewModel = viewModel(factory = viewModelFactory { initializer { FoodListViewModel(service) } })
             FoodPickerScreen(
                 viewModel = vm,
@@ -432,7 +435,7 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
                 onCreate = { query -> controller.navigate(Routes.editor(FoodKind.Product, name = query, forEntry = true)) },
             )
         }
-        composable(
+        screen(
             Routes.EDITOR,
             arguments = listOf(
                 navArgument("kind") { type = NavType.StringType },
@@ -452,6 +455,22 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
                 onBack = { controller.popBackStack() },
                 onResult = { result -> controller.finishEditor(result, date, forEntry) },
             )
+        }
+    }
+}
+
+/**
+ * Лист назначения. Цвет `surface` на слое, который уменьшается при переходе:
+ * поле между карточками не остаётся прозрачным. `Scaffold` позади того же цвета.
+ */
+private fun NavGraphBuilder.screen(
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+    content: @Composable (NavBackStackEntry) -> Unit,
+) {
+    composable(route, arguments) { entry ->
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+            content(entry)
         }
     }
 }

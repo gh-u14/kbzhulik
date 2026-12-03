@@ -28,14 +28,14 @@ cd kbzhulik
 ./gradlew :app:connectedDebugAndroidTest  # запуск тестов Room, нужен телефон или эмулятор (проверено на эмуляторе API 36)
 ```
 
-Файл для телефона — подписанный release: `app/build/outputs/apk/release/app-release.apk`. Копия с номером версии лежит в `apk_versions/kbzhulik-native-<versionName>.apk` и в git не входит. Сейчас это `apk_versions/kbzhulik-native-1.19.1.apk`. Тот же файл копируется в корень репозитория как `kbzhulik-latest.apk`: в git и на GitHub всегда только он. Старые копии в `apk_versions` остаются на диске. Debug-APK на телефон не ставить.
+Файл для телефона — подписанный release: `app/build/outputs/apk/release/app-release.apk`. Копия с номером версии лежит в `apk_versions/kbzhulik-native-<versionName>.apk` и в git не входит. Сейчас это `apk_versions/kbzhulik-native-1.19.2.apk`. Тот же файл копируется в корень репозитория как `kbzhulik-latest.apk`: в git и на GitHub всегда только он. Старые копии в `apk_versions` остаются на диске. Debug-APK на телефон не ставить.
 
 Подпись release берётся из `keystore/signing.properties` и `keystore/kbzhulik-release.jks`. Каталог `keystore/` в git не входит: это единственный ключ, которым ставятся обновления поверх. Скопируйте его в надёжное место. Потеря ключа означает, что новую сборку нельзя поставить поверх старой без удаления приложения.
 
 ## Структура
 
 - `domain` — чистый Kotlin без Android API: КБЖУ, форматирование, даты, разбор чисел, поиск, проверка форм, резервная копия, `DiaryService` поверх интерфейса `DiaryStore`.
-- `data` — Room (`AppDatabase`, entities, DAO), `RoomDiaryStore`, чтение и запись файла копии, чтение описания версии с GitHub и скачивание APK в «Загрузки».
+- `data` — Room (`AppDatabase`, entities, DAO), `RoomDiaryStore`, чтение и запись файла копии, чтение описания версии с GitHub и скачивание APK в cache приложения.
 - `ui` — Compose-экраны, `ViewModel` и навигация. Зависимости собирает `AppContainer`, DI-фреймворка нет.
 
 База Room версии 3. Схема экспортируется в `app/schemas`. Версия 2 добавляет продукту необязательную массу упаковки `packageGrams`. Версия 3 добавляет продуктам и блюдам колонку `tags`; миграции не стирают строки. Следующее изменение схемы — `version = 4` и явная `Migration`; `fallbackToDestructiveMigration` не использовать.
@@ -85,7 +85,7 @@ cd kbzhulik
 3. Записать в `update/latest.json` новые `versionCode` и `versionName`. `apkUrl` не менять: `https://raw.githubusercontent.com/gh-u14/kbzhulik/main/kbzhulik-latest.apk`.
 4. Отправить в `main` `update/latest.json` и `kbzhulik-latest.apk`. Пока файла нет на GitHub, загрузка внутри приложения не найдёт его.
 
-Сейчас `kbzhulik-latest.apk` — это сборка 1.19.1 (`versionCode` 33). Архив на диске: `apk_versions/kbzhulik-native-1.19.1.apk` (прежние копии, включая 1.19.0, не удаляются). В 1.19.1 капсула нижней панели чуть светлее карточек, полупрозрачность прежняя.
+Сейчас `kbzhulik-latest.apk` — это сборка 1.19.2 (`versionCode` 34). Архив на диске: `apk_versions/kbzhulik-native-1.19.2.apk` (прежние копии, включая 1.19.1, не удаляются). В 1.19.2 уходящий экран перехода залит `surface`: поле между элементами не остаётся прозрачным.
 
 ## Что проверено автоматически и что остаётся на телефоне
 
