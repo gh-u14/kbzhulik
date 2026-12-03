@@ -8,10 +8,9 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.DiaryService
-import app.kbzhulik.domain.DecimalInput
 import app.kbzhulik.domain.Format
-import app.kbzhulik.domain.NumberKind
-import app.kbzhulik.domain.ParseResult
+import app.kbzhulik.domain.WeightDraft
+import app.kbzhulik.domain.WeightInput
 import app.kbzhulik.ui.common.SubmitLock
 import app.kbzhulik.ui.common.attempt
 import app.kbzhulik.ui.common.messageRes
@@ -32,7 +31,6 @@ data class DiaryUiState(
     val storedWeightKg: Double? = null,
     val weightInput: String = "",
     @StringRes val weightError: Int? = null,
-    @StringRes val weightStatus: Int? = null,
     val pendingDelete: DiaryEntry? = null,
     @StringRes val deleteError: Int? = null,
     val busy: Boolean = false,
@@ -56,6 +54,12 @@ class DiaryViewModel(
 
     private var loadJob: Job? = null
     private val lock = SubmitLock(viewModelScope) { busy -> _state.update { it.copy(busy = busy) } }
+
+    /** Запись веса идёт своей очередью и не включает [DiaryUiState.busy]. */
+    private var pendingWrite: WeightWrite? = null
+    private var inFlightWrite: WeightWrite? = null
+    private var writer: Job? = null
+    private val weightEpochs = mutableMapOf<String, Int>()
 
     init {
         load(resetWeightInput = true)
@@ -83,22 +87,24 @@ class DiaryViewModel(
     private fun load(resetWeightInput: Boolean) {
         loadJob?.cancel()
         val date = _state.value.date
+        val epoch = weightEpoch(date)
         loadJob = viewModelScope.launch {
             attempt { service.loadDay(date) }
                 .onSuccess { day ->
                     _state.update { current ->
                         if (current.date != date) return@update current
                         val reset = resetWeightInput || current.loadedDate != date
+                        val weightFresh = weightEpoch(date) == epoch
+                        val stored = if (weightFresh) day.weight?.kg else current.storedWeightKg
                         current.copy(
                             today = todayProvider(),
                             loading = false,
                             loadFailed = false,
                             loadedDate = date,
                             entries = day.entries,
-                            storedWeightKg = day.weight?.kg,
-                            weightInput = if (reset) day.weight?.let { Format.inputNumber(it.kg) }.orEmpty() else current.weightInput,
-                            weightError = if (reset) null else current.weightError,
-                            weightStatus = if (reset) null else current.weightStatus,
+                            storedWeightKg = stored,
+                            weightInput = if (reset && weightFresh) stored?.let(Format::inputNumber).orEmpty() else current.weightInput,
+                            weightError = if (reset && weightFresh) null else current.weightError,
                         )
                     }
                 }
@@ -109,53 +115,74 @@ class DiaryViewModel(
     }
 
     fun onWeightInput(value: String) {
-        _state.update { it.copy(weightInput = value, weightError = null, weightStatus = null) }
-    }
-
-    fun saveWeight() {
-        val current = _state.value
-        val trimmed = current.weightInput.trim()
-        if (trimmed.isEmpty()) {
-            _state.update { it.copy(weightError = R.string.weight_enter_or_clear, weightStatus = null) }
-            return
+        val draft = WeightInput.classify(value)
+        val date = _state.value.date
+        _state.update { current ->
+            if (current.date != date) current
+            else current.copy(
+                weightInput = value,
+                weightError = (draft as? WeightDraft.Invalid)?.error?.messageRes(),
+            )
         }
-        val parsed = DecimalInput.parse(trimmed, NumberKind.Positive)
-        if (parsed !is ParseResult.Ok) {
-            val error = (parsed as ParseResult.Error).error
-            _state.update { it.copy(weightError = error.messageRes(), weightStatus = null) }
-            return
-        }
-        if (current.storedWeightKg == parsed.value) {
-            _state.update { it.copy(weightError = null, weightStatus = R.string.weight_saved) }
-            return
-        }
-        val date = current.date
-        viewModelScope.launch {
-            attempt { service.setWeight(date, parsed.value) }
-                .onSuccess {
-                    _state.update { s ->
-                        if (s.date != date) s else s.copy(storedWeightKg = parsed.value, weightError = null, weightStatus = R.string.weight_saved)
-                    }
-                }
-                .onFailure { error ->
-                    _state.update { s -> if (s.date != date) s else s.copy(weightError = error.messageRes(R.string.weight_save_failed), weightStatus = null) }
-                }
-        }
+        if (draft is WeightDraft.Ready) scheduleWeight(date, draft.kg)
     }
 
     fun clearWeight() {
         val date = _state.value.date
-        viewModelScope.launch {
-            attempt { service.setWeight(date, null) }
-                .onSuccess {
-                    _state.update { s ->
-                        if (s.date != date) s else s.copy(storedWeightKg = null, weightInput = "", weightError = null, weightStatus = R.string.weight_cleared)
-                    }
-                }
-                .onFailure { error ->
-                    _state.update { s -> if (s.date != date) s else s.copy(weightError = error.messageRes(R.string.weight_clear_failed), weightStatus = null) }
-                }
+        _state.update { current ->
+            if (current.date != date) current else current.copy(weightInput = "", weightError = null)
         }
+        scheduleWeight(date, null)
+    }
+
+    /**
+     * Пишет вес в день, чей ввод редактировали. Более поздняя команда вытесняет предыдущую:
+     * ответ старого сохранения не затирает ни поле, ни уже поставленную в очередь запись.
+     */
+    private fun scheduleWeight(date: String, kg: Double?) {
+        val latest = pendingWrite ?: inFlightWrite
+        if (latest?.date == date && latest.kg == kg) return
+        if (kg != null && latest == null && _state.value.date == date && _state.value.storedWeightKg == kg) return
+        pendingWrite = WeightWrite(date, kg)
+        bumpWeightEpoch(date)
+        if (writer?.isActive == true) return
+        writer = viewModelScope.launch { drainWeightWrites() }
+    }
+
+    private suspend fun drainWeightWrites() {
+        while (true) {
+            val cmd = pendingWrite ?: break
+            pendingWrite = null
+            inFlightWrite = cmd
+            val result = attempt { service.setWeight(cmd.date, cmd.kg) }
+            inFlightWrite = null
+            if (pendingWrite != null) continue
+            result.onSuccess {
+                bumpWeightEpoch(cmd.date)
+                _state.update { current ->
+                    if (current.date != cmd.date) current
+                    else current.copy(
+                        storedWeightKg = cmd.kg,
+                        weightError = (WeightInput.classify(current.weightInput) as? WeightDraft.Invalid)?.error?.messageRes(),
+                    )
+                }
+            }.onFailure { error ->
+                _state.update { current ->
+                    if (current.date != cmd.date) current
+                    else current.copy(
+                        weightError = error.messageRes(
+                            if (cmd.kg == null) R.string.weight_clear_failed else R.string.weight_save_failed,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    private fun weightEpoch(date: String) = weightEpochs[date] ?: 0
+
+    private fun bumpWeightEpoch(date: String) {
+        weightEpochs[date] = weightEpoch(date) + 1
     }
 
     fun requestDelete(entry: DiaryEntry) = _state.update { it.copy(pendingDelete = entry, deleteError = null) }
@@ -173,6 +200,8 @@ class DiaryViewModel(
                 .onFailure { _state.update { it.copy(pendingDelete = null, deleteError = R.string.delete_entry_failed) } }
         }
     }
+
+    private data class WeightWrite(val date: String, val kg: Double?)
 
     private companion object {
         const val KEY_DATE = "date"

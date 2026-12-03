@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -72,7 +73,6 @@ fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit:
         onCancelDelete = viewModel::cancelDelete,
         onConfirmDelete = viewModel::confirmDelete,
         onWeightInput = viewModel::onWeightInput,
-        onSaveWeight = viewModel::saveWeight,
         onClearWeight = viewModel::clearWeight,
         onRetry = viewModel::retry,
     )
@@ -91,7 +91,6 @@ fun DiaryScreen(
     onCancelDelete: () -> Unit,
     onConfirmDelete: () -> Unit,
     onWeightInput: (String) -> Unit,
-    onSaveWeight: () -> Unit,
     onClearWeight: () -> Unit,
     onRetry: () -> Unit,
 ) {
@@ -149,7 +148,7 @@ fun DiaryScreen(
         when {
             state.loadFailed -> item { ErrorWithRetry(R.string.diary_read_error, onRetry) }
             !state.dayReady -> item { CenteredMessage(stringResource(R.string.loading)) }
-            else -> dayContent(state, onAdd, onEdit, onRequestDelete, onWeightInput, onSaveWeight, onClearWeight)
+            else -> dayContent(state, onAdd, onEdit, onRequestDelete, onWeightInput, onClearWeight)
         }
     }
 
@@ -181,7 +180,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
     onEdit: (String) -> Unit,
     onRequestDelete: (DiaryEntry) -> Unit,
     onWeightInput: (String) -> Unit,
-    onSaveWeight: () -> Unit,
     onClearWeight: () -> Unit,
 ) {
     item {
@@ -199,10 +197,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
         WeightCard(
             input = state.weightInput,
             errorRes = state.weightError,
-            statusRes = state.weightStatus,
             canClear = state.storedWeightKg != null || state.weightInput.isNotBlank(),
             onInput = onWeightInput,
-            onSave = onSaveWeight,
             onClear = onClearWeight,
         )
     }
@@ -229,14 +225,16 @@ private fun EntryCard(entry: DiaryEntry, onEdit: (String) -> Unit, onDelete: (Di
 private fun WeightCard(
     input: String,
     errorRes: Int?,
-    statusRes: Int?,
     canClear: Boolean,
     onInput: (String) -> Unit,
-    onSave: () -> Unit,
     onClear: () -> Unit,
 ) {
     AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
             AppTextField(
                 label = stringResource(R.string.weight_label),
                 value = input,
@@ -244,12 +242,16 @@ private fun WeightCard(
                 errorRes = errorRes,
                 keyboardType = KeyboardType.Decimal,
                 imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                modifier = Modifier.weight(1f),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SecondaryButton(stringResource(R.string.save), onSave)
-                if (canClear) TextButton(onClick = onClear, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.weight_clear)) }
+            if (canClear) {
+                IconButton(
+                    onClick = onClear,
+                    modifier = Modifier.padding(top = 4.dp).size(48.dp),
+                ) {
+                    Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.weight_clear))
+                }
             }
-            statusRes?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) }
         }
     }
 }

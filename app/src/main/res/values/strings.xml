@@ -65,9 +65,6 @@
   <string name="diary_pick_confirm">Выбрать</string>
   <string name="weight_label">Вес тела, кг</string>
   <string name="weight_clear">Очистить</string>
-  <string name="weight_saved">Вес сохранён</string>
-  <string name="weight_cleared">Вес удалён</string>
-  <string name="weight_enter_or_clear">Введите вес или нажмите «Очистить».</string>
   <string name="weight_save_failed">Не удалось сохранить вес</string>
   <string name="weight_clear_failed">Не удалось очистить вес</string>
   <string name="delete_entry_title">Удалить запись?</string>
