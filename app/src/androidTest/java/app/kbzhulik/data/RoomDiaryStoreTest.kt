@@ -55,16 +55,16 @@ class RoomDiaryStoreTest {
     }
 
     @Test
-    fun snapshotSurvivesDictionaryEditAndRestart() = runTest {
+    fun dictionaryEditUpdatesPortionAndSurvivesRestart() = runTest {
         val (oatmeal, recipe) = porridge()
         val entry = service.addEntry("2026-12-02", FoodKind.Recipe, recipe, 125.0)
         service.saveProduct(ProductInput(id = oatmeal, name = "Овсянка", kcal = 400.0, protein = 13.0, fat = 7.0, carbs = 62.0))
 
-        // Новое подключение к тому же хранилищу видит записанную порцию без изменений.
         val stored = assertNotNull(RoomDiaryStore(db).entry(entry.id))
-        assertEquals("148", Format.kcal(Nutrition.entry(stored).kcal))
+        assertEquals(125.0, stored.portionGrams)
+        assertEquals("160", Format.kcal(Nutrition.entry(stored).kcal))
         service.updateEntry(entry.id, 250.0)
-        assertEquals("296", Format.kcal(Nutrition.entry(assertNotNull(service.getEntry(entry.id))).kcal))
+        assertEquals("320", Format.kcal(Nutrition.entry(assertNotNull(service.getEntry(entry.id))).kcal))
     }
 
     @Test

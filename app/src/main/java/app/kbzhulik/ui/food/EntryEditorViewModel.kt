@@ -42,7 +42,7 @@ data class EntryEditorUiState(
     /** Масса одной доли исходной позиции. `null`, если блюдо уже не найти. */
     val unitGrams: Double? = null,
     val edited: PortionField = PortionField.Grams,
-    /** Явно выбранная другая позиция. `null` — остаётся позиция записи со своим снимком. */
+    /** Явно выбранная другая позиция. `null` — остаётся позиция записи, имя и КБЖУ уже из словаря. */
     val selection: FoodSelection? = null,
     @StringRes val gramsError: Int? = null,
     @StringRes val shareError: Int? = null,

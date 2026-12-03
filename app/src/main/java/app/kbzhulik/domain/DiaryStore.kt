@@ -18,6 +18,9 @@ interface DiaryStore {
     suspend fun entriesOn(date: String): List<DiaryEntry>
     suspend fun entry(id: String): DiaryEntry?
     suspend fun allEntries(): List<DiaryEntry>
+
+    /** Записи, которые ссылаются на позицию [foodId] вида [kind]. */
+    suspend fun entriesOf(kind: FoodKind, foodId: String): List<DiaryEntry>
     suspend fun putEntry(entry: DiaryEntry)
     suspend fun deleteEntry(id: String)
 

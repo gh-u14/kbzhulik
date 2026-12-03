@@ -27,29 +27,128 @@ class DiaryServiceTest {
     }
 
     @Test
-    fun `контрольный пример - снимок порции переживает правку словаря`() = runTest {
+    fun `контрольный пример - правка овсянки меняет порцию каши`() = runTest {
         val (oatmeal, porridge) = oatmealPorridge()
         val entry = service.addEntry("2026-12-02", FoodKind.Recipe, porridge, 125.0)
         assertEquals("148", Format.kcal(Nutrition.entry(entry).kcal))
+        assertEquals("5,2", Format.macro(Nutrition.entry(entry).protein))
+        assertEquals("2,8", Format.macro(Nutrition.entry(entry).fat))
+        assertEquals("24,8", Format.macro(Nutrition.entry(entry).carbs))
 
-        // Меняем калорийность овсянки в словаре.
         service.saveProduct(ProductInput(id = oatmeal, name = "Овсянка", kcal = 400.0, protein = 13.0, fat = 7.0, carbs = 62.0))
         val stored = assertNotNull(service.getEntry(entry.id))
-        assertEquals("148", Format.kcal(Nutrition.entry(stored).kcal))
+        assertEquals(125.0, stored.portionGrams)
+        assertEquals("160", Format.kcal(Nutrition.entry(stored).kcal))
+        assertEquals("5,2", Format.macro(Nutrition.entry(stored).protein))
+        assertEquals("2,8", Format.macro(Nutrition.entry(stored).fat))
+        assertEquals("24,8", Format.macro(Nutrition.entry(stored).carbs))
 
-        // Меняем только массу: расчёт идёт по снимку, а не по новому значению овсянки.
         service.updateEntry(entry.id, 250.0)
         val resized = assertNotNull(service.getEntry(entry.id))
-        assertEquals("296", Format.kcal(Nutrition.entry(resized).kcal))
-        assertEquals(entry.per100, resized.per100)
+        assertEquals(250.0, resized.portionGrams)
+        assertEquals("320", Format.kcal(Nutrition.entry(resized).kcal))
 
-        // Новые порции блюда считаются по новому значению продукта.
         val fresh = service.addEntry("2026-12-02", FoodKind.Recipe, porridge, 125.0)
         assertEquals("160", Format.kcal(Nutrition.entry(fresh).kcal))
+        assertEquals(480.0, Nutrition.summarize(service.loadDay("2026-12-02").entries).kcal, 1e-9)
     }
 
     @Test
-    fun `явный выбор другой позиции создаёт новый снимок`() = runTest {
+    fun `правка блюда меняет добавленную порцию и не трогает чужую`() = runTest {
+        val (oatmeal, porridge) = oatmealPorridge()
+        val recipe = assertNotNull(service.getRecipe(porridge))
+        val entry = service.addEntry("2026-12-02", FoodKind.Recipe, porridge, 125.0)
+        val direct = service.addEntry("2026-12-02", FoodKind.Product, oatmeal, 100.0)
+
+        service.saveRecipe(
+            RecipeInput(
+                id = porridge,
+                name = "Овсяная каша",
+                ingredients = recipe.ingredients,
+                cookedWeightGrams = 200.0,
+            ),
+        )
+
+        val shown = assertNotNull(service.getEntry(entry.id))
+        assertEquals("Овсяная каша", shown.nameSnapshot)
+        assertEquals(125.0, shown.portionGrams)
+        assertEquals("185", Format.kcal(Nutrition.entry(shown).kcal))
+        val untouched = assertNotNull(service.getEntry(direct.id))
+        assertEquals("Овсянка", untouched.nameSnapshot)
+        assertEquals(100.0, untouched.portionGrams)
+        assertEquals(370.0, Nutrition.entry(untouched).kcal, 1e-9)
+    }
+
+    @Test
+    fun `правка продукта меняет его порции и не трогает чужую`() = runTest {
+        val apple = service.saveProduct(ProductInput(name = "Яблоко", kcal = 52.0, protein = 0.3, fat = 0.2, carbs = 14.0))
+        val rice = service.saveProduct(ProductInput(name = "Рис", kcal = 130.0, protein = 2.7, fat = 0.3, carbs = 28.0))
+        val first = service.addEntry("2026-12-01", FoodKind.Product, apple, 150.0)
+        val second = service.addEntry("2026-12-02", FoodKind.Product, apple, 50.0)
+        val neighbor = service.addEntry("2026-12-02", FoodKind.Product, rice, 100.0)
+        assertEquals(78.0, Nutrition.entry(first).kcal, 1e-9)
+
+        service.saveProduct(ProductInput(id = apple, name = "Яблоко зелёное", kcal = 60.0, protein = 0.3, fat = 0.2, carbs = 14.0))
+
+        val updated = assertNotNull(service.getEntry(first.id))
+        assertEquals("Яблоко зелёное", updated.nameSnapshot)
+        assertEquals(150.0, updated.portionGrams)
+        assertEquals(90.0, Nutrition.entry(updated).kcal, 1e-9)
+        val otherDay = assertNotNull(service.getEntry(second.id))
+        assertEquals("Яблоко зелёное", otherDay.nameSnapshot)
+        assertEquals(50.0, otherDay.portionGrams)
+        assertEquals(30.0, Nutrition.entry(otherDay).kcal, 1e-9)
+        val untouched = assertNotNull(service.getEntry(neighbor.id))
+        assertEquals("Рис", untouched.nameSnapshot)
+        assertEquals(100.0, untouched.portionGrams)
+        assertEquals(130.0, Nutrition.entry(untouched).kcal, 1e-9)
+    }
+
+    @Test
+    fun `запись архивной позиции следует правке, новая порция отклоняется`() = runTest {
+        val (oatmeal, porridge) = oatmealPorridge()
+        val entry = service.addEntry("2026-12-02", FoodKind.Recipe, porridge, 125.0)
+        service.saveProduct(ProductInput(id = oatmeal, name = "Овсянка", kcal = 400.0, protein = 13.0, fat = 7.0, carbs = 62.0))
+        service.archiveFood(FoodKind.Recipe, porridge)
+
+        assertEquals("160", Format.kcal(Nutrition.entry(assertNotNull(service.getEntry(entry.id))).kcal))
+        assertEquals(
+            DomainError.RecipeUnavailable,
+            assertFailsWith<DomainException> { service.addEntry("2026-12-02", FoodKind.Recipe, porridge, 125.0) }.error,
+        )
+
+        service.restoreFood(FoodKind.Recipe, porridge)
+        val recipe = assertNotNull(service.getRecipe(porridge))
+        service.saveRecipe(
+            RecipeInput(id = porridge, name = "Новая каша", ingredients = recipe.ingredients, cookedWeightGrams = recipe.cookedWeightGrams),
+        )
+        val restored = assertNotNull(service.getEntry(entry.id))
+        assertEquals("Новая каша", restored.nameSnapshot)
+        assertEquals(125.0, restored.portionGrams)
+        assertEquals("160", Format.kcal(Nutrition.entry(restored).kcal))
+    }
+
+    @Test
+    fun `удаление блюда из архива не откатывает КБЖУ к моменту добавления`() = runTest {
+        val (oatmeal, porridge) = oatmealPorridge()
+        val entry = service.addEntry("2026-12-02", FoodKind.Recipe, porridge, 125.0)
+        service.saveProduct(ProductInput(id = oatmeal, name = "Овсянка", kcal = 400.0, protein = 13.0, fat = 7.0, carbs = 62.0))
+        val recipe = assertNotNull(service.getRecipe(porridge))
+        service.saveRecipe(
+            RecipeInput(id = porridge, name = "Овсяная каша", ingredients = recipe.ingredients, cookedWeightGrams = recipe.cookedWeightGrams),
+        )
+        service.archiveFood(FoodKind.Recipe, porridge)
+        service.deleteFood(FoodKind.Recipe, porridge)
+
+        assertNull(service.getRecipe(porridge))
+        val kept = assertNotNull(service.getEntry(entry.id))
+        assertEquals("Овсяная каша", kept.nameSnapshot)
+        assertEquals(125.0, kept.portionGrams)
+        assertEquals("160", Format.kcal(Nutrition.entry(kept).kcal))
+    }
+
+    @Test
+    fun `явный выбор другой позиции дальше следует уже ей`() = runTest {
         val (oatmeal, porridge) = oatmealPorridge()
         val entry = service.addEntry("2026-12-02", FoodKind.Recipe, porridge, 125.0)
         service.updateEntry(entry.id, 100.0, FoodRef(FoodKind.Product, oatmeal))
@@ -58,6 +157,72 @@ class DiaryServiceTest {
         assertEquals(oatmeal, changed.foodId)
         assertEquals("Овсянка", changed.nameSnapshot)
         assertEquals(370.0, changed.per100.kcal)
+
+        service.saveProduct(ProductInput(id = oatmeal, name = "Овсянка крупная", kcal = 400.0, protein = 13.0, fat = 7.0, carbs = 62.0))
+        val recipe = assertNotNull(service.getRecipe(porridge))
+        service.saveRecipe(
+            RecipeInput(id = porridge, name = "Другая каша", ingredients = recipe.ingredients, cookedWeightGrams = recipe.cookedWeightGrams),
+        )
+        val followed = assertNotNull(service.getEntry(entry.id))
+        assertEquals(FoodKind.Product, followed.foodKind)
+        assertEquals("Овсянка крупная", followed.nameSnapshot)
+        assertEquals(100.0, followed.portionGrams)
+        assertEquals(400.0, Nutrition.entry(followed).kcal, 1e-9)
+    }
+
+    @Test
+    fun `импорт старого снимка показывает словарь, смена массы обновляет запас`() = runTest {
+        val oatmeal = Product("p1", "Овсянка", 370.0, 13.0, 7.0, 62.0, archived = false, createdAt = 1, updatedAt = 1, lastUsedAt = null)
+        val water = Product("p2", "Вода", 0.0, 0.0, 0.0, 0.0, archived = false, createdAt = 1, updatedAt = 1, lastUsedAt = null)
+        val recipe = Recipe(
+            "r1",
+            "Каша",
+            listOf(RecipeIngredient("p1", 80.0), RecipeIngredient("p2", 220.0)),
+            cookedWeightGrams = 250.0,
+            archived = false,
+            createdAt = 1,
+            updatedAt = 1,
+            lastUsedAt = null,
+        )
+        val stale = DiaryEntry(
+            id = "e1",
+            date = "2026-12-02",
+            foodKind = FoodKind.Recipe,
+            foodId = "r1",
+            nameSnapshot = "Каша",
+            portionGrams = 125.0,
+            per100 = Nutrients(50.0, 1.0, 1.0, 1.0),
+            createdAt = 5,
+            updatedAt = 5,
+        )
+        service.importBackup(BackupFile(1, "2026-12-02T00:00:00Z", listOf(oatmeal, water), listOf(recipe), listOf(stale), emptyList()))
+
+        assertEquals("148", Format.kcal(Nutrition.entry(assertNotNull(service.getEntry("e1"))).kcal))
+        service.updateEntry("e1", 250.0)
+        assertEquals("296", Format.kcal(Nutrition.entry(assertNotNull(service.getEntry("e1"))).kcal))
+
+        service.archiveFood(FoodKind.Recipe, "r1")
+        service.deleteFood(FoodKind.Recipe, "r1")
+        val kept = assertNotNull(service.getEntry("e1"))
+        assertEquals(118.4, kept.per100.kcal, 1e-9)
+        assertEquals("296", Format.kcal(Nutrition.entry(kept).kcal))
+    }
+
+    @Test
+    fun `несчитаемое блюдо оставляет имя блюда и КБЖУ снимка`() = runTest {
+        val (_, porridge) = oatmealPorridge()
+        val entry = service.addEntry("2026-12-02", FoodKind.Recipe, porridge, 125.0)
+        val broken = assertNotNull(service.getRecipe(porridge)).copy(
+            name = "Каша новая",
+            ingredients = listOf(RecipeIngredient("missing", 80.0)),
+        )
+        store.putRecipe(broken)
+
+        val shown = assertNotNull(service.getEntry(entry.id))
+        assertEquals("Каша новая", shown.nameSnapshot)
+        assertEquals(125.0, shown.portionGrams)
+        assertEquals("148", Format.kcal(Nutrition.entry(shown).kcal))
+        assertEquals(1, service.loadDay("2026-12-02").entries.size)
     }
 
     @Test

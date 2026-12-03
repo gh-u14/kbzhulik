@@ -76,8 +76,22 @@ object Nutrition {
         return Format.inputNumber(other)
     }
 
+    /** Порция = КБЖУ источника на 100 г × масса записи / 100. */
     fun portion(per100: Nutrients, portionGrams: Double): Nutrients = scale(per100, portionGrams / 100)
 
+    /**
+     * Подставляет источник показа в запись. Граммы не меняет.
+     * [sourceName] == null — позиции нет, остаётся снимок.
+     * Имя есть, а [sourcePer100] == null — блюдо не считается, КБЖУ берутся из снимка.
+     */
+    fun applySource(entry: DiaryEntry, sourceName: String?, sourcePer100: Nutrients?): DiaryEntry {
+        if (sourceName == null) return entry
+        val per100 = sourcePer100 ?: entry.per100
+        if (sourceName == entry.nameSnapshot && per100 == entry.per100) return entry
+        return entry.copy(nameSnapshot = sourceName, per100 = per100)
+    }
+
+    /** КБЖУ записи: [DiaryEntry.per100] уже источник показа — словарь или запасной снимок. */
     fun entry(entry: DiaryEntry): Nutrients = portion(entry.per100, entry.portionGrams)
 
     fun summarize(entries: List<DiaryEntry>): Nutrients = sum(entries.map(::entry))

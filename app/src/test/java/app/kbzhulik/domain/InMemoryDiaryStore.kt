@@ -47,6 +47,10 @@ class InMemoryDiaryStore : DiaryStore {
 
     override suspend fun entry(id: String) = entries[id]
     override suspend fun allEntries() = entries.values.toList()
+
+    override suspend fun entriesOf(kind: FoodKind, foodId: String) =
+        entries.values.filter { it.foodKind == kind && it.foodId == foodId }
+            .sortedWith(compareBy({ it.createdAt }, { it.id }))
     override suspend fun putEntry(entry: DiaryEntry) {
         entries[entry.id] = entry
     }

@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
 
 class BackupTest {
     /** Файл в том виде, как его пишет `JSON.stringify` в PWA: целые числа без «.0». */
@@ -131,5 +132,30 @@ class BackupTest {
     @Test
     fun `имя файла содержит дату`() {
         assertEquals("kbzhulik-2026-12-02.json", Backup.filename("2026-12-02"))
+    }
+
+    @Test
+    fun `экспорт после правки словаря пишет новые КБЖУ записи`() = runTest {
+        val store = InMemoryDiaryStore()
+        var counter = 0
+        val service = DiaryService(store, now = { 1_000L }, newId = { "id-${++counter}" })
+        val oatmeal = service.saveProduct(ProductInput(name = "Овсянка", kcal = 370.0, protein = 13.0, fat = 7.0, carbs = 62.0))
+        val water = service.saveProduct(ProductInput(name = "Вода", kcal = 0.0, protein = 0.0, fat = 0.0, carbs = 0.0))
+        val porridge = service.saveRecipe(
+            RecipeInput(
+                name = "Каша",
+                ingredients = listOf(RecipeIngredient(oatmeal, 80.0), RecipeIngredient(water, 220.0)),
+                cookedWeightGrams = 250.0,
+            ),
+        )
+        service.addEntry("2026-12-02", FoodKind.Recipe, porridge, 125.0)
+        service.saveProduct(ProductInput(id = oatmeal, name = "Овсянка", kcal = 400.0, protein = 13.0, fat = 7.0, carbs = 62.0))
+
+        val exported = service.exportBackup(Instant.parse("2026-12-02T00:00:00Z"))
+        val again = parseOk(Backup.toJson(exported))
+        assertEquals(1, again.formatVersion)
+        assertEquals(128.0, again.entries.single().per100.kcal, 1e-9)
+        assertEquals("Каша", again.entries.single().nameSnapshot)
+        assertEquals(125.0, again.entries.single().portionGrams)
     }
 }

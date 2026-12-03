@@ -54,6 +54,9 @@ class RoomDiaryStore(private val db: AppDatabase) : DiaryStore {
 
     override suspend fun allEntries(): List<DiaryEntry> = diary.all().map { it.toDomain() }
 
+    override suspend fun entriesOf(kind: FoodKind, foodId: String): List<DiaryEntry> =
+        diary.ofFood(kind.json, foodId).map { it.toDomain() }
+
     override suspend fun putEntry(entry: DiaryEntry) = diary.upsert(entry.toEntity())
 
     override suspend fun deleteEntry(id: String) = diary.delete(id)

@@ -87,6 +87,29 @@ class NutritionTest {
     }
 
     @Test
+    fun `порция записи считается по источнику, снимок остаётся если источника нет`() {
+        val entry = DiaryEntry(
+            id = "e",
+            date = "2026-12-02",
+            foodKind = FoodKind.Recipe,
+            foodId = "r",
+            nameSnapshot = "Каша",
+            portionGrams = 125.0,
+            per100 = Nutrients(118.4, 4.16, 2.24, 19.84),
+            createdAt = 0,
+            updatedAt = 0,
+        )
+        val live = Nutrition.applySource(entry, "Каша", Nutrients(128.0, 4.16, 2.24, 19.84))
+        assertEquals(125.0, live.portionGrams)
+        assertEquals("160", Format.kcal(Nutrition.entry(live).kcal))
+        val gone = Nutrition.applySource(entry, null, null)
+        assertEquals("148", Format.kcal(Nutrition.entry(gone).kcal))
+        val broken = Nutrition.applySource(entry, "Каша новая", null)
+        assertEquals("Каша новая", broken.nameSnapshot)
+        assertEquals("148", Format.kcal(Nutrition.entry(broken).kcal))
+    }
+
+    @Test
     fun `блюдо считается по текущим значениям продуктов, архивный продукт не мешает`() {
         val product = Product("p", "Овсянка", 370.0, 13.0, 7.0, 62.0, archived = true, createdAt = 0, updatedAt = 0, lastUsedAt = null)
         val recipe = Recipe("r", "Каша", listOf(RecipeIngredient("p", 80.0)), 250.0, false, 0, 0, null)

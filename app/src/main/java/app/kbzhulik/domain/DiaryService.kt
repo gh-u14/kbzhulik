@@ -21,7 +21,8 @@ data class RecipeInput(
 
 /**
  * Операции над словарём, дневником, весом и резервной копией.
- * Повторяет `project_k/src/db/repository.ts`.
+ * Формулы и файл версии 1 совпадают с `project_k`.
+ * Пока позиция есть в базе, день считается по ней, а не по запасному снимку.
  */
 class DiaryService(
     private val store: DiaryStore,
@@ -29,6 +30,49 @@ class DiaryService(
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
     private class ResolvedFood(val name: String, val per100: Nutrients)
+
+    /** Словарь на момент чтения: по нему показывается день и обновляется запасной снимок. */
+    private class Foods(
+        val products: Map<String, Product>,
+        val recipes: Map<String, Recipe>,
+    ) {
+        fun present(entry: DiaryEntry): DiaryEntry {
+            val name = when (entry.foodKind) {
+                FoodKind.Product -> products[entry.foodId]?.name
+                FoodKind.Recipe -> recipes[entry.foodId]?.name
+            }
+            val per100 = when (entry.foodKind) {
+                FoodKind.Product -> products[entry.foodId]?.per100
+                FoodKind.Recipe -> recipes[entry.foodId]?.let { Nutrition.recipePer100(it, products) }
+            }
+            return Nutrition.applySource(entry, name, per100)
+        }
+    }
+
+    private suspend fun foods() = Foods(
+        store.products().associateBy { it.id },
+        store.recipes().associateBy { it.id },
+    )
+
+    private suspend fun writeSnapshots(entries: List<DiaryEntry>, foods: Foods) {
+        for (entry in entries) {
+            val shown = foods.present(entry)
+            if (shown.nameSnapshot != entry.nameSnapshot || shown.per100 != entry.per100) {
+                store.putEntry(shown)
+            }
+        }
+    }
+
+    /** Записи этого продукта и блюд, в состав которых он входит. */
+    private suspend fun entriesTouching(productId: String, foods: Foods): List<DiaryEntry> {
+        val result = ArrayList(store.entriesOf(FoodKind.Product, productId))
+        for (recipe in foods.recipes.values) {
+            if (recipe.ingredients.any { it.productId == productId }) {
+                result += store.entriesOf(FoodKind.Recipe, recipe.id)
+            }
+        }
+        return result
+    }
 
     private fun assertPortion(grams: Double) {
         if (!grams.isFinite() || !(grams > 0)) throw DomainException(DomainError.InvalidPortion)
@@ -97,16 +141,19 @@ class DiaryService(
         val at = now()
         if (input.id != null) {
             val existing = store.product(input.id) ?: throw DomainException(DomainError.ProductNotFound)
-            store.putProduct(
-                existing.copy(
-                    name = name,
-                    kcal = input.kcal,
-                    protein = input.protein,
-                    fat = input.fat,
-                    carbs = input.carbs,
-                    updatedAt = at,
-                ),
+            val updated = existing.copy(
+                name = name,
+                kcal = input.kcal,
+                protein = input.protein,
+                fat = input.fat,
+                carbs = input.carbs,
+                updatedAt = at,
             )
+            store.transaction {
+                store.putProduct(updated)
+                val current = foods()
+                writeSnapshots(entriesTouching(updated.id, current), current)
+            }
             return existing.id
         }
         val id = newId()
@@ -142,9 +189,17 @@ class DiaryService(
         val at = now()
         if (input.id != null) {
             val existing = store.recipe(input.id) ?: throw DomainException(DomainError.RecipeNotFound)
-            store.putRecipe(
-                existing.copy(name = name, ingredients = ingredients, cookedWeightGrams = input.cookedWeightGrams, updatedAt = at),
+            val updated = existing.copy(
+                name = name,
+                ingredients = ingredients,
+                cookedWeightGrams = input.cookedWeightGrams,
+                updatedAt = at,
             )
+            store.transaction {
+                store.putRecipe(updated)
+                val current = foods()
+                writeSnapshots(store.entriesOf(FoodKind.Recipe, updated.id), current)
+            }
             return existing.id
         }
         val id = newId()
@@ -188,7 +243,8 @@ class DiaryService(
     }
 
     /**
-     * Удаляет архивную позицию навсегда. Записи дневника не меняет: у них свой снимок.
+     * Удаляет архивную позицию навсегда. Записи дневника не стирает:
+     * дальше день показывает запасной снимок, совпадающий с последним сохранением позиции.
      * Продукт, который ещё входит в блюдо, не удаляется.
      */
     suspend fun deleteFood(kind: FoodKind, id: String) {
@@ -207,14 +263,17 @@ class DiaryService(
 
     // ---------- дневник ----------
 
-    suspend fun loadDay(date: String): DayData = DayData(
-        entries = store.entriesOn(date),
-        weight = store.weight(date),
-    )
+    suspend fun loadDay(date: String): DayData {
+        val current = foods()
+        return DayData(
+            entries = store.entriesOn(date).map(current::present),
+            weight = store.weight(date),
+        )
+    }
 
-    suspend fun getEntry(id: String): DiaryEntry? = store.entry(id)
+    suspend fun getEntry(id: String): DiaryEntry? = store.entry(id)?.let { foods().present(it) }
 
-    /** Записывает порцию со снимком КБЖУ на 100 г и обновляет `lastUsedAt` одной транзакцией. */
+    /** Записывает порцию, запасной снимок текущих КБЖУ и `lastUsedAt` одной транзакцией. Архивную позицию нельзя. */
     suspend fun addEntry(date: String, kind: FoodKind, foodId: String, portionGrams: Double): DiaryEntry {
         if (!DateKeys.isValid(date)) throw DomainException(DomainError.InvalidDate)
         assertPortion(portionGrams)
@@ -239,8 +298,9 @@ class DiaryService(
     }
 
     /**
-     * Меняет массу порции. Без [food] расчёт идёт по сохранённому снимку.
-     * Явно выбранная позиция создаёт новый снимок.
+     * Меняет массу порции. Без [food] запись остаётся на той же позиции:
+     * расчёт и запасной снимок берутся из текущего словаря, если позиция ещё есть.
+     * Явный выбор перепривязывает запись, и дальше она следует уже новой позиции.
      */
     suspend fun updateEntry(id: String, portionGrams: Double, food: FoodRef? = null) {
         val existing = store.entry(id) ?: throw DomainException(DomainError.EntryNotFound)
@@ -263,7 +323,8 @@ class DiaryService(
             }
             return
         }
-        store.putEntry(existing.copy(portionGrams = portionGrams, updatedAt = at))
+        val shown = foods().present(existing)
+        store.putEntry(shown.copy(portionGrams = portionGrams, updatedAt = at))
     }
 
     suspend fun deleteEntry(id: String) = store.deleteEntry(id)
@@ -281,14 +342,19 @@ class DiaryService(
 
     // ---------- резервная копия ----------
 
-    suspend fun exportBackup(at: Instant = Instant.ofEpochMilli(now())): BackupFile =
-        Backup.create(
-            products = store.products(),
-            recipes = store.recipes(),
-            entries = store.allEntries(),
+    /** В файл пишется то, что день показывает сейчас: словарь, если позиция есть, иначе снимок. */
+    suspend fun exportBackup(at: Instant = Instant.ofEpochMilli(now())): BackupFile {
+        val products = store.products()
+        val recipes = store.recipes()
+        val current = Foods(products.associateBy { it.id }, recipes.associateBy { it.id })
+        return Backup.create(
+            products = products,
+            recipes = recipes,
+            entries = store.allEntries().map(current::present),
             weights = store.allWeights(),
             exportedAt = at,
         )
+    }
 
     /** Заменяет все данные одной транзакцией. Ошибка внутри оставляет прежние строки. */
     suspend fun importBackup(data: BackupFile) {
