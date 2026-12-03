@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -45,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -210,24 +214,77 @@ fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -
     )
 }
 
-/** Крупная основная кнопка, не ниже 52 dp. Угол — большой радиус темы, не капсула токена. */
+private val PrimaryButtonHeight = 52.dp
+private val SecondaryButtonHeight = 48.dp
+
+/** «Добавить еду», «Новый продукт», «Новое блюдо»: при большом радиусе торцы полукруглые. */
+private val CapsuleButtonHeight = 40.dp
+
+/** «Сегодня». */
+private val TodayButtonHeight = 32.dp
+
+/**
+ * Горизонталь остаётся библиотечной, иначе «Сегодня» станет уже подписи.
+ * Вертикаль нулевая: внутреннее поле не держит прежние 52 и 48 dp.
+ * При крупном шрифте кнопку растит текст, не этот отступ.
+ */
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+private fun shortButtonContentPadding(): PaddingValues {
+    val direction = LocalLayoutDirection.current
+    val base = ButtonDefaults.ContentPadding
+    return PaddingValues(
+        start = base.calculateStartPadding(direction),
+        top = 0.dp,
+        end = base.calculateEndPadding(direction),
+        bottom = 0.dp,
+    )
+}
+
+/**
+ * Крупная основная кнопка, не ниже 52 dp. Угол — большой радиус темы, не капсула токена.
+ * `compact` — видимые 40 dp при том же радиусе. Касание остаётся не меньше 48 dp:
+ * лишние dp — пустое поле вокруг плашки, его добавляет сама кнопка Material.
+ */
+@Composable
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    compact: Boolean = false,
+) {
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = if (compact) CapsuleButtonHeight else PrimaryButtonHeight),
         shape = MaterialTheme.shapes.large,
+        contentPadding = if (compact) shortButtonContentPadding() else ButtonDefaults.ContentPadding,
     ) { Text(text) }
 }
 
+/**
+ * Контурная кнопка не ниже 48 dp, большой радиус.
+ * `compact` — «Сегодня»: видимые 32 dp, малый радиус, ширина по подписи.
+ * Касание не меньше 48 dp — пустое поле вокруг плашки.
+ */
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun SecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    compact: Boolean = false,
+) {
     androidx.compose.material3.OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 48.dp),
-        shape = MaterialTheme.shapes.large,
+        modifier = modifier.heightIn(
+            min = if (compact) TodayButtonHeight else SecondaryButtonHeight,
+        ),
+        shape = if (compact) MaterialTheme.shapes.small else MaterialTheme.shapes.large,
+        contentPadding = if (compact) shortButtonContentPadding() else ButtonDefaults.ContentPadding,
     ) { Text(text) }
 }
 

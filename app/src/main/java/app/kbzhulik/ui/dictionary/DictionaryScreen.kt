@@ -88,8 +88,18 @@ fun DictionaryScreen(
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                PrimaryButton(stringResource(R.string.new_product), { onNew(FoodKind.Product) }, Modifier.weight(1f))
-                PrimaryButton(stringResource(R.string.new_recipe), { onNew(FoodKind.Recipe) }, Modifier.weight(1f))
+                PrimaryButton(
+                    stringResource(R.string.new_product),
+                    { onNew(FoodKind.Product) },
+                    Modifier.weight(1f),
+                    compact = true,
+                )
+                PrimaryButton(
+                    stringResource(R.string.new_recipe),
+                    { onNew(FoodKind.Recipe) },
+                    Modifier.weight(1f),
+                    compact = true,
+                )
             }
         }
         item {

@@ -148,7 +148,12 @@ fun DiaryScreen(
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                SecondaryButton(stringResource(R.string.diary_today), onToday, enabled = state.date != state.today)
+                SecondaryButton(
+                    stringResource(R.string.diary_today),
+                    onToday,
+                    enabled = state.date != state.today,
+                    compact = true,
+                )
             }
         }
         when {
@@ -190,7 +195,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
     item {
         NutrientTotals(Nutrition.summarize(state.entries))
     }
-    item { PrimaryButton(stringResource(R.string.diary_add_food), onAdd) }
+    item { PrimaryButton(stringResource(R.string.diary_add_food), onAdd, compact = true) }
     if (state.entries.isEmpty()) {
         item { CenteredMessage(stringResource(R.string.diary_empty)) }
     }
