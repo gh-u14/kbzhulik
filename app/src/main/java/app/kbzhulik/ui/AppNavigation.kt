@@ -1,6 +1,8 @@
 package app.kbzhulik.ui
 
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -38,6 +40,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -125,8 +128,9 @@ private val topLevel = listOf(
 )
 
 /**
- * Нижний запас прокрутки дневника, словаря и настроек: высота капсулы, зазор и inset
- * системной панели. Ноль на маршрутах без капсулы. Это не обрезка списка.
+ * Нижний запас прокрутки дневника, словаря и настроек: высота капсулы, зазор 8 dp,
+ * inset системной панели и ещё [CapsuleListGap], чтобы последний элемент не упирался в капсулу.
+ * Ноль на маршрутах без капсулы. Это не обрезка списка.
  */
 internal val LocalNavigationScrollSpare = compositionLocalOf { 0.dp }
 
@@ -150,8 +154,8 @@ fun AppRoot() {
     val hazeState = rememberHazeState()
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val spare = if (showBar) navigationScrollSpare(maxWidth) else 0.dp
-        CompositionLocalProvider(LocalNavigationScrollSpare provides spare) {
+        val barSpace = if (showBar) navigationBarSpace(maxWidth) else null
+        CompositionLocalProvider(LocalNavigationScrollSpare provides (barSpace?.scrollSpare ?: 0.dp)) {
             Scaffold(
                 contentWindowInsets = if (showBar) {
                     WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
@@ -168,7 +172,19 @@ fun AppRoot() {
                         .then(if (showBar) Modifier.hazeSource(hazeState) else Modifier),
                 )
             }
-            if (showBar) {
+            if (barSpace != null) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(barSpace.scrimHeight)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                1f to MaterialTheme.colorScheme.scrim.copy(alpha = BarScrimAlpha),
+                            ),
+                        ),
+                )
                 FloatingNavigationBar(
                     destination = destination,
                     hazeState = hazeState,
@@ -251,14 +267,21 @@ private fun navigationCapsuleWidth(screenWidth: Dp): Dp {
     return (screenWidth - horizontal - CapsuleSideMargin * 2).coerceAtLeast(0.dp)
 }
 
-/** Высота капсулы, зазор 8 dp и та часть системной панели, которую не закрыла клавиатура. */
+private class BarSpace(val scrimHeight: Dp, val scrollSpare: Dp)
+
+/** Капсула, зазор под ней и лёгкое затемнение до края экрана. В запас прокрутки добавлен [CapsuleListGap]. */
 @Composable
-private fun navigationScrollSpare(screenWidth: Dp): Dp {
+private fun navigationBarSpace(screenWidth: Dp): BarSpace {
     val density = LocalDensity.current
     val navBottom = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
     val imeBottom = with(density) { WindowInsets.ime.getBottom(this).toDp() }
-    val belowCapsule = (maxOf(navBottom, imeBottom) - imeBottom).coerceAtLeast(0.dp)
-    return navigationCapsuleHeight(navigationCapsuleWidth(screenWidth)) + CapsuleBottomGap + belowCapsule
+    val bottomLift = maxOf(navBottom, imeBottom)
+    val capsule = navigationCapsuleHeight(navigationCapsuleWidth(screenWidth))
+    val listInset = (bottomLift - imeBottom).coerceAtLeast(0.dp)
+    return BarSpace(
+        scrimHeight = capsule + CapsuleBottomGap + bottomLift,
+        scrollSpare = capsule + CapsuleBottomGap + listInset + CapsuleListGap,
+    )
 }
 
 @Composable
@@ -290,7 +313,9 @@ private val CapsuleSideMargin = 16.dp
 private val CapsuleBottomGap = 8.dp
 private val CapsuleShadow = 3.dp
 private val CapsuleBlurRadius = 20.dp
+private val CapsuleListGap = 16.dp
 private const val CapsuleAlpha = 0.75f
+private const val BarScrimAlpha = 0.12f
 private val NavItemSpacing = 8.dp
 private val NavIconSize = 24.dp
 private val NavIndicatorHeight = 32.dp

@@ -1,6 +1,5 @@
 package app.kbzhulik.ui.settings
 
-import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +18,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.BuildConfig
 import app.kbzhulik.R
-import app.kbzhulik.data.ApkInstall
 import app.kbzhulik.domain.Backup
 import app.kbzhulik.domain.BackupSummary
 import app.kbzhulik.domain.DateKeys
@@ -54,34 +51,6 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     }
     val openDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.readBackup(uri)
-    }
-    val context = LocalContext.current
-    val installLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
-    fun launchInstall() {
-        val file = viewModel.downloadedApk()
-        if (file == null) {
-            viewModel.noteInstallFailed()
-            return
-        }
-        viewModel.onInstallOpened()
-        try {
-            installLauncher.launch(ApkInstall.installIntent(context, file))
-        } catch (_: ActivityNotFoundException) {
-            viewModel.noteInstallFailed()
-        }
-    }
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (ApkInstall.canRequest(context)) launchInstall() else viewModel.noteInstallPermissionNeeded()
-    }
-    LaunchedEffect(state.update) {
-        val ready = state.update as? UpdateState.Ready ?: return@LaunchedEffect
-        if (!ready.promptInstall) return@LaunchedEffect
-        if (ApkInstall.canRequest(context)) {
-            launchInstall()
-        } else {
-            viewModel.noteInstallPermissionNeeded()
-            permissionLauncher.launch(ApkInstall.permissionIntent(context))
-        }
     }
 
     Column(
@@ -138,12 +107,6 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                     onClick = {
                         when (update) {
                             is UpdateState.Available -> viewModel.downloadUpdate()
-                            is UpdateState.Ready -> if (ApkInstall.canRequest(context)) {
-                                launchInstall()
-                            } else {
-                                viewModel.noteInstallPermissionNeeded()
-                                permissionLauncher.launch(ApkInstall.permissionIntent(context))
-                            }
                             else -> viewModel.checkForUpdate()
                         }
                     },
@@ -189,7 +152,6 @@ private fun updateButtonText(update: UpdateState): String = when (update) {
     is UpdateState.Downloading -> update.percent?.let { stringResource(R.string.update_downloading_percent, it) }
         ?: stringResource(R.string.update_downloading)
     is UpdateState.Available -> stringResource(R.string.update_download)
-    is UpdateState.Ready -> stringResource(R.string.update_install)
     else -> stringResource(R.string.update_check)
 }
 
@@ -202,12 +164,8 @@ private fun UpdateStatus(update: UpdateState) {
         )
         is UpdateState.Available -> Text(stringResource(R.string.update_available, update.versionName))
         is UpdateState.Ready -> Text(
-            text = if (update.permissionHint) {
-                stringResource(R.string.update_allow_install)
-            } else {
-                stringResource(R.string.update_ready, update.versionName)
-            },
-            color = if (update.permissionHint) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            stringResource(R.string.update_ready, update.versionName),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         is UpdateState.Failed -> Text(stringResource(update.messageRes), color = MaterialTheme.colorScheme.error)
         else -> Unit
