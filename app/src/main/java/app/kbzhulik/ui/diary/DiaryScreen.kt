@@ -16,10 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
@@ -62,6 +58,7 @@ import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
+import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.CapsuleButtonHeight
 import app.kbzhulik.ui.common.CenteredMessage
@@ -121,10 +118,10 @@ fun DiaryScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onStatistics) {
-                    Icon(StatisticsIcon, contentDescription = stringResource(R.string.diary_statistics))
+                    Icon(AppIcons.ChartColumn, contentDescription = stringResource(R.string.diary_statistics))
                 }
                 IconButton(onClick = { slider.go(DateKeys.shift(state.date, -1)) }) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.diary_prev_day))
+                    Icon(AppIcons.ChevronLeft, contentDescription = stringResource(R.string.diary_prev_day))
                 }
                 OutlinedButton(
                     onClick = { if (!slider.animating) showPicker = true },
@@ -142,7 +139,7 @@ fun DiaryScreen(
                     )
                 }
                 IconButton(onClick = { slider.go(DateKeys.shift(state.date, 1)) }) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.diary_next_day))
+                    Icon(AppIcons.ChevronRight, contentDescription = stringResource(R.string.diary_next_day))
                 }
                 TodaySquare(
                     day = DateKeys.dayOfMonth(state.today),
@@ -342,7 +339,8 @@ private fun EntryCard(entry: DiaryEntry, onEdit: (String) -> Unit, onDelete: (Di
                 modifier = Modifier.align(Alignment.TopEnd).size(48.dp),
             ) {
                 Icon(
-                    Icons.Filled.Delete,
+                    AppIcons.Trash2,
+                    modifier = Modifier.size(AppIcons.Auxiliary),
                     contentDescription = stringResource(R.string.delete),
                     tint = MaterialTheme.colorScheme.error,
                 )

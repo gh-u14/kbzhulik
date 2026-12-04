@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +42,7 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.DictionaryFilter
 import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
+import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppTextField
 import app.kbzhulik.ui.common.CenteredMessage
@@ -73,7 +72,7 @@ fun ArchiveScreen(viewModel: ArchiveViewModel, onBack: () -> Unit) {
             },
             navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                    Icon(AppIcons.ArrowLeft, contentDescription = stringResource(R.string.back))
                 }
             },
             windowInsets = WindowInsets(0, 0, 0, 0),

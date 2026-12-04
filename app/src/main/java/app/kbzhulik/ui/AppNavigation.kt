@@ -27,10 +27,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -79,6 +75,7 @@ import app.kbzhulik.BuildConfig
 import app.kbzhulik.R
 import app.kbzhulik.appContainer
 import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.bottomScrim
 import app.kbzhulik.ui.diary.DiaryRoute
 import app.kbzhulik.ui.diary.DiaryViewModel
@@ -133,9 +130,9 @@ private object Routes {
 private class TopLevel(val labelRes: Int, val icon: ImageVector)
 
 private val topLevel = listOf(
-    TopLevel(R.string.nav_diary, Icons.Filled.Home),
-    TopLevel(R.string.nav_dictionary, Icons.AutoMirrored.Filled.List),
-    TopLevel(R.string.nav_settings, Icons.Filled.Settings),
+    TopLevel(R.string.nav_diary, AppIcons.NotebookPen),
+    TopLevel(R.string.nav_dictionary, AppIcons.BookOpen),
+    TopLevel(R.string.nav_settings, AppIcons.Settings),
 )
 
 /**

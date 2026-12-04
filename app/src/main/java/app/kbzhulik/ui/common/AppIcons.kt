@@ -1,0 +1,173 @@
+package app.kbzhulik.ui.common
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.unit.dp
+import app.kbzhulik.domain.FoodKind
+
+// Lucide SVGs adapted for Compose. https://github.com/lucide-icons/lucide/tree/main/icons
+// ISC and Feather MIT notices are bundled in assets/lucide-LICENSE.txt.
+internal object AppIcons {
+    val Standard = 24.dp
+    val Auxiliary = 20.dp
+    val Small = 16.dp
+
+    fun forFood(kind: FoodKind): ImageVector = when (kind) {
+        FoodKind.Product -> Apple
+        FoodKind.Recipe -> ChefHat
+    }
+
+    val NotebookPen by lazy {
+        icon(
+            "NotebookPen",
+            "M13.4 2H6a2 2 0 0 0 -2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-7.4",
+            "M2 6h4",
+            "M2 10h4",
+            "M2 14h4",
+            "M2 18h4",
+            "M21.378 5.626a1 1 0 1 0 -3.004 -3.004l-5.01 5.012a2 2 0 0 0 -.506 .854l-.837 2.87a.5 .5 0 0 0 .62 .62l2.87 -.837a2 2 0 0 0 .854 -.506z",
+        )
+    }
+
+    val BookOpen by lazy {
+        icon(
+            "BookOpen",
+            "M12 7v14",
+            "M3 18a1 1 0 0 1 -1 -1V4a1 1 0 0 1 1 -1h5a4 4 0 0 1 4 4 4 4 0 0 1 4 -4h5a1 1 0 0 1 1 1v13a1 1 0 0 1 -1 1h-6a3 3 0 0 0 -3 3 3 3 0 0 0 -3 -3z",
+        )
+    }
+
+    val Settings by lazy {
+        icon(
+            "Settings",
+            "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1 -2.33 4.033 2.34 2.34 0 0 0 -3.319 1.915 2.34 2.34 0 0 1 -4.659 0 2.34 2.34 0 0 0 -3.32 -1.915 2.34 2.34 0 0 1 -2.33 -4.033 2.34 2.34 0 0 0 0 -3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319 -1.915",
+            "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z",
+        )
+    }
+
+    val ChartColumn by lazy {
+        icon(
+            "ChartColumn",
+            "M3 3v16a2 2 0 0 0 2 2h16",
+            "M18 17V9",
+            "M13 17V5",
+            "M8 17v-3",
+        )
+    }
+
+    val ArrowLeft by lazy {
+        icon(
+            "ArrowLeft",
+            "M12 19l-7 -7 7 -7",
+            "M19 12H5",
+            autoMirror = true,
+        )
+    }
+
+    val ChevronLeft by lazy {
+        icon(
+            "ChevronLeft",
+            "M15 18l-6 -6 6 -6",
+            autoMirror = true,
+        )
+    }
+
+    val ChevronRight by lazy {
+        icon(
+            "ChevronRight",
+            "M9 18l 6 -6 -6 -6",
+            autoMirror = true,
+        )
+    }
+
+    val Trash2 by lazy {
+        icon(
+            "Trash2",
+            "M10 11v6",
+            "M14 11v6",
+            "M19 6v14a2 2 0 0 1 -2 2H7a2 2 0 0 1 -2 -2V6",
+            "M3 6h18",
+            "M8 6V4a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2",
+        )
+    }
+
+    val Search by lazy {
+        icon(
+            "Search",
+            "M21 21l-4.34 -4.34",
+            "M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z",
+        )
+    }
+
+    val X by lazy {
+        icon(
+            "X",
+            "M18 6 6 18",
+            "M6 6l 12 12",
+        )
+    }
+
+    val Apple by lazy {
+        icon(
+            "Apple",
+            "M12 6.528V3a1 1 0 0 1 1 -1h0",
+            "M18.237 21A15 15 0 0 0 22 11a6 6 0 0 0 -10 -4.472A6 6 0 0 0 2 11a15.1 15.1 0 0 0 3.763 10 3 3 0 0 0 3.648 .648 5.5 5.5 0 0 1 5.178 0A3 3 0 0 0 18.237 21",
+        )
+    }
+
+    val ChefHat by lazy {
+        icon(
+            "ChefHat",
+            "M17 21a1 1 0 0 0 1 -1v-5.35c0 -.457 .316 -.844 .727 -1.041a4 4 0 0 0 -2.134 -7.589 5 5 0 0 0 -9.186 0 4 4 0 0 0 -2.134 7.588c.411 .198 .727 .585 .727 1.041V20a1 1 0 0 0 1 1Z",
+            "M6 17h12",
+        )
+    }
+
+    val Palette by lazy {
+        icon(
+            "Palette",
+            "M12 22a1 1 0 0 1 0 -20 10 9 0 0 1 10 9 5 5 0 0 1 -5 5h-2.25a1.75 1.75 0 0 0 -1.4 2.8l.3 .4a1.75 1.75 0 0 1 -1.4 2.8z",
+            "M13 6.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z",
+            "M17 10.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z",
+            "M6 12.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z",
+            "M8 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z",
+        )
+    }
+
+    val DatabaseBackup by lazy {
+        icon(
+            "DatabaseBackup",
+            "M3 5a9 3 0 1 0 18 0a9 3 0 1 0 -18 0Z",
+            "M3 12a9 3 0 0 0 5 2.69",
+            "M21 9.3V5",
+            "M3 5v14a9 3 0 0 0 6.47 2.88",
+            "M12 12v4h4",
+            "M13 20a5 5 0 0 0 9 -3 4.5 4.5 0 0 0 -4.5 -4.5c-1.33 0 -2.54 .54 -3.41 1.41L12 16",
+        )
+    }
+
+    private fun icon(
+        name: String,
+        vararg paths: String,
+        autoMirror: Boolean = false,
+    ): ImageVector = ImageVector.Builder(
+        name = name,
+        defaultWidth = Standard,
+        defaultHeight = Standard,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+        autoMirror = autoMirror,
+    ).apply {
+        addPath(
+            pathData = PathParser().parsePathString(paths.joinToString(" ")).toNodes(),
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        )
+    }.build()
+}
