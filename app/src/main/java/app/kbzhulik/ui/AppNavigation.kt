@@ -1,12 +1,6 @@
 package app.kbzhulik.ui
 
 import android.net.Uri
-import androidx.activity.BackEventCompat
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -46,11 +40,16 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -64,13 +63,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
-import androidx.navigation.compose.DefaultNavTransitions
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -80,14 +75,14 @@ import app.kbzhulik.BuildConfig
 import app.kbzhulik.R
 import app.kbzhulik.appContainer
 import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.ui.diary.DiaryRoute
+import app.kbzhulik.ui.diary.DiaryViewModel
 import app.kbzhulik.ui.dictionary.ArchiveScreen
 import app.kbzhulik.ui.dictionary.ArchiveViewModel
 import app.kbzhulik.ui.dictionary.DictionaryScreen
 import app.kbzhulik.ui.dictionary.FoodEditorResult
 import app.kbzhulik.ui.dictionary.FoodEditorScreen
 import app.kbzhulik.ui.dictionary.FoodEditorViewModel
-import app.kbzhulik.ui.diary.DiaryRoute
-import app.kbzhulik.ui.diary.DiaryViewModel
 import app.kbzhulik.ui.food.EntryEditorScreen
 import app.kbzhulik.ui.food.EntryEditorViewModel
 import app.kbzhulik.ui.food.FoodListViewModel
@@ -106,9 +101,7 @@ import dev.chrisbanes.haze.rememberHazeState
 
 private object Routes {
     const val DIARY = "diary"
-    const val DICTIONARY = "dictionary"
     const val ARCHIVE = "archive"
-    const val SETTINGS = "settings"
     const val ADD = "add/{date}"
     const val PORTION = "portion/{date}/{kind}/{id}"
     const val ENTRY = "entry/{entryId}"
@@ -130,12 +123,12 @@ private object Routes {
     }
 }
 
-private class TopLevel(val route: String, val labelRes: Int, val icon: ImageVector)
+private class TopLevel(val labelRes: Int, val icon: ImageVector)
 
 private val topLevel = listOf(
-    TopLevel(Routes.DIARY, R.string.nav_diary, Icons.Filled.Home),
-    TopLevel(Routes.DICTIONARY, R.string.nav_dictionary, Icons.AutoMirrored.Filled.List),
-    TopLevel(Routes.SETTINGS, R.string.nav_settings, Icons.Filled.Settings),
+    TopLevel(R.string.nav_diary, Icons.Filled.Home),
+    TopLevel(R.string.nav_dictionary, Icons.AutoMirrored.Filled.List),
+    TopLevel(R.string.nav_settings, Icons.Filled.Settings),
 )
 
 /**
@@ -160,8 +153,9 @@ internal fun topLevelContentPadding(): PaddingValues {
 fun AppRoot() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val destination = backStackEntry?.destination
-    val showBar = destination?.hierarchy?.any { node -> topLevel.any { it.route == node.route } } == true
+    val showBar = backStackEntry?.destination?.route == Routes.DIARY
+    val slider = rememberSectionSlider()
+    val focus = LocalFocusManager.current
     val hazeState = rememberHazeState()
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -175,7 +169,7 @@ fun AppRoot() {
                 },
             ) { inner ->
                 AppNavHost(
-                    navController,
+                    navController, slider,
                     Modifier
                         .padding(inner)
                         .consumeWindowInsets(inner)
@@ -197,9 +191,14 @@ fun AppRoot() {
                         ),
                 )
                 FloatingNavigationBar(
-                    destination = destination,
+                    slider = slider,
                     hazeState = hazeState,
-                    onSelect = { route -> navController.navigateTopLevel(route) },
+                    onSelect = { section ->
+                        if (!slider.busy && section != slider.current) {
+                            focus.clearFocus()
+                            slider.select(section)
+                        }
+                    },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
@@ -216,9 +215,9 @@ fun AppRoot() {
  */
 @Composable
 private fun FloatingNavigationBar(
-    destination: NavDestination?,
+    slider: SectionSlider,
     hazeState: HazeState,
-    onSelect: (String) -> Unit,
+    onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -243,26 +242,39 @@ private fun FloatingNavigationBar(
         shadowElevation = CapsuleShadow,
     ) {
         BoxWithConstraints {
+            val indicatorColor = scheme.primaryContainer
+            val labelHeight = with(LocalDensity.current) { MaterialTheme.typography.labelMedium.lineHeight.toDp() }
             NavigationBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(navigationCapsuleHeight(maxWidth))
-                    .hazeEffect(state = hazeState, style = hazeStyle),
+                    .hazeEffect(state = hazeState, style = hazeStyle)
+                    .drawBehind {
+                        val step = (size.width + NavItemSpacing.toPx()) / topLevel.size
+                        val center = step * (slider.position + 0.5f) - NavItemSpacing.toPx() / 2
+                        val width = 56.dp.toPx()
+                        val height = NavIndicatorHeight.toPx()
+                        val top = (size.height - height - NavIndicatorToLabel.toPx() - labelHeight.toPx()) / 2
+                        drawRoundRect(
+                            indicatorColor, Offset(center - width / 2, top),
+                            Size(width, height), CornerRadius(height / 2),
+                        )
+                    },
                 containerColor = Color.Transparent,
                 tonalElevation = 0.dp,
                 windowInsets = WindowInsets(0, 0, 0, 0),
             ) {
-                topLevel.forEach { item ->
-                    val selected = destination?.hierarchy?.any { it.route == item.route } == true
+                topLevel.forEachIndexed { index, item ->
+                    val selected = slider.current == index
                     NavigationBarItem(
                         selected = selected,
-                        onClick = { onSelect(item.route) },
+                        onClick = { onSelect(index) },
                         icon = { Icon(item.icon, contentDescription = null) },
                         label = { Text(stringResource(item.labelRes)) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            indicatorColor = Color.Transparent,
                             unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
@@ -335,91 +347,61 @@ private val NavIconSize = 24.dp
 private val NavIndicatorHeight = 32.dp
 private val NavIndicatorToLabel = 4.dp
 
-private fun NavController.navigateTopLevel(route: String) {
-    navigate(route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
-    }
-}
-
 @Composable
-private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
+private fun AppNavHost(
+    controller: NavHostController,
+    slider: SectionSlider,
+    modifier: Modifier,
+) {
     val container = LocalContext.current.appContainer
     val service = container.service
-
-    // Предпросмотр жеста читает predictive* у NavHost. composable() в 2.10.2 их не задаёт,
-    // поэтому масштаб выключается здесь и только для словаря и настроек.
-    NavHost(
-        controller,
-        startDestination = Routes.DIARY,
-        modifier = modifier,
-        predictivePopExitTransition = { swipeEdge ->
-            if (initialState.destination.returnsToDiaryBySlide()) {
-                slideOffDiary(swipeEdge)
-            } else {
-                DefaultNavTransitions.predictivePopExitTransition(this, swipeEdge)
+    NavHost(controller, startDestination = Routes.DIARY, modifier = modifier) {
+        screen(Routes.DIARY) {
+            val currentEntry by controller.currentBackStackEntryAsState()
+            SectionPages(slider, active = currentEntry == it) { section ->
+                when (section) {
+                    DiarySection -> {
+                        val vm: DiaryViewModel = viewModel(
+                            factory = viewModelFactory { initializer { DiaryViewModel(service, createSavedStateHandle()) } },
+                        )
+                        DiaryRoute(
+                            viewModel = vm,
+                            onAdd = { date -> controller.navigate(Routes.add(date)) },
+                            onEdit = { id -> controller.navigate(Routes.entry(id)) },
+                        )
+                    }
+                    DictionarySection -> {
+                        val vm: FoodListViewModel = viewModel(factory = viewModelFactory { initializer { FoodListViewModel(service) } })
+                        DictionaryScreen(
+                            viewModel = vm,
+                            onNew = { kind -> controller.navigate(Routes.editor(kind)) },
+                            onOpen = { food -> controller.navigate(Routes.editor(food.kind, id = food.id)) },
+                            onOpenArchive = { controller.navigate(Routes.ARCHIVE) },
+                        )
+                    }
+                    SettingsSection -> {
+                        val vm: SettingsViewModel = viewModel(
+                            factory = viewModelFactory {
+                                initializer {
+                                    SettingsViewModel(
+                                        service,
+                                        container.backupFiles,
+                                        container.backupShare,
+                                        container.themePreferences,
+                                        container.appUpdateClient,
+                                        BuildConfig.VERSION_CODE,
+                                    )
+                                }
+                            },
+                        )
+                        SettingsScreen(vm)
+                    }
+                }
             }
-        },
-        predictivePopEnterTransition = { swipeEdge ->
-            if (initialState.destination.returnsToDiaryBySlide()) {
-                EnterTransition.None
-            } else {
-                DefaultNavTransitions.predictivePopEnterTransition(this, swipeEdge)
-            }
-        },
-    ) {
-        screen(
-            Routes.DIARY,
-            enterTransition = { diaryUnderReturningSlide() },
-            popEnterTransition = { diaryUnderReturningSlide() },
-        ) {
-            val vm: DiaryViewModel = viewModel(
-                factory = viewModelFactory { initializer { DiaryViewModel(service, createSavedStateHandle()) } },
-            )
-            DiaryRoute(
-                viewModel = vm,
-                onAdd = { date -> controller.navigate(Routes.add(date)) },
-                onEdit = { id -> controller.navigate(Routes.entry(id)) },
-            )
-        }
-        screen(
-            Routes.DICTIONARY,
-            exitTransition = { if (targetState.destination.route == Routes.DIARY) slideOffDiary() else null },
-            popExitTransition = { slideOffDiary() },
-        ) {
-            val vm: FoodListViewModel = viewModel(factory = viewModelFactory { initializer { FoodListViewModel(service) } })
-            DictionaryScreen(
-                viewModel = vm,
-                onNew = { kind -> controller.navigate(Routes.editor(kind)) },
-                onOpen = { food -> controller.navigate(Routes.editor(food.kind, id = food.id)) },
-                onOpenArchive = { controller.navigate(Routes.ARCHIVE) },
-            )
         }
         screen(Routes.ARCHIVE) {
             val vm: ArchiveViewModel = viewModel(factory = viewModelFactory { initializer { ArchiveViewModel(service) } })
             ArchiveScreen(viewModel = vm, onBack = { controller.popBackStack() })
-        }
-        screen(
-            Routes.SETTINGS,
-            exitTransition = { if (targetState.destination.route == Routes.DIARY) slideOffDiary() else null },
-            popExitTransition = { slideOffDiary() },
-        ) {
-            val vm: SettingsViewModel = viewModel(
-                factory = viewModelFactory {
-                    initializer {
-                        SettingsViewModel(
-                            service,
-                            container.backupFiles,
-                            container.backupShare,
-                            container.themePreferences,
-                            container.appUpdateClient,
-                            BuildConfig.VERSION_CODE,
-                        )
-                    }
-                },
-            )
-            SettingsScreen(vm)
         }
         screen(Routes.ADD, arguments = listOf(navArgument("date") { type = NavType.StringType })) { entry ->
             val date = requireNotNull(entry.arguments?.getString("date"))
@@ -506,50 +488,14 @@ private fun AppNavHost(controller: NavHostController, modifier: Modifier) {
 private fun NavGraphBuilder.screen(
     route: String,
     arguments: List<NamedNavArgument> = emptyList(),
-    enterTransition: (AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition?)? = null,
-    exitTransition: (AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition?)? = null,
-    popEnterTransition: (AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition?)? = null,
-    popExitTransition: (AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition?)? = null,
     content: @Composable (NavBackStackEntry) -> Unit,
 ) {
-    composable(
-        route = route,
-        arguments = arguments,
-        enterTransition = enterTransition,
-        exitTransition = exitTransition,
-        popEnterTransition = popEnterTransition,
-        popExitTransition = popExitTransition,
-    ) { entry ->
+    composable(route = route, arguments = arguments) { entry ->
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
             content(entry)
         }
     }
 }
-
-/** Словарь и настройки лежат на дневнике: возврат — сдвиг, не масштаб. */
-private fun NavDestination.returnsToDiaryBySlide(): Boolean =
-    route == Routes.DICTIONARY || route == Routes.SETTINGS
-
-private const val DiaryReturnSlideMillis = 300
-
-/**
- * Уходящий экран едет за пальцем на всю ширину, без scale.
- * Жест слева и системная «Назад» — вправо, жест справа — влево.
- */
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.slideOffDiary(
-    swipeEdge: Int = BackEventCompat.EDGE_NONE,
-): ExitTransition = slideOutOfContainer(
-    towards = if (swipeEdge == BackEventCompat.EDGE_RIGHT) {
-        AnimatedContentTransitionScope.SlideDirection.Left
-    } else {
-        AnimatedContentTransitionScope.SlideDirection.Right
-    },
-    animationSpec = tween(durationMillis = DiaryReturnSlideMillis, easing = LinearEasing),
-)
-
-/** Дневник уже под листом и не растворяется. null — переход библиотеки. */
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.diaryUnderReturningSlide(): EnterTransition? =
-    if (initialState.destination.returnsToDiaryBySlide()) EnterTransition.None else null
 
 /** Что делать после сохранения или архивирования: зависит от того, откуда открыт редактор. */
 private fun NavController.finishEditor(result: FoodEditorResult, date: String?, forEntry: Boolean) {
