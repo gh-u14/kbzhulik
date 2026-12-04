@@ -75,7 +75,7 @@ internal class DaySlider(
         scope.launch {
             try {
                 if (commit) prepare(target)
-                val millis = (250 * abs(end - distance) / maxOf(1f, abs(speed) / 4f)).roundToInt()
+                val millis = (270 * abs(end - distance) / maxOf(1f, abs(speed) / 4f)).roundToInt()
                 if (end != distance) {
                     animate(distance, end, animationSpec = tween(millis.coerceAtLeast(60))) { value, _ ->
                         distance = value

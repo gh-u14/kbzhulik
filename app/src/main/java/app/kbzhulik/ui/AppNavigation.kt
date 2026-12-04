@@ -1,6 +1,11 @@
 package app.kbzhulik.ui
 
 import android.net.Uri
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -8,7 +13,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,7 +35,6 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -151,63 +154,56 @@ internal fun topLevelContentPadding(): PaddingValues {
 
 @Composable
 fun AppRoot() {
-    val navController = rememberNavController()
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val showBar = backStackEntry?.destination?.route == Routes.DIARY
-    val slider = rememberSectionSlider()
+    AppNavHost(rememberNavController(), rememberSectionSlider(), Modifier.fillMaxSize())
+}
+
+/** Капсула и градиент принадлежат корневой странице и перекрываются вместе с ней. */
+@Composable
+private fun MainSections(slider: SectionSlider, active: Boolean, content: @Composable (Int) -> Unit) {
     val focus = LocalFocusManager.current
     val hazeState = rememberHazeState()
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val barSpace = if (showBar) navigationBarSpace(maxWidth) else null
-        CompositionLocalProvider(LocalNavigationScrollSpare provides (barSpace?.scrollSpare ?: 0.dp)) {
-            Scaffold(
-                contentWindowInsets = if (showBar) {
-                    WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
-                } else {
-                    WindowInsets.systemBars
-                },
-            ) { inner ->
-                AppNavHost(
-                    navController, slider,
-                    Modifier
-                        .padding(inner)
-                        .consumeWindowInsets(inner)
-                        .imePadding()
-                        .then(if (showBar) Modifier.hazeSource(hazeState) else Modifier),
-                )
+        val barSpace = navigationBarSpace(maxWidth)
+        CompositionLocalProvider(LocalNavigationScrollSpare provides barSpace.scrollSpare) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+                    .imePadding()
+                    .hazeSource(hazeState),
+            ) {
+                SectionPages(slider, active, content)
             }
-            if (barSpace != null) {
-                Box(
-                    Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(barSpace.scrimHeight)
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Transparent,
-                                1f to MaterialTheme.colorScheme.scrim.copy(alpha = BarScrimAlpha),
-                            ),
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(barSpace.scrimHeight)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            1f to MaterialTheme.colorScheme.scrim.copy(alpha = BarScrimAlpha),
                         ),
-                )
-                FloatingNavigationBar(
-                    slider = slider,
-                    hazeState = hazeState,
-                    onSelect = { section ->
-                        if (!slider.busy && section != slider.current) {
-                            focus.clearFocus()
-                            slider.select(section)
-                        }
-                    },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-            }
+                    ),
+            )
+            FloatingNavigationBar(
+                slider = slider,
+                hazeState = hazeState,
+                onSelect = { section ->
+                    if (active && !slider.busy && section != slider.current) {
+                        focus.clearFocus()
+                        slider.select(section)
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
         }
     }
 }
 
 /**
- * Капсула поверх списка. Слот [Scaffold] её не резервирует.
+ * Капсула поверх списка в пределах основного экрана.
  * Заливка прозрачная: стекло рисует [hazeEffect]
  * (светлая тема — `surfaceContainerLowest`, тёмная — `surfaceContainerHigh`, альфа [CapsuleAlpha]).
  * На API 31+ размывается фон под капсулой, не значки. Ниже — та же заливка без размытия.
@@ -355,10 +351,18 @@ private fun AppNavHost(
 ) {
     val container = LocalContext.current.appContainer
     val service = container.service
-    NavHost(controller, startDestination = Routes.DIARY, modifier = modifier) {
-        screen(Routes.DIARY) {
+    NavHost(
+        navController = controller,
+        startDestination = Routes.DIARY,
+        modifier = modifier,
+        enterTransition = { slideInVertically(tween(320)) { height -> height } },
+        exitTransition = { ExitTransition.None },
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = { slideOutVertically(tween(270)) { height -> height } },
+    ) {
+        screen(Routes.DIARY) { entry ->
             val currentEntry by controller.currentBackStackEntryAsState()
-            SectionPages(slider, active = currentEntry == it) { section ->
+            MainSections(slider, active = currentEntry == entry) { section ->
                 when (section) {
                     DiarySection -> {
                         val vm: DiaryViewModel = viewModel(
@@ -481,18 +485,22 @@ private fun AppNavHost(
     }
 }
 
-/**
- * Лист назначения. Цвет `surface` на слое, который уменьшается при переходе:
- * поле между карточками не остаётся прозрачным. `Scaffold` позади того же цвета.
- */
+/** Фон движется вместе с экраном и закрывает также область под системными панелями. */
 private fun NavGraphBuilder.screen(
     route: String,
     arguments: List<NamedNavArgument> = emptyList(),
     content: @Composable (NavBackStackEntry) -> Unit,
 ) {
     composable(route = route, arguments = arguments) { entry ->
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-            content(entry)
+        val insets = if (route == Routes.DIARY) Modifier else {
+            Modifier.windowInsetsPadding(WindowInsets.systemBars).imePadding()
+        }
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
+            Box(Modifier.fillMaxSize().then(insets)) { content(entry) }
         }
     }
 }
