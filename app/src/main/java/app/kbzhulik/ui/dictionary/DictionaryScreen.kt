@@ -60,7 +60,8 @@ fun DictionaryScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var filterName by rememberSaveable { mutableStateOf(DictionaryFilter.All.name) }
     val filter = DictionaryFilter.valueOf(filterName)
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
+    // Обновляем уже при появлении под уходящей формой, сохраняя прежние данные до ответа.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.reload() }
 
     val foods = state.foods
     val visible = if (foods == null) emptyList() else FoodSearch.dictionary(foods, query, filter)

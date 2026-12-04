@@ -237,6 +237,7 @@ class FoodEditorViewModel(
     fun cancelArchive() = _state.update { it.copy(confirmArchive = false) }
 
     fun submit() {
+        if (_state.value.result != null) return
         lock.run {
             _state.update { it.copy(formError = null) }
             val current = _state.value
@@ -303,6 +304,7 @@ class FoodEditorViewModel(
     }
 
     fun archive() {
+        if (_state.value.result != null) return
         val existing = id ?: return
         val kind = _state.value.kind
         lock.run {

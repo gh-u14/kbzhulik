@@ -96,6 +96,7 @@ class PortionViewModel(
     }
 
     fun submit() {
+        if (_state.value.done) return
         lock.run {
             val current = _state.value
             val food = current.food ?: return@run

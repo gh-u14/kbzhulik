@@ -76,7 +76,8 @@ import app.kbzhulik.ui.topLevelContentPadding
 @Composable
 fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit: (entryId: String) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+    // Обновляем уже при появлении под уходящей формой, сохраняя прежние данные до ответа.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
     DiaryScreen(
         state = state,
         onPrepare = viewModel::prepare,

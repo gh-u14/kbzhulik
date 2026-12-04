@@ -34,7 +34,7 @@ fun EntryEditorScreen(
                 PrimaryButton(
                     text = stringResource(if (state.busy) R.string.saving else R.string.save),
                     onClick = viewModel::submit,
-                    enabled = !state.busy,
+                    enabled = !state.busy && !state.done,
                 )
             }
         } else {

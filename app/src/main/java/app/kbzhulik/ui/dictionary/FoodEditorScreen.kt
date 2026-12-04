@@ -83,7 +83,7 @@ fun FoodEditorScreen(
                     PrimaryButton(
                         text = stringResource(if (state.busy) R.string.saving else R.string.save),
                         onClick = viewModel::submit,
-                        enabled = !state.busy,
+                        enabled = !state.busy && state.result == null,
                     )
                 }
             }
@@ -160,7 +160,7 @@ private fun EditorForm(state: FoodEditorUiState, vm: FoodEditorViewModel) {
         RecipeSection(state, vm, ::error)
     }
     if (state.existingId != null) {
-        DangerButton(stringResource(R.string.archive), vm::requestArchive, enabled = !state.busy)
+        DangerButton(stringResource(R.string.archive), vm::requestArchive, enabled = !state.busy && state.result == null)
     }
 }
 

@@ -3,6 +3,7 @@ package app.kbzhulik.ui
 import android.net.Uri
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -358,7 +359,12 @@ private fun AppNavHost(
         enterTransition = { slideInVertically(tween(320)) { height -> height } },
         exitTransition = { ExitTransition.None },
         popEnterTransition = { EnterTransition.None },
-        popExitTransition = { slideOutVertically(tween(270)) { height -> height } },
+        popExitTransition = { slideOutVertically(tween(BackMillis)) { height -> height } },
+        // NavHost сам ведёт и завершает один переход по доле системного жеста с любого края.
+        predictivePopEnterTransition = { _ -> EnterTransition.None },
+        predictivePopExitTransition = { _ ->
+            slideOutVertically(tween(releaseMillis(BackMillis), easing = LinearEasing)) { height -> height }
+        },
     ) {
         screen(Routes.DIARY) { entry ->
             val currentEntry by controller.currentBackStackEntryAsState()
@@ -403,9 +409,9 @@ private fun AppNavHost(
                 }
             }
         }
-        screen(Routes.ARCHIVE) {
+        screen(Routes.ARCHIVE) { entry ->
             val vm: ArchiveViewModel = viewModel(factory = viewModelFactory { initializer { ArchiveViewModel(service) } })
-            ArchiveScreen(viewModel = vm, onBack = { controller.popBackStack() })
+            ArchiveScreen(viewModel = vm, onBack = { controller.from(entry) { popBackStack() } })
         }
         screen(Routes.ADD, arguments = listOf(navArgument("date") { type = NavType.StringType })) { entry ->
             val date = requireNotNull(entry.arguments?.getString("date"))
@@ -414,7 +420,7 @@ private fun AppNavHost(
                 viewModel = vm,
                 title = stringResource(R.string.add_title),
                 date = date,
-                onBack = { controller.popBackStack() },
+                onBack = { controller.from(entry) { popBackStack() } },
                 onSelect = { food -> controller.navigate(Routes.portion(date, food.kind, food.id)) },
                 onCreate = { query -> controller.navigate(Routes.editor(FoodKind.Product, name = query, date = date)) },
             )
@@ -426,37 +432,36 @@ private fun AppNavHost(
                 navArgument("kind") { type = NavType.StringType },
                 navArgument("id") { type = NavType.StringType },
             ),
-        ) {
+        ) { entry ->
             val vm: PortionViewModel = viewModel(
                 factory = viewModelFactory { initializer { PortionViewModel(service, createSavedStateHandle()) } },
             )
             PortionScreen(
                 viewModel = vm,
-                onBack = { controller.popBackStack() },
-                onDone = { controller.popBackStack(Routes.DIARY, inclusive = false) },
+                onBack = { controller.from(entry) { popBackStack() } },
+                onDone = { controller.from(entry) { popBackStack(Routes.DIARY, inclusive = false) } },
             )
         }
-        screen(Routes.ENTRY, arguments = listOf(navArgument("entryId") { type = NavType.StringType })) {
+        screen(Routes.ENTRY, arguments = listOf(navArgument("entryId") { type = NavType.StringType })) { entry ->
             val vm: EntryEditorViewModel = viewModel(
                 factory = viewModelFactory { initializer { EntryEditorViewModel(service, createSavedStateHandle()) } },
             )
             EntryEditorScreen(
                 viewModel = vm,
-                onBack = { controller.popBackStack() },
-                onDone = { controller.popBackStack() },
-                onPickOther = { controller.navigate(Routes.PICK) },
+                onBack = { controller.from(entry) { popBackStack() } },
+                onDone = { controller.from(entry) { popBackStack() } },
+                onPickOther = { controller.from(entry) { navigate(Routes.PICK) } },
             )
         }
-        screen(Routes.PICK) {
+        screen(Routes.PICK) { entry ->
             val vm: FoodListViewModel = viewModel(factory = viewModelFactory { initializer { FoodListViewModel(service) } })
             FoodPickerScreen(
                 viewModel = vm,
                 title = stringResource(R.string.entry_pick_title),
                 date = null,
-                onBack = { controller.popBackStack() },
+                onBack = { controller.from(entry) { popBackStack() } },
                 onSelect = { food ->
-                    controller.previousBackStackEntry?.savedStateHandle?.set(EntryEditorViewModel.KEY_PICKED, "${food.kind.json}:${food.id}")
-                    controller.popBackStack()
+                    controller.from(entry) { returnSelection(food.kind, food.id) }
                 },
                 onCreate = { query -> controller.navigate(Routes.editor(FoodKind.Product, name = query, forEntry = true)) },
             )
@@ -478,8 +483,8 @@ private fun AppNavHost(
             val forEntry = entry.arguments?.getBoolean("forEntry") == true
             FoodEditorScreen(
                 viewModel = vm,
-                onBack = { controller.popBackStack() },
-                onResult = { result -> controller.finishEditor(result, date, forEntry) },
+                onBack = { controller.from(entry) { popBackStack() } },
+                onResult = { result -> controller.from(entry) { finishEditor(result, date, forEntry) } },
             )
         }
     }
@@ -505,6 +510,16 @@ private fun NavGraphBuilder.screen(
     }
 }
 
+/** Уходящий экран ещё виден во время анимации. Повторный ответ не должен закрыть следующий. */
+private inline fun NavController.from(source: NavBackStackEntry, action: NavController.() -> Unit) {
+    if (currentBackStackEntry == source) action()
+}
+
+private fun NavController.returnSelection(kind: FoodKind, id: String) {
+    getBackStackEntry(Routes.ENTRY).savedStateHandle[EntryEditorViewModel.KEY_PICKED] = "${kind.json}:$id"
+    popBackStack(Routes.ENTRY, inclusive = false)
+}
+
 /** Что делать после сохранения или архивирования: зависит от того, откуда открыт редактор. */
 private fun NavController.finishEditor(result: FoodEditorResult, date: String?, forEntry: Boolean) {
     when {
@@ -512,8 +527,7 @@ private fun NavController.finishEditor(result: FoodEditorResult, date: String?, 
             popUpTo(Routes.EDITOR) { inclusive = true }
         }
         result is FoodEditorResult.Saved && forEntry -> {
-            getBackStackEntry(Routes.ENTRY).savedStateHandle[EntryEditorViewModel.KEY_PICKED] = "${result.kind.json}:${result.id}"
-            popBackStack(Routes.ENTRY, inclusive = false)
+            returnSelection(result.kind, result.id)
         }
         else -> popBackStack()
     }

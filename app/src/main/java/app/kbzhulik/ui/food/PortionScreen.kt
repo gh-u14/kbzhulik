@@ -39,7 +39,7 @@ fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () ->
                 PrimaryButton(
                     text = stringResource(if (state.busy) R.string.saving else R.string.portion_add),
                     onClick = viewModel::submit,
-                    enabled = !state.busy,
+                    enabled = !state.busy && !state.done,
                 )
             }
         } else {

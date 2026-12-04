@@ -22,6 +22,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.ui.completeSwipe
+import app.kbzhulik.ui.releaseMillis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -75,9 +76,10 @@ internal class DaySlider(
         scope.launch {
             try {
                 if (commit) prepare(target)
-                val millis = (270 * abs(end - distance) / maxOf(1f, abs(speed) / 4f)).roundToInt()
+                val original = (270 * abs(end - distance) / maxOf(1f, abs(speed) / 4f)).roundToInt().coerceAtLeast(60)
+                val millis = if (distance != 0f) releaseMillis(original) else original
                 if (end != distance) {
-                    animate(distance, end, animationSpec = tween(millis.coerceAtLeast(60))) { value, _ ->
+                    animate(distance, end, animationSpec = tween(millis)) { value, _ ->
                         distance = value
                     }
                 }
