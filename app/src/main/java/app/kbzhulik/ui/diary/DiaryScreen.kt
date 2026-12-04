@@ -42,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -71,6 +72,8 @@ import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.ErrorWithRetry
 import app.kbzhulik.ui.common.NutrientOutline
 import app.kbzhulik.ui.common.PrimaryButton
+import app.kbzhulik.ui.theme.AppSpacing
+import app.kbzhulik.ui.theme.CapsuleShape
 import app.kbzhulik.ui.topLevelContentPadding
 
 @Composable
@@ -116,7 +119,7 @@ fun DiaryScreen(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = DiaryItemGap),
+                    .padding(start = AppSpacing.screen, end = AppSpacing.screen, top = padding.calculateTopPadding(), bottom = DiaryItemGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onStatistics) {
@@ -131,7 +134,7 @@ fun DiaryScreen(
                         .weight(1f)
                         .heightIn(min = CapsuleButtonHeight)
                         .semantics { heading() },
-                    shape = MaterialTheme.shapes.large,
+                    shape = CapsuleShape,
                 ) {
                     Text(
                         DateKeys.formatNumeric(state.date),
@@ -154,7 +157,7 @@ fun DiaryScreen(
             val page = state.pages[date]
             LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = padding.calculateBottomPadding()),
+                contentPadding = PaddingValues(start = AppSpacing.screen, end = AppSpacing.screen, bottom = padding.calculateBottomPadding()),
             ) {
                 when {
                     page == null -> item { CenteredMessage(stringResource(R.string.loading)) }
@@ -253,7 +256,7 @@ private fun DayTotalsRow(
             ) {
                 Row(
                     modifier = if (onNutrientsClick != null) {
-                        Modifier.clickable(role = Role.Button, onClick = onNutrientsClick)
+                        Modifier.clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onNutrientsClick)
                     } else {
                         Modifier
                     },
@@ -275,7 +278,7 @@ private fun DayTotalsRow(
         weightErrorRes?.let { error ->
             Text(
                 stringResource(error),
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = AppSpacing.related),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -317,7 +320,7 @@ private fun SummaryCell(
 @Composable
 private fun SummaryCellText(@StringRes labelRes: Int, value: String) {
     Column(
-        Modifier.padding(horizontal = 4.dp, vertical = 8.dp).fillMaxWidth(),
+        Modifier.padding(horizontal = AppSpacing.related, vertical = AppSpacing.group).fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         SummaryFittingText(value, MaterialTheme.typography.titleLarge)
@@ -350,12 +353,12 @@ private fun EntryCard(entry: DiaryEntry, onEdit: (String) -> Unit, onDelete: (Di
                     .fillMaxWidth()
                     .clickable(role = Role.Button, onClick = { onEdit(entry.id) })
                     .semantics(mergeDescendants = true) {}
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                    .padding(AppSpacing.cardPadding),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.related),
             ) {
                 Column(
                     Modifier.padding(end = 32.dp).heightIn(min = 48.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.related),
                 ) {
                     Text(entry.nameSnapshot, style = MaterialTheme.typography.titleMedium)
                     Text(grams, style = MaterialTheme.typography.bodyMedium)
@@ -383,13 +386,13 @@ private fun TodaySquare(day: String, enabled: Boolean, onClick: () -> Unit) {
     val measured = rememberTextMeasurer().measure(day, style, maxLines = 1)
     val side = with(LocalDensity.current) {
         val text = maxOf(measured.size.width, measured.size.height).toDp()
-        maxOf(CapsuleButtonHeight, text + 8.dp)
+        maxOf(CapsuleButtonHeight, text + AppSpacing.group)
     }
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.size(side),
-        shape = MaterialTheme.shapes.small,
+        shape = MaterialTheme.shapes.extraSmall,
         contentPadding = PaddingValues(0.dp),
     ) {
         Text(
@@ -428,7 +431,7 @@ private fun DateDialog(current: String, onDismiss: () -> Unit, onSelected: (Stri
 private const val MILLIS_PER_DAY = 86_400_000L
 
 /** Между шапкой, итогами, карточками и остальными элементами списка. */
-private val DiaryItemGap = 12.dp
+private val DiaryItemGap = AppSpacing.cards
 
 /** Зазор между пятью плашками итогов и веса. */
-private val SummaryGap = 8.dp
+private val SummaryGap = AppSpacing.group

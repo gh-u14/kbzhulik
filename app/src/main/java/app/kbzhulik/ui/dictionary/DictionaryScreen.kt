@@ -46,6 +46,7 @@ import app.kbzhulik.ui.common.KindBadge
 import app.kbzhulik.ui.common.foodDisplayName
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.food.FoodListViewModel
+import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.topLevelContentPadding
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,7 +70,7 @@ fun DictionaryScreen(
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = topLevelContentPadding(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),
     ) {
         item {
             Row(
@@ -88,7 +89,7 @@ fun DictionaryScreen(
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.group), modifier = Modifier.fillMaxWidth()) {
                 PrimaryButton(
                     stringResource(R.string.new_product),
                     { onNew(FoodKind.Product) },
@@ -104,27 +105,27 @@ fun DictionaryScreen(
             }
         }
         item {
-            AppTextField(
-                label = stringResource(R.string.dictionary_search),
-                value = query,
-                onValueChange = { query = it },
-                imeAction = androidx.compose.ui.text.input.ImeAction.Search,
-            )
-        }
-        item {
-            val filters = listOf(
-                DictionaryFilter.All to R.string.filter_all,
-                DictionaryFilter.Products to R.string.filter_products,
-                DictionaryFilter.Recipes to R.string.filter_recipes,
-            )
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                filters.forEachIndexed { index, (item, label) ->
-                    SegmentedButton(
-                        selected = filter == item,
-                        onClick = { filterName = item.name },
-                        shape = SegmentedButtonDefaults.itemShape(index, filters.size, MaterialTheme.shapes.large),
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(stringResource(label)) }
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+                AppTextField(
+                    label = stringResource(R.string.dictionary_search),
+                    value = query,
+                    onValueChange = { query = it },
+                    imeAction = androidx.compose.ui.text.input.ImeAction.Search,
+                )
+                val filters = listOf(
+                    DictionaryFilter.All to R.string.filter_all,
+                    DictionaryFilter.Products to R.string.filter_products,
+                    DictionaryFilter.Recipes to R.string.filter_recipes,
+                )
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    filters.forEachIndexed { index, (item, label) ->
+                        SegmentedButton(
+                            selected = filter == item,
+                            onClick = { filterName = item.name },
+                            shape = SegmentedButtonDefaults.itemShape(index, filters.size, MaterialTheme.shapes.large),
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text(stringResource(label)) }
+                    }
                 }
             }
         }
@@ -142,14 +143,16 @@ fun DictionaryScreen(
 
 @Composable
 private fun DictionaryRow(food: FoodSummary, onOpen: (FoodSummary) -> Unit) {
-    AppCard(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(food) }) {
+    AppCard(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                .clickable(role = Role.Button) { onOpen(food) }
+                .padding(horizontal = AppSpacing.compactHorizontal, vertical = AppSpacing.compactVertical),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             KindBadge(food.kind)
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
                 Text(foodDisplayName(food), style = MaterialTheme.typography.titleMedium)
                 food.per100?.let {
                     Text(

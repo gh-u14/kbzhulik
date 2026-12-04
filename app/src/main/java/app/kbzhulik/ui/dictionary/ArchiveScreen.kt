@@ -52,6 +52,7 @@ import app.kbzhulik.ui.common.ErrorWithRetry
 import app.kbzhulik.ui.common.KindBadge
 import app.kbzhulik.ui.common.SecondaryButton
 import app.kbzhulik.ui.common.foodDisplayName
+import app.kbzhulik.ui.theme.AppSpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,31 +80,31 @@ fun ArchiveScreen(viewModel: ArchiveViewModel, onBack: () -> Unit) {
         )
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(AppSpacing.screen),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),
         ) {
             item {
-                AppTextField(
-                    label = stringResource(R.string.dictionary_search),
-                    value = query,
-                    onValueChange = { query = it },
-                    imeAction = ImeAction.Search,
-                )
-            }
-            item {
-                val filters = listOf(
-                    DictionaryFilter.All to R.string.filter_all,
-                    DictionaryFilter.Products to R.string.filter_products,
-                    DictionaryFilter.Recipes to R.string.filter_recipes,
-                )
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    filters.forEachIndexed { index, (item, label) ->
-                        SegmentedButton(
-                            selected = filter == item,
-                            onClick = { filterName = item.name },
-                            shape = SegmentedButtonDefaults.itemShape(index, filters.size, MaterialTheme.shapes.large),
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) { Text(stringResource(label)) }
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+                    AppTextField(
+                        label = stringResource(R.string.dictionary_search),
+                        value = query,
+                        onValueChange = { query = it },
+                        imeAction = ImeAction.Search,
+                    )
+                    val filters = listOf(
+                        DictionaryFilter.All to R.string.filter_all,
+                        DictionaryFilter.Products to R.string.filter_products,
+                        DictionaryFilter.Recipes to R.string.filter_recipes,
+                    )
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        filters.forEachIndexed { index, (item, label) ->
+                            SegmentedButton(
+                                selected = filter == item,
+                                onClick = { filterName = item.name },
+                                shape = SegmentedButtonDefaults.itemShape(index, filters.size, MaterialTheme.shapes.large),
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) { Text(stringResource(label)) }
+                        }
                     }
                 }
             }
@@ -150,16 +151,19 @@ private fun ArchiveRow(
     onDelete: () -> Unit,
 ) {
     AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            Modifier.padding(horizontal = AppSpacing.compactHorizontal, vertical = AppSpacing.compactVertical),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.related),
+        ) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 KindBadge(food.kind)
                 Text(foodDisplayName(food), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.group), verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
                 SecondaryButton(stringResource(R.string.archive_restore), onRestore, enabled = enabled)
                 TextButton(onClick = onDelete, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)

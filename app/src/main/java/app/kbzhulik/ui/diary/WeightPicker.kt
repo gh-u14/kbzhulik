@@ -50,6 +50,7 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.BodyWeight
 import app.kbzhulik.domain.WeightParts
 import app.kbzhulik.ui.common.PrimaryButton
+import app.kbzhulik.ui.theme.AppSpacing
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -65,8 +66,8 @@ fun WeightPickerSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screen).padding(bottom = AppSpacing.screen),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.group),
         ) {
             Text(
                 stringResource(R.string.weight_label),
@@ -90,7 +91,7 @@ fun WeightPickerSheet(
                 )
                 val labelHeight = with(LocalDensity.current) { MaterialTheme.typography.labelLarge.lineHeight.toDp() }
                 Box(
-                    Modifier.padding(start = 8.dp, end = 8.dp, top = labelHeight).height(ItemHeight * VISIBLE_ROWS),
+                    Modifier.padding(start = AppSpacing.group, end = AppSpacing.group, top = labelHeight).height(ItemHeight * VISIBLE_ROWS),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(stringResource(R.string.weight_separator), style = MaterialTheme.typography.headlineSmall)

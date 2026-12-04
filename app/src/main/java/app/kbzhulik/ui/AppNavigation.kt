@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
@@ -97,6 +96,8 @@ import app.kbzhulik.ui.food.PortionScreen
 import app.kbzhulik.ui.food.PortionViewModel
 import app.kbzhulik.ui.settings.SettingsScreen
 import app.kbzhulik.ui.settings.SettingsViewModel
+import app.kbzhulik.ui.theme.AppSpacing
+import app.kbzhulik.ui.theme.CapsuleShape
 import app.kbzhulik.ui.theme.LocalKbzhulikDarkTheme
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
@@ -148,10 +149,10 @@ internal val LocalNavigationScrollSpare = compositionLocalOf { 0.dp }
 internal fun topLevelContentPadding(): PaddingValues {
     val spare = LocalNavigationScrollSpare.current
     return PaddingValues(
-        start = 16.dp,
-        top = 16.dp,
-        end = 16.dp,
-        bottom = if (spare > 0.dp) spare else 16.dp,
+        start = AppSpacing.screen,
+        top = AppSpacing.screen,
+        end = AppSpacing.screen,
+        bottom = if (spare > 0.dp) spare else AppSpacing.screen,
     )
 }
 
@@ -235,7 +236,7 @@ private fun FloatingNavigationBar(
             .fillMaxWidth()
             .windowInsetsPadding(NavigationBarDefaults.windowInsets)
             .padding(start = CapsuleSideMargin, end = CapsuleSideMargin, bottom = CapsuleBottomGap),
-        shape = RoundedCornerShape(percent = 50),
+        shape = CapsuleShape,
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 0.dp,
@@ -330,16 +331,16 @@ private fun navigationCapsuleHeight(barWidth: Dp): Dp {
 }
 
 private val CapsuleMinHeight = 64.dp
-private val CapsuleSideMargin = 16.dp
-private val CapsuleBottomGap = 8.dp
+private val CapsuleSideMargin = AppSpacing.screen
+private val CapsuleBottomGap = AppSpacing.group
 private val CapsuleShadow = 3.dp
 private val CapsuleBlurRadius = 20.dp
-private val CapsuleListGap = 16.dp
+private val CapsuleListGap = AppSpacing.screen
 private const val CapsuleAlpha = 0.75f
-private val NavItemSpacing = 8.dp
+private val NavItemSpacing = AppSpacing.group
 private val NavIconSize = 24.dp
 private val NavIndicatorHeight = 32.dp
-private val NavIndicatorToLabel = 4.dp
+private val NavIndicatorToLabel = AppSpacing.related
 
 @Composable
 private fun AppNavHost(

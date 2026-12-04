@@ -105,26 +105,25 @@ private val DarkColors: ColorScheme = darkColorScheme(
 /** Схема, которую сейчас рисует `KbzhulikTheme`. Ресурсы `values-night` сами за ней не следуют. */
 val LocalKbzhulikDarkTheme = staticCompositionLocalOf { false }
 
-/** Плашки КБЖУ, бейдж типа, подсветка колёс веса. */
-private val CornerSmall = RoundedCornerShape(8.dp)
+internal object AppSpacing {
+    val related = 4.dp
+    val group = 8.dp
+    val cards = 12.dp
+    val section = 24.dp
+    val screen = 16.dp
+    val cardPadding = 16.dp
+    val compactHorizontal = 12.dp
+    val compactVertical = 8.dp
+}
 
-/** Поля, карточки, кнопки, внешние углы сегментов, диалоги. */
-private val CornerLarge = RoundedCornerShape(20.dp)
+internal val CapsuleShape = RoundedCornerShape(percent = 50)
 
-/**
- * Два радиуса на всю шкалу. Публичный конструктор из пяти аргументов оставляет
- * `largeIncreased` / `extraLargeIncreased` / `extraExtraLarge` на 20 / 32 / 48 dp библиотеки.
- */
-@Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
 private val AppShapes = Shapes(
-    extraSmall = CornerSmall,
-    small = CornerSmall,
-    medium = CornerLarge,
-    large = CornerLarge,
-    extraLarge = CornerLarge,
-    largeIncreased = CornerLarge,
-    extraLargeIncreased = CornerLarge,
-    extraExtraLarge = CornerLarge,
+    extraSmall = RoundedCornerShape(8.dp), // Метки и «Сегодня»
+    small = RoundedCornerShape(12.dp), // КБЖУ и масса
+    medium = RoundedCornerShape(14.dp), // Поля
+    large = RoundedCornerShape(20.dp), // Карточки и внешние углы сегментов
+    extraLarge = RoundedCornerShape(28.dp), // Диалоги и верх листа веса
 )
 
 /** Светлая или тёмная схема по `darkTheme`. Dynamic color не используется. */

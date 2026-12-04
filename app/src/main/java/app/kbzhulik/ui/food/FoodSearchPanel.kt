@@ -29,6 +29,7 @@ import app.kbzhulik.ui.common.AppTextField
 import app.kbzhulik.ui.common.KindBadge
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
+import app.kbzhulik.ui.theme.AppSpacing
 
 /**
  * Поиск по словарю. До ввода — до пяти недавних позиций. Если совпадений нет,
@@ -49,7 +50,7 @@ fun FoodSearchPanel(
     val activeCount = foods.count { !it.archived }
     val createIsPrimary = if (needle.isNotEmpty()) results.isEmpty() else activeCount == 0
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
         AppTextField(
             label = stringResource(R.string.search_label),
             value = query,
@@ -69,30 +70,33 @@ fun FoodSearchPanel(
             Text(stringResource(R.string.search_no_recent), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (list.isNotEmpty()) {
-            Text(
-                stringResource(if (needle.isNotEmpty()) R.string.search_results else R.string.search_recent),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
-            list.forEach { food -> FoodRow(food, onSelect) }
+            Column(
+                Modifier.padding(top = AppSpacing.section - AppSpacing.group),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),
+            ) {
+                Text(
+                    stringResource(if (needle.isNotEmpty()) R.string.search_results else R.string.search_recent),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+                list.forEach { food -> FoodRow(food, onSelect) }
+            }
         }
     }
 }
 
 @Composable
 private fun FoodRow(food: FoodSummary, onSelect: (FoodSummary) -> Unit) {
-    AppCard(
-        Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button) { onSelect(food) },
-    ) {
+    AppCard(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                .clickable(role = Role.Button) { onSelect(food) }
+                .padding(horizontal = AppSpacing.compactHorizontal, vertical = AppSpacing.compactVertical),
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             KindBadge(food.kind)
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
                 Text(food.name, style = MaterialTheme.typography.titleMedium)
                 food.per100?.let {
                     Text(

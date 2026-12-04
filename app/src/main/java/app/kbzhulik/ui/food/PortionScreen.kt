@@ -11,7 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
 import app.kbzhulik.domain.DateKeys
@@ -24,6 +23,7 @@ import app.kbzhulik.ui.common.FlowScreen
 import app.kbzhulik.ui.common.KindBadge
 import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.PrimaryButton
+import app.kbzhulik.ui.theme.AppSpacing
 
 @Composable
 fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () -> Unit) {
@@ -119,7 +119,7 @@ fun portionShareHint(kind: FoodKind, unitGrams: Double?): String = when {
 @Composable
 fun SelectedFood(kind: FoodKind, name: String) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         KindBadge(kind)

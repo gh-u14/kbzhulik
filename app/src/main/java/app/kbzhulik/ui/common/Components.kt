@@ -80,6 +80,8 @@ import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.ui.ImeFadeInMillis
 import app.kbzhulik.ui.ImeFadeOutMillis
+import app.kbzhulik.ui.theme.AppSpacing
+import app.kbzhulik.ui.theme.CapsuleShape
 import app.kbzhulik.ui.theme.LocalKbzhulikDarkTheme
 
 @Composable
@@ -110,7 +112,7 @@ fun foodDisplayName(food: FoodSummary): String = when {
 @Composable
 fun NutrientTotals(nutrients: Nutrients?, modifier: Modifier = Modifier) {
     val empty = stringResource(R.string.value_unavailable)
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
         NutrientTotalCell(R.string.total_kcal, nutrients?.let { Format.kcal(it.kcal) } ?: empty)
         NutrientTotalCell(R.string.total_protein, nutrients?.let { Format.macro(it.protein) } ?: empty)
         NutrientTotalCell(R.string.total_fat, nutrients?.let { Format.macro(it.fat) } ?: empty)
@@ -126,7 +128,7 @@ private fun RowScope.NutrientTotalCell(labelRes: Int, value: String) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
     ) {
         Column(
-            Modifier.padding(horizontal = 4.dp, vertical = 8.dp).fillMaxWidth(),
+            Modifier.padding(horizontal = AppSpacing.related, vertical = AppSpacing.group).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(value, style = MaterialTheme.typography.titleLarge)
@@ -138,7 +140,7 @@ private fun RowScope.NutrientTotalCell(labelRes: Int, value: String) {
 /** Четыре контурных квадратика КБЖУ для карточки записи. Меньше [NutrientTotals] и без заливки. */
 @Composable
 fun NutrientOutline(nutrients: Nutrients, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
         NutrientOutlineCell(R.string.total_kcal, Format.kcal(nutrients.kcal))
         NutrientOutlineCell(R.string.total_protein, Format.macro(nutrients.protein))
         NutrientOutlineCell(R.string.total_fat, Format.macro(nutrients.fat))
@@ -156,7 +158,7 @@ private fun RowScope.NutrientOutlineCell(@StringRes labelRes: Int, value: String
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(
-            Modifier.padding(4.dp).fillMaxWidth(),
+            Modifier.padding(AppSpacing.related).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             FittingText(value, MaterialTheme.typography.labelLarge)
@@ -220,8 +222,8 @@ fun FlowScreen(
                     .imePadding()
                     .verticalScroll(scroll)
                     .padding(bottom = spare)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = AppSpacing.screen, vertical = AppSpacing.group),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.group),
             ) {
                 content()
                 if (formError != null) {
@@ -246,7 +248,7 @@ fun FlowScreen(
                             .bottomScrim()
                             .onSizeChanged { buttonHeight = it.height }
                             .navigationBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(horizontal = AppSpacing.screen, vertical = AppSpacing.group),
                     ) { bottomBar() }
                 }
             }
@@ -270,7 +272,6 @@ private val SecondaryButtonHeight = 48.dp
 
 /**
  * «Добавить еду», «Новый продукт», «Новое блюдо» и дата в шапке дневника.
- * При большом радиусе торцы полукруглые: высота равна двум радиусам.
  */
 internal val CapsuleButtonHeight = 40.dp
 
@@ -292,8 +293,8 @@ private fun shortButtonContentPadding(): PaddingValues {
 }
 
 /**
- * Крупная основная кнопка, не ниже 52 dp. Угол — большой радиус темы, не капсула токена.
- * `compact` — видимые 40 dp при том же радиусе. Касание остаётся не меньше 48 dp:
+ * Крупная основная кнопка, не ниже 52 dp.
+ * `compact` — видимые 40 dp в форме капсулы. Касание остаётся не меньше 48 dp:
  * лишние dp — пустое поле вокруг плашки, его добавляет сама кнопка Material.
  */
 @Composable
@@ -310,12 +311,12 @@ fun PrimaryButton(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = if (compact) CapsuleButtonHeight else PrimaryButtonHeight),
-        shape = MaterialTheme.shapes.large,
+        shape = CapsuleShape,
         contentPadding = if (compact) shortButtonContentPadding() else ButtonDefaults.ContentPadding,
     ) { Text(text) }
 }
 
-/** Контурная кнопка не ниже 48 dp, большой радиус. */
+/** Контурная кнопка не ниже 48 dp, форма капсулы. */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -327,7 +328,7 @@ fun SecondaryButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = SecondaryButtonHeight),
-        shape = MaterialTheme.shapes.large,
+        shape = CapsuleShape,
         contentPadding = ButtonDefaults.ContentPadding,
     ) { Text(text) }
 }
@@ -338,7 +339,7 @@ fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
-        shape = MaterialTheme.shapes.large,
+        shape = CapsuleShape,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
     ) { Text(text) }
 }
@@ -376,7 +377,7 @@ fun AppTextField(
         supportingText = support,
         singleLine = singleLine,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.medium,
     )
 }
 
@@ -415,13 +416,13 @@ fun KindBadge(kind: FoodKind, modifier: Modifier = Modifier) {
         enabled = false,
         label = { Text(kindLabel(kind)) },
         modifier = modifier,
-        shape = MaterialTheme.shapes.small,
+        shape = MaterialTheme.shapes.extraSmall,
     )
 }
 
 @Composable
 fun CenteredMessage(text: String, modifier: Modifier = Modifier, isError: Boolean = false) {
-    Box(modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxWidth().padding(AppSpacing.screen), contentAlignment = Alignment.Center) {
         Text(
             text,
             color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -458,8 +459,8 @@ fun KbzhulikLogo(modifier: Modifier = Modifier, contentDescription: String? = nu
 @Composable
 fun ErrorWithRetry(@StringRes message: Int, onRetry: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().padding(AppSpacing.screen),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.group),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(stringResource(message), color = MaterialTheme.colorScheme.error)

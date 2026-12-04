@@ -56,6 +56,7 @@ import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
 import app.kbzhulik.ui.common.messageRes
+import app.kbzhulik.ui.theme.AppSpacing
 
 @Composable
 fun FoodEditorScreen(
@@ -155,7 +156,12 @@ private fun EditorForm(state: FoodEditorUiState, vm: FoodEditorViewModel) {
         TagsField(state.tags, vm::onTags, ImeAction.Done)
     } else {
         TagsField(state.tags, vm::onTags, ImeAction.Next)
-        RecipeSection(state, vm, ::error)
+        Column(
+            Modifier.padding(top = AppSpacing.section - AppSpacing.group),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),
+        ) {
+            RecipeSection(state, vm, ::error)
+        }
     }
     if (state.existingId != null) {
         DangerButton(stringResource(R.string.archive), vm::requestArchive, enabled = !state.busy && state.result == null)
@@ -177,7 +183,7 @@ private fun TagsField(value: String, onValueChange: (String) -> Unit, imeAction:
 private fun MacroRow(state: FoodEditorUiState, vm: FoodEditorViewModel, error: (String) -> Int?) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
         verticalAlignment = Alignment.Top,
     ) {
         MacroField(
@@ -214,7 +220,7 @@ private fun MacroField(
     imeAction: ImeAction = ImeAction.Next,
 ) {
     val errorText = errorRes?.let { stringResource(it) }
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(AppSpacing.related), horizontalAlignment = Alignment.CenterHorizontally) {
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
@@ -227,7 +233,7 @@ private fun MacroField(
             isError = errorText != null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
-            shape = MaterialTheme.shapes.large,
+            shape = MaterialTheme.shapes.medium,
         )
         Text(
             text = caption,
@@ -309,10 +315,10 @@ private fun IngredientCard(
         products.filter { !it.archived && it.name.lowercase(RU).contains(needle) }
     }
     AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
             Text(stringResource(R.string.ingredient_title), style = MaterialTheme.typography.titleSmall)
             if (selected != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                     Column(Modifier.weight(1f)) {
                         Text(selected.name, style = MaterialTheme.typography.titleMedium)
                         if (selected.archived) {

@@ -42,6 +42,7 @@ import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.KbzhulikLogo
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
+import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.topLevelContentPadding
 
 @Composable
@@ -97,7 +98,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(topLevelContentPadding()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),
     ) {
         Text(
             stringResource(R.string.settings_title),
@@ -105,13 +106,13 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             modifier = Modifier.semantics { heading() },
         )
         AppCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 Text(stringResource(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
                 ThemeChoice(state.themeMode, viewModel::setThemeMode)
             }
         }
         AppCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.backup_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SecondaryButton(
@@ -143,7 +144,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             }
         }
         AppCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 KbzhulikLogo(
                     Modifier.size(72.dp).align(Alignment.CenterHorizontally),
                     contentDescription = stringResource(R.string.app_name),
@@ -184,7 +185,7 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             onConfirm = viewModel::confirmRestore,
             onDismiss = viewModel::cancelRestore,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 SummaryLines(confirm.summary)
                 Text(stringResource(R.string.restore_confirm_message))
             }
@@ -244,7 +245,7 @@ private fun SummaryLines(summary: BackupSummary) {
         config.setLocale(java.util.Locale.forLanguageTag("ru"))
         context.createConfigurationContext(config).resources
     }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
         Text(resources.getQuantityString(R.plurals.restore_products, summary.products, summary.products))
         Text(resources.getQuantityString(R.plurals.restore_recipes, summary.recipes, summary.recipes))
         Text(resources.getQuantityString(R.plurals.restore_entries, summary.entries, summary.entries))
