@@ -8,6 +8,9 @@ private const val BackMillis = 320
 private const val SavedPopMillis = 405
 internal const val PredictiveBackMillis = 405
 
+internal const val ImeFadeOutMillis = 150
+internal const val ImeFadeInMillis = 200
+
 private const val KEY_SAVED_POP = "savedPop"
 
 internal fun SavedStateHandle.markSavedPop() {

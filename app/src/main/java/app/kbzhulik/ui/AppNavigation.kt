@@ -1,15 +1,19 @@
 package app.kbzhulik.ui
 
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -17,13 +21,12 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -138,7 +141,7 @@ private val topLevel = listOf(
 /**
  * Нижний запас прокрутки дневника, словаря и настроек: высота капсулы, зазор 8 dp,
  * inset системной панели и ещё [CapsuleListGap], чтобы последний элемент не упирался в капсулу.
- * Ноль на маршрутах без капсулы. Это не обрезка списка.
+ * Ноль при открытой клавиатуре и на маршрутах без капсулы. Это не обрезка списка.
  */
 internal val LocalNavigationScrollSpare = compositionLocalOf { 0.dp }
 
@@ -159,6 +162,7 @@ fun AppRoot() {
 }
 
 /** Капсула и градиент принадлежат корневой странице и перекрываются вместе с ней. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MainSections(slider: SectionSlider, active: Boolean, content: @Composable (Int) -> Unit) {
     val focus = LocalFocusManager.current
@@ -166,7 +170,9 @@ private fun MainSections(slider: SectionSlider, active: Boolean, content: @Compo
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val barSpace = navigationBarSpace(maxWidth)
-        CompositionLocalProvider(LocalNavigationScrollSpare provides barSpace.scrollSpare) {
+        val imeVisible = WindowInsets.isImeVisible
+        val scrollSpare = if (imeVisible) 0.dp else barSpace.scrollSpare
+        CompositionLocalProvider(LocalNavigationScrollSpare provides scrollSpare) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -176,29 +182,33 @@ private fun MainSections(slider: SectionSlider, active: Boolean, content: @Compo
             ) {
                 SectionPages(slider, active, content)
             }
+        }
+        AnimatedVisibility(
+            visible = !imeVisible,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = fadeIn(tween(ImeFadeInMillis)),
+            exit = fadeOut(tween(ImeFadeOutMillis)),
+        ) {
             Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(barSpace.scrimHeight)
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            1f to MaterialTheme.colorScheme.scrim.copy(alpha = BarScrimAlpha),
-                        ),
+                Modifier.fillMaxWidth().height(barSpace.scrimHeight).background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        1f to MaterialTheme.colorScheme.scrim.copy(alpha = BarScrimAlpha),
                     ),
-            )
-            FloatingNavigationBar(
-                slider = slider,
-                hazeState = hazeState,
-                onSelect = { section ->
-                    if (active && !slider.busy && section != slider.current) {
-                        focus.clearFocus()
-                        slider.select(section)
-                    }
-                },
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
+                ),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                FloatingNavigationBar(
+                    slider = slider,
+                    hazeState = hazeState,
+                    onSelect = { section ->
+                        if (!imeVisible && active && !slider.busy && section != slider.current) {
+                            focus.clearFocus()
+                            slider.select(section)
+                        }
+                    },
+                )
+            }
         }
     }
 }
@@ -208,14 +218,13 @@ private fun MainSections(slider: SectionSlider, active: Boolean, content: @Compo
  * Заливка прозрачная: стекло рисует [hazeEffect]
  * (светлая тема — `surfaceContainerLowest`, тёмная — `surfaceContainerHigh`, альфа [CapsuleAlpha]).
  * На API 31+ размывается фон под капсулой, не значки. Ниже — та же заливка без размытия.
- * Снизу капсула стоит на 8 dp выше клавиатуры или системной панели, что больше.
+ * Снизу капсула стоит на 8 dp выше системной панели независимо от высоты клавиатуры.
  */
 @Composable
 private fun FloatingNavigationBar(
     slider: SectionSlider,
     hazeState: HazeState,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     val capsule = if (LocalKbzhulikDarkTheme.current) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest
@@ -228,9 +237,9 @@ private fun FloatingNavigationBar(
         fallbackTint = HazeTint(glass),
     )
     Surface(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .windowInsetsPadding(NavigationBarDefaults.windowInsets.union(WindowInsets.ime))
+            .windowInsetsPadding(NavigationBarDefaults.windowInsets)
             .padding(start = CapsuleSideMargin, end = CapsuleSideMargin, bottom = CapsuleBottomGap),
         shape = RoundedCornerShape(percent = 50),
         color = Color.Transparent,
@@ -297,14 +306,9 @@ private class BarSpace(val scrimHeight: Dp, val scrollSpare: Dp)
 private fun navigationBarSpace(screenWidth: Dp): BarSpace {
     val density = LocalDensity.current
     val navBottom = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
-    val imeBottom = with(density) { WindowInsets.ime.getBottom(this).toDp() }
-    val bottomLift = maxOf(navBottom, imeBottom)
     val capsule = navigationCapsuleHeight(navigationCapsuleWidth(screenWidth))
-    val listInset = (bottomLift - imeBottom).coerceAtLeast(0.dp)
-    return BarSpace(
-        scrimHeight = capsule + CapsuleBottomGap + bottomLift,
-        scrollSpare = capsule + CapsuleBottomGap + listInset + CapsuleListGap,
-    )
+    val scrimHeight = capsule + CapsuleBottomGap + navBottom
+    return BarSpace(scrimHeight = scrimHeight, scrollSpare = scrimHeight + CapsuleListGap)
 }
 
 @Composable
