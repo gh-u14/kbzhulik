@@ -17,15 +17,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.kbzhulik.R
 import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.Format
 import app.kbzhulik.ui.common.AppCard
-import app.kbzhulik.ui.common.AppTextField
+import app.kbzhulik.ui.common.SearchField
 import app.kbzhulik.ui.common.KindBadge
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
@@ -51,12 +49,10 @@ fun FoodSearchPanel(
     val createIsPrimary = if (needle.isNotEmpty()) results.isEmpty() else activeCount == 0
 
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-        AppTextField(
+        SearchField(
             label = stringResource(R.string.search_label),
             value = query,
             onValueChange = onQueryChange,
-            keyboardType = KeyboardType.Text,
-            imeAction = ImeAction.Search,
         )
         if (createIsPrimary) {
             PrimaryButton(stringResource(R.string.add_to_dictionary), { onCreate(needle) })

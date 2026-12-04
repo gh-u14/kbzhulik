@@ -51,9 +51,11 @@ import app.kbzhulik.ui.common.AppTextField
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.DangerButton
+import app.kbzhulik.ui.common.DangerTextButton
 import app.kbzhulik.ui.common.FlowScreen
 import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.PrimaryButton
+import app.kbzhulik.ui.common.SearchField
 import app.kbzhulik.ui.common.SecondaryButton
 import app.kbzhulik.ui.common.messageRes
 import app.kbzhulik.ui.theme.AppSpacing
@@ -230,6 +232,7 @@ private fun MacroField(
                     contentDescription = caption
                     if (errorText != null) error(errorText)
                 },
+            textStyle = MaterialTheme.typography.bodyLarge,
             isError = errorText != null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
@@ -328,8 +331,9 @@ private fun IngredientCard(
                     TextButton(onClick = onChange, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.edit)) }
                 }
             } else {
-                AppTextField(
+                SearchField(
                     label = stringResource(R.string.ingredient_product),
+                    imeAction = ImeAction.Next,
                     value = row.query,
                     onValueChange = onQuery,
                     errorRes = productError,
@@ -347,9 +351,7 @@ private fun IngredientCard(
                 errorRes = gramsError,
                 keyboardType = KeyboardType.Decimal,
             )
-            TextButton(onClick = onRemove, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.ingredient_remove), color = MaterialTheme.colorScheme.error)
-            }
+            DangerTextButton(stringResource(R.string.ingredient_remove), onRemove)
         }
     }
 }

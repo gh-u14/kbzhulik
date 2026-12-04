@@ -56,12 +56,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -320,7 +323,7 @@ fun PrimaryButton(
             .heightIn(min = if (compact) CapsuleButtonHeight else PrimaryButtonHeight),
         shape = CapsuleShape,
         contentPadding = if (compact) shortButtonContentPadding() else ButtonDefaults.ContentPadding,
-    ) { Text(text) }
+    ) { ButtonLabel(text) }
 }
 
 /** Контурная кнопка не ниже 48 dp, форма капсулы. */
@@ -337,7 +340,7 @@ fun SecondaryButton(
         modifier = modifier.heightIn(min = SecondaryButtonHeight),
         shape = CapsuleShape,
         contentPadding = ButtonDefaults.ContentPadding,
-    ) { Text(text) }
+    ) { ButtonLabel(text) }
 }
 
 @Composable
@@ -345,10 +348,60 @@ fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
     androidx.compose.material3.OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = SecondaryButtonHeight),
         shape = CapsuleShape,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-    ) { Text(text) }
+    ) { ButtonLabel(text) }
+}
+
+@Composable
+private fun ButtonLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+}
+
+@Composable
+fun DangerTextButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.heightIn(min = SecondaryButtonHeight),
+        shape = CapsuleShape,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+    ) { ButtonLabel(text) }
+}
+
+@Composable
+fun SearchField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    @StringRes errorRes: Int? = null,
+    hint: String? = null,
+    imeAction: ImeAction = ImeAction.Search,
+) {
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    AppTextField(
+        label = label,
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.focusRequester(focus),
+        errorRes = errorRes,
+        hint = hint,
+        imeAction = imeAction,
+        leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
+        trailingIcon = if (value.isEmpty()) null else {
+            {
+                IconButton(onClick = {
+                    onValueChange("")
+                    focus.requestFocus()
+                    keyboard?.show()
+                }) {
+                    Icon(AppIcons.X, contentDescription = stringResource(R.string.clear_search))
+                }
+            }
+        },
+    )
 }
 
 /**
@@ -365,13 +418,15 @@ fun AppTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Next,
     singleLine: Boolean = true,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     val support: @Composable (() -> Unit)? = when {
         errorRes != null -> {
-            { Text(stringResource(errorRes)) }
+            { Text(stringResource(errorRes), style = MaterialTheme.typography.bodySmall) }
         }
         hint != null -> {
-            { Text(hint) }
+            { Text(hint, style = MaterialTheme.typography.bodySmall) }
         }
         else -> null
     }
@@ -379,7 +434,10 @@ fun AppTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
+        textStyle = MaterialTheme.typography.bodyLarge,
         label = { Text(label) },
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
         isError = errorRes != null,
         supportingText = support,
         singleLine = singleLine,
@@ -404,11 +462,11 @@ fun ConfirmDialog(
         text = content,
         shape = MaterialTheme.shapes.extraLarge,
         confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                enabled = !busy,
-                colors = if (danger) ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error) else ButtonDefaults.textButtonColors(),
-            ) { Text(confirmLabel) }
+            if (danger) {
+                DangerTextButton(confirmLabel, onConfirm, enabled = !busy)
+            } else {
+                TextButton(onClick = onConfirm, enabled = !busy) { ButtonLabel(confirmLabel) }
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) }

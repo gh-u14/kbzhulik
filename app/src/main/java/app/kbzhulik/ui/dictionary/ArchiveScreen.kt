@@ -21,7 +21,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -44,7 +42,8 @@ import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.AppCard
-import app.kbzhulik.ui.common.AppTextField
+import app.kbzhulik.ui.common.DangerTextButton
+import app.kbzhulik.ui.common.SearchField
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.ErrorWithRetry
@@ -84,11 +83,10 @@ fun ArchiveScreen(viewModel: ArchiveViewModel, onBack: () -> Unit) {
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                    AppTextField(
+                    SearchField(
                         label = stringResource(R.string.dictionary_search),
                         value = query,
                         onValueChange = { query = it },
-                        imeAction = ImeAction.Search,
                     )
                     val filters = listOf(
                         DictionaryFilter.All to R.string.filter_all,
@@ -164,9 +162,7 @@ private fun ArchiveRow(
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.group), verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
                 SecondaryButton(stringResource(R.string.archive_restore), onRestore, enabled = enabled)
-                TextButton(onClick = onDelete, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
-                }
+                DangerTextButton(stringResource(R.string.delete), onDelete, enabled = enabled)
             }
         }
     }

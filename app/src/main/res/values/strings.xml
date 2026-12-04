@@ -84,6 +84,7 @@
 
   <!-- Добавление еды -->
   <string name="add_title">Добавить еду</string>
+  <string name="clear_search">Очистить поиск</string>
   <string name="search_label">Поиск по словарю</string>
   <string name="add_to_dictionary">Добавить в словарь</string>
   <string name="search_no_matches">Совпадений нет. Создайте позицию — введённое название уже подставлено.</string>

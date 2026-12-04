@@ -39,7 +39,7 @@ import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.Format
 import app.kbzhulik.ui.common.AppCard
-import app.kbzhulik.ui.common.AppTextField
+import app.kbzhulik.ui.common.SearchField
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ErrorWithRetry
 import app.kbzhulik.ui.common.KindBadge
@@ -106,11 +106,10 @@ fun DictionaryScreen(
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                AppTextField(
+                SearchField(
                     label = stringResource(R.string.dictionary_search),
                     value = query,
                     onValueChange = { query = it },
-                    imeAction = androidx.compose.ui.text.input.ImeAction.Search,
                 )
                 val filters = listOf(
                     DictionaryFilter.All to R.string.filter_all,
