@@ -501,8 +501,9 @@ private fun NavGraphBuilder.screen(
     composable(route = route, arguments = arguments) { entry ->
         val insets = when (route) {
             Routes.DIARY -> Modifier
-            // FlowScreen учитывает клавиатуру только в прокручиваемой части формы.
-            Routes.EDITOR, Routes.ENTRY, Routes.PORTION -> Modifier.windowInsetsPadding(WindowInsets.systemBars)
+            // Форма и градиент доходят до края экрана. Нижний отступ нужен только кнопке.
+            Routes.EDITOR, Routes.ENTRY, Routes.PORTION ->
+                Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
             else -> Modifier.windowInsetsPadding(WindowInsets.systemBars).imePadding()
         }
         Surface(
