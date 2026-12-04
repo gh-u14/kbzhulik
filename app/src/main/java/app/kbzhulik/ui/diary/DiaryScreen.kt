@@ -2,7 +2,6 @@ package app.kbzhulik.ui.diary
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,12 +38,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -82,10 +79,8 @@ fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit:
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     DiaryScreen(
         state = state,
-        onPrevDay = { viewModel.shiftDate(-1) },
-        onNextDay = { viewModel.shiftDate(1) },
+        onPrepare = viewModel::prepare,
         onPickDate = viewModel::setDate,
-        onToday = viewModel::goToday,
         onStatistics = {},
         onAdd = { onAdd(state.date) },
         onEdit = onEdit,
@@ -100,10 +95,8 @@ fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit:
 @Composable
 fun DiaryScreen(
     state: DiaryUiState,
-    onPrevDay: () -> Unit,
-    onNextDay: () -> Unit,
+    onPrepare: suspend (String) -> Unit,
     onPickDate: (String) -> Unit,
-    onToday: () -> Unit,
     onStatistics: () -> Unit,
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
@@ -114,74 +107,60 @@ fun DiaryScreen(
     onRetry: () -> Unit,
 ) {
     var showPicker by rememberSaveable { mutableStateOf(false) }
-    val prevDay = rememberUpdatedState(onPrevDay)
-    val nextDay = rememberUpdatedState(onNextDay)
-
-    LazyColumn(
-        Modifier
-            .fillMaxSize()
-            .pointerInput(Unit) {
-                val threshold = 64.dp.toPx()
-                var total = 0f
-                detectHorizontalDragGestures(
-                    onDragEnd = {
-                        when {
-                            total >= threshold -> prevDay.value()
-                            total <= -threshold -> nextDay.value()
-                        }
-                        total = 0f
-                    },
-                    onDragCancel = { total = 0f },
-                    onHorizontalDrag = { _, dragAmount -> total += dragAmount },
-                )
-            },
-        contentPadding = topLevelContentPadding(),
-    ) {
-        item {
-            // Касание 48 dp добавляет слой ввода, а не высота ряда: иначе капсула снова стала бы 48 dp.
-            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = DiaryItemGap),
-                    verticalAlignment = Alignment.CenterVertically,
+    val slider = rememberDaySlider(state.date, onPrepare, onPickDate)
+    val padding = topLevelContentPadding()
+    Column(Modifier.fillMaxSize()) {
+        // Касание 48 dp добавляет слой ввода, а не высота ряда: иначе капсула снова стала бы 48 dp.
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = DiaryItemGap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onStatistics) {
+                    Icon(StatisticsIcon, contentDescription = stringResource(R.string.diary_statistics))
+                }
+                IconButton(onClick = { slider.go(DateKeys.shift(state.date, -1)) }) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.diary_prev_day))
+                }
+                OutlinedButton(
+                    onClick = { if (!slider.animating) showPicker = true },
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = CapsuleButtonHeight)
+                        .semantics { heading() },
+                    shape = MaterialTheme.shapes.large,
                 ) {
-                    IconButton(onClick = onStatistics) {
-                        Icon(StatisticsIcon, contentDescription = stringResource(R.string.diary_statistics))
-                    }
-                    IconButton(onClick = onPrevDay) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.diary_prev_day))
-                    }
-                    OutlinedButton(
-                        onClick = { showPicker = true },
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = CapsuleButtonHeight)
-                            .semantics { heading() },
-                        shape = MaterialTheme.shapes.large,
-                    ) {
-                        Text(
-                            DateKeys.formatNumeric(state.date),
-                            modifier = Modifier.weight(1f),
-                            textAlign = TextAlign.Center,
-                            softWrap = true,
-                        )
-                    }
-                    IconButton(onClick = onNextDay) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.diary_next_day))
-                    }
-                    TodaySquare(
-                        day = DateKeys.dayOfMonth(state.today),
-                        enabled = state.date != state.today,
-                        onClick = onToday,
+                    Text(
+                        DateKeys.formatNumeric(state.date),
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                        softWrap = true,
                     )
                 }
+                IconButton(onClick = { slider.go(DateKeys.shift(state.date, 1)) }) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.diary_next_day))
+                }
+                TodaySquare(
+                    day = DateKeys.dayOfMonth(state.today),
+                    enabled = state.date != state.today,
+                    onClick = { slider.go(DateKeys.today()) },
+                )
             }
         }
-        when {
-            state.loadFailed -> item { ErrorWithRetry(R.string.diary_read_error, onRetry) }
-            !state.dayReady -> item { CenteredMessage(stringResource(R.string.loading)) }
-            else -> dayContent(state, onAdd, onEdit, onRequestDelete, onPickWeight)
+        DayPages(slider, Modifier.fillMaxWidth().weight(1f)) { date ->
+            val page = state.pages[date]
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = padding.calculateBottomPadding()),
+            ) {
+                when {
+                    page == null -> item { CenteredMessage(stringResource(R.string.loading)) }
+                    page.loadFailed -> item { ErrorWithRetry(R.string.diary_read_error, onRetry) }
+                    else -> dayContent(page, onAdd, onEdit, onRequestDelete, onPickWeight)
+                }
+            }
         }
     }
 
@@ -191,7 +170,7 @@ fun DiaryScreen(
             onDismiss = { showPicker = false },
             onSelected = {
                 showPicker = false
-                onPickDate(it)
+                slider.go(it)
             },
         )
     }
@@ -208,7 +187,7 @@ fun DiaryScreen(
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
-    state: DiaryUiState,
+    state: DayPage,
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     onRequestDelete: (DiaryEntry) -> Unit,
