@@ -67,7 +67,17 @@ class ReturnFlowTest {
             yield()
             assertEquals(270, clock.frames - 1)
         }
-        assertEquals(405, releaseMillis(BackMillis))
+    }
+
+    @Test
+    fun savedPopOnlyAffectsTheOutgoingForm() {
+        val form = SavedStateHandle()
+        assertEquals(320, OpenMillis)
+        assertEquals(320, form.popMillis())
+        form.markSavedPop()
+        assertEquals(405, form.popMillis())
+        assertEquals(405, PredictiveBackMillis)
+        assertEquals(320, SavedStateHandle().popMillis())
     }
 
     @Test

@@ -356,14 +356,16 @@ private fun AppNavHost(
         navController = controller,
         startDestination = Routes.DIARY,
         modifier = modifier,
-        enterTransition = { slideInVertically(tween(320)) { height -> height } },
+        enterTransition = { slideInVertically(tween(OpenMillis)) { height -> height } },
         exitTransition = { ExitTransition.None },
         popEnterTransition = { EnterTransition.None },
-        popExitTransition = { slideOutVertically(tween(BackMillis)) { height -> height } },
+        popExitTransition = {
+            slideOutVertically(tween(initialState.savedStateHandle.popMillis())) { height -> height }
+        },
         // NavHost сам ведёт и завершает один переход по доле системного жеста с любого края.
         predictivePopEnterTransition = { _ -> EnterTransition.None },
         predictivePopExitTransition = { _ ->
-            slideOutVertically(tween(releaseMillis(BackMillis), easing = LinearEasing)) { height -> height }
+            slideOutVertically(tween(PredictiveBackMillis, easing = LinearEasing)) { height -> height }
         },
     ) {
         screen(Routes.DIARY) { entry ->
@@ -439,7 +441,7 @@ private fun AppNavHost(
             PortionScreen(
                 viewModel = vm,
                 onBack = { controller.from(entry) { popBackStack() } },
-                onDone = { controller.from(entry) { popBackStack(Routes.DIARY, inclusive = false) } },
+                onDone = { controller.from(entry, afterSave = true) { popBackStack(Routes.DIARY, inclusive = false) } },
             )
         }
         screen(Routes.ENTRY, arguments = listOf(navArgument("entryId") { type = NavType.StringType })) { entry ->
@@ -449,7 +451,7 @@ private fun AppNavHost(
             EntryEditorScreen(
                 viewModel = vm,
                 onBack = { controller.from(entry) { popBackStack() } },
-                onDone = { controller.from(entry) { popBackStack() } },
+                onDone = { controller.from(entry, afterSave = true) { popBackStack() } },
                 onPickOther = { controller.from(entry) { navigate(Routes.PICK) } },
             )
         }
@@ -484,7 +486,10 @@ private fun AppNavHost(
             FoodEditorScreen(
                 viewModel = vm,
                 onBack = { controller.from(entry) { popBackStack() } },
-                onResult = { result -> controller.from(entry) { finishEditor(result, date, forEntry) } },
+                onResult = { result ->
+                    val returnsAfterSave = result is FoodEditorResult.Saved && date == null
+                    controller.from(entry, afterSave = returnsAfterSave) { finishEditor(result, date, forEntry) }
+                },
             )
         }
     }
@@ -511,8 +516,15 @@ private fun NavGraphBuilder.screen(
 }
 
 /** Уходящий экран ещё виден во время анимации. Повторный ответ не должен закрыть следующий. */
-private inline fun NavController.from(source: NavBackStackEntry, action: NavController.() -> Unit) {
-    if (currentBackStackEntry == source) action()
+private inline fun NavController.from(
+    source: NavBackStackEntry,
+    afterSave: Boolean = false,
+    action: NavController.() -> Unit,
+) {
+    if (currentBackStackEntry != source) return
+    // Признак принадлежит только уходящей форме, в том числе при пропуске экрана выбора.
+    if (afterSave) source.savedStateHandle.markSavedPop()
+    action()
 }
 
 private fun NavController.returnSelection(kind: FoodKind, id: String) {
