@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -177,6 +179,14 @@ private fun FittingText(text: String, style: TextStyle) {
     )
 }
 
+@Composable
+internal fun Modifier.bottomScrim(): Modifier = background(
+    Brush.verticalGradient(
+        0f to Color.Transparent,
+        1f to MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f),
+    ),
+)
+
 /** Заголовок и прокручиваемая форма. Кнопка поверх формы остаётся у края экрана при появлении IME. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -231,6 +241,8 @@ fun FlowScreen(
                 ) {
                     Box(
                         Modifier
+                            .fillMaxWidth()
+                            .bottomScrim()
                             .onSizeChanged { buttonHeight = it.height }
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                     ) { bottomBar() }

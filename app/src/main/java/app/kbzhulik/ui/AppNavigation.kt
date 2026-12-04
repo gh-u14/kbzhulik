@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -51,7 +50,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -82,6 +80,7 @@ import app.kbzhulik.BuildConfig
 import app.kbzhulik.R
 import app.kbzhulik.appContainer
 import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.ui.common.bottomScrim
 import app.kbzhulik.ui.diary.DiaryRoute
 import app.kbzhulik.ui.diary.DiaryViewModel
 import app.kbzhulik.ui.dictionary.ArchiveScreen
@@ -190,12 +189,7 @@ private fun MainSections(slider: SectionSlider, active: Boolean, content: @Compo
             exit = fadeOut(tween(ImeFadeOutMillis)),
         ) {
             Box(
-                Modifier.fillMaxWidth().height(barSpace.scrimHeight).background(
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        1f to MaterialTheme.colorScheme.scrim.copy(alpha = BarScrimAlpha),
-                    ),
-                ),
+                Modifier.fillMaxWidth().height(barSpace.scrimHeight).bottomScrim(),
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 FloatingNavigationBar(
@@ -342,7 +336,6 @@ private val CapsuleShadow = 3.dp
 private val CapsuleBlurRadius = 20.dp
 private val CapsuleListGap = 16.dp
 private const val CapsuleAlpha = 0.75f
-private const val BarScrimAlpha = 0.6f
 private val NavItemSpacing = 8.dp
 private val NavIconSize = 24.dp
 private val NavIndicatorHeight = 32.dp
