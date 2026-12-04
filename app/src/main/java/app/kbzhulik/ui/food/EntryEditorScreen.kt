@@ -29,6 +29,7 @@ fun EntryEditorScreen(
     FlowScreen(
         title = stringResource(R.string.entry_title),
         onBack = onBack,
+        formError = state.formError,
         bottomBar = if (entry != null) {
             {
                 PrimaryButton(
@@ -71,7 +72,6 @@ fun EntryEditorScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                state.formError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
             }
         }
     }

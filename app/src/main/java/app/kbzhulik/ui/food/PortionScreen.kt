@@ -34,6 +34,7 @@ fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () ->
     FlowScreen(
         title = stringResource(R.string.portion_title),
         onBack = onBack,
+        formError = state.formError,
         bottomBar = if (food != null) {
             {
                 PrimaryButton(
@@ -74,7 +75,6 @@ fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () ->
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                state.formError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
             }
         }
     }

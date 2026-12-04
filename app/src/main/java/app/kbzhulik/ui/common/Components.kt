@@ -2,12 +2,16 @@ package app.kbzhulik.ui.common
 
 import android.content.res.Configuration
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -42,12 +47,19 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,6 +75,8 @@ import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.Nutrients
+import app.kbzhulik.ui.ImeFadeInMillis
+import app.kbzhulik.ui.ImeFadeOutMillis
 import app.kbzhulik.ui.theme.LocalKbzhulikDarkTheme
 
 @Composable
@@ -163,20 +177,18 @@ private fun FittingText(text: String, style: TextStyle) {
     )
 }
 
-/**
- * Экран вне нижней навигации: заголовок с кнопкой «Назад», прокручиваемое содержимое и закреплённая панель действия.
- * Панель остаётся над экранной клавиатурой.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Заголовок и прокручиваемая форма. Кнопка поверх формы остаётся у края экрана при появлении IME. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FlowScreen(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    @StringRes formError: Int? = null,
     bottomBar: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxSize().imePadding()) {
+    Column(modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(title) },
             navigationIcon = {
@@ -186,18 +198,43 @@ fun FlowScreen(
             },
             windowInsets = WindowInsets(0, 0, 0, 0),
         )
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            content = content,
-        )
-        if (bottomBar != null) {
-            Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
-                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { bottomBar() }
+        val scroll = rememberScrollState()
+        val showButton = bottomBar != null && !WindowInsets.isImeVisible
+        var buttonHeight by remember { mutableIntStateOf(0) }
+        val spare = if (showButton) with(LocalDensity.current) { buttonHeight.toDp() } else 0.dp
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .imePadding()
+                    .verticalScroll(scroll)
+                    .padding(bottom = spare)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                content()
+                if (formError != null) {
+                    Text(stringResource(formError), color = MaterialTheme.colorScheme.error)
+                    LaunchedEffect(formError) {
+                        // После измерения сообщения прокручиваем его выше кнопки.
+                        withFrameNanos { }
+                        scroll.animateScrollTo(scroll.maxValue)
+                    }
+                }
+            }
+            if (bottomBar != null) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = showButton,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    enter = fadeIn(tween(ImeFadeInMillis)),
+                    exit = fadeOut(tween(ImeFadeOutMillis)),
+                ) {
+                    Box(
+                        Modifier
+                            .onSizeChanged { buttonHeight = it.height }
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                    ) { bottomBar() }
+                }
             }
         }
     }

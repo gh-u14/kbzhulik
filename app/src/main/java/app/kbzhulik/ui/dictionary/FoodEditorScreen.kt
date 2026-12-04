@@ -76,16 +76,14 @@ fun FoodEditorScreen(
     FlowScreen(
         title = title,
         onBack = onBack,
+        formError = state.formError,
         bottomBar = if (state.ready) {
             {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    state.formError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
-                    PrimaryButton(
-                        text = stringResource(if (state.busy) R.string.saving else R.string.save),
-                        onClick = viewModel::submit,
-                        enabled = !state.busy && state.result == null,
-                    )
-                }
+                PrimaryButton(
+                    text = stringResource(if (state.busy) R.string.saving else R.string.save),
+                    onClick = viewModel::submit,
+                    enabled = !state.busy && state.result == null,
+                )
             }
         } else {
             null
