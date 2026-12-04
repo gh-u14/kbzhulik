@@ -54,4 +54,11 @@ class DateKeysTest {
         assertEquals("вчера", DateKeys.formatNumeric("вчера"))
         assertEquals(DateKeys.formatLong("2026-02-29"), DateKeys.formatNumeric("2026-02-29"))
     }
+
+    @Test
+    fun `день месяца с ведущим нулём`() {
+        assertEquals("04", DateKeys.dayOfMonth("2026-12-04"))
+        assertEquals("15", DateKeys.dayOfMonth("2026-12-15"))
+        assertEquals("вчера", DateKeys.dayOfMonth("вчера"))
+    }
 }

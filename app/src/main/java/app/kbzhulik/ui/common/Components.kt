@@ -223,12 +223,9 @@ private val SecondaryButtonHeight = 48.dp
  */
 internal val CapsuleButtonHeight = 40.dp
 
-/** «Сегодня»: видимая плашка. Касание остаётся не меньше 48 dp. */
-private val TodayButtonHeight = 24.dp
-
 /**
- * Горизонталь остаётся библиотечной, иначе «Сегодня» станет уже подписи.
- * Вертикаль нулевая: внутреннее поле не держит прежние 52 и 48 dp.
+ * Горизонталь остаётся библиотечной.
+ * Вертикаль нулевая: внутреннее поле не держит прежние 52 dp компактной основной кнопки.
  * При крупном шрифте кнопку растит текст, не этот отступ.
  */
 @Composable
@@ -267,27 +264,20 @@ fun PrimaryButton(
     ) { Text(text) }
 }
 
-/**
- * Контурная кнопка не ниже 48 dp, большой радиус.
- * `compact` — «Сегодня»: видимые 24 dp, малый радиус, ширина по подписи.
- * Касание не меньше 48 dp — пустое поле вокруг плашки.
- */
+/** Контурная кнопка не ниже 48 dp, большой радиус. */
 @Composable
 fun SecondaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    compact: Boolean = false,
 ) {
     androidx.compose.material3.OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(
-            min = if (compact) TodayButtonHeight else SecondaryButtonHeight,
-        ),
-        shape = if (compact) MaterialTheme.shapes.small else MaterialTheme.shapes.large,
-        contentPadding = if (compact) shortButtonContentPadding() else ButtonDefaults.ContentPadding,
+        modifier = modifier.heightIn(min = SecondaryButtonHeight),
+        shape = MaterialTheme.shapes.large,
+        contentPadding = ButtonDefaults.ContentPadding,
     ) { Text(text) }
 }
 

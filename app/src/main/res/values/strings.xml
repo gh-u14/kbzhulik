@@ -56,6 +56,7 @@
   <string name="diary_prev_day">Предыдущий день</string>
   <string name="diary_next_day">Следующий день</string>
   <string name="diary_today">Сегодня</string>
+  <string name="diary_statistics">Статистика</string>
   <string name="total_kcal">ккал</string>
   <string name="total_protein">белки</string>
   <string name="total_fat">жиры</string>

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -44,11 +45,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,7 +74,6 @@ import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.ErrorWithRetry
 import app.kbzhulik.ui.common.NutrientOutline
 import app.kbzhulik.ui.common.PrimaryButton
-import app.kbzhulik.ui.common.SecondaryButton
 import app.kbzhulik.ui.topLevelContentPadding
 
 @Composable
@@ -82,6 +86,7 @@ fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit:
         onNextDay = { viewModel.shiftDate(1) },
         onPickDate = viewModel::setDate,
         onToday = viewModel::goToday,
+        onStatistics = {},
         onAdd = { onAdd(state.date) },
         onEdit = onEdit,
         onRequestDelete = viewModel::requestDelete,
@@ -99,6 +104,7 @@ fun DiaryScreen(
     onNextDay: () -> Unit,
     onPickDate: (String) -> Unit,
     onToday: () -> Unit,
+    onStatistics: () -> Unit,
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     onRequestDelete: (DiaryEntry) -> Unit,
@@ -134,7 +140,15 @@ fun DiaryScreen(
         item {
             // Касание 48 dp добавляет слой ввода, а не высота ряда: иначе капсула снова стала бы 48 dp.
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = DiaryItemGap),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onStatistics) {
+                        Icon(StatisticsIcon, contentDescription = stringResource(R.string.diary_statistics))
+                    }
                     IconButton(onClick = onPrevDay) {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.diary_prev_day))
                     }
@@ -156,22 +170,10 @@ fun DiaryScreen(
                     IconButton(onClick = onNextDay) {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.diary_next_day))
                     }
-                }
-            }
-        }
-        item {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = TodayRowGap),
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                    SecondaryButton(
-                        stringResource(R.string.diary_today),
-                        onToday,
+                    TodaySquare(
+                        day = DateKeys.dayOfMonth(state.today),
                         enabled = state.date != state.today,
-                        compact = true,
+                        onClick = onToday,
                     )
                 }
             }
@@ -394,6 +396,33 @@ private fun EntryCard(entry: DiaryEntry, onEdit: (String) -> Unit, onDelete: (Di
     }
 }
 
+@Composable
+private fun TodaySquare(day: String, enabled: Boolean, onClick: () -> Unit) {
+    val today = stringResource(R.string.diary_today)
+    val style = MaterialTheme.typography.labelLarge
+    val measured = rememberTextMeasurer().measure(day, style, maxLines = 1)
+    val side = with(LocalDensity.current) {
+        val text = maxOf(measured.size.width, measured.size.height).toDp()
+        maxOf(CapsuleButtonHeight, text + 8.dp)
+    }
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(side),
+        shape = MaterialTheme.shapes.small,
+        contentPadding = PaddingValues(0.dp),
+    ) {
+        Text(
+            day,
+            style = style,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.clearAndSetSemantics { contentDescription = today },
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DateDialog(current: String, onDismiss: () -> Unit, onSelected: (String) -> Unit) {
@@ -418,10 +447,7 @@ private fun DateDialog(current: String, onDismiss: () -> Unit, onSelected: (Stri
 
 private const val MILLIS_PER_DAY = 86_400_000L
 
-/** Половина прежних 12 dp: только над «Сегодня» и под ней. */
-private val TodayRowGap = 6.dp
-
-/** Между итогами, карточками и остальными элементами списка. */
+/** Между шапкой, итогами, карточками и остальными элементами списка. */
 private val DiaryItemGap = 12.dp
 
 /** Зазор между пятью плашками итогов и веса. */
