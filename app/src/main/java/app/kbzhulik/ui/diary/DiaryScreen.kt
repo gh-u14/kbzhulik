@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -50,10 +49,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -72,6 +69,7 @@ import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.ErrorWithRetry
 import app.kbzhulik.ui.common.NutrientOutline
 import app.kbzhulik.ui.common.PrimaryButton
+import app.kbzhulik.ui.common.SummaryCellText
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
 import app.kbzhulik.ui.topLevelContentPadding
@@ -318,32 +316,6 @@ private fun SummaryCell(
 }
 
 @Composable
-private fun SummaryCellText(@StringRes labelRes: Int, value: String) {
-    Column(
-        Modifier.padding(horizontal = AppSpacing.related, vertical = AppSpacing.group).fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        SummaryFittingText(value, MaterialTheme.typography.titleLarge)
-        SummaryFittingText(stringResource(labelRes), MaterialTheme.typography.labelSmall)
-    }
-}
-
-/** Длинное число сжимается в одну строку и не раздвигает соседние плашки. */
-@Composable
-private fun SummaryFittingText(text: String, style: TextStyle) {
-    Text(
-        text,
-        modifier = Modifier.fillMaxWidth(),
-        style = style,
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Ellipsis,
-        autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.6, maxFontSize = style.fontSize),
-    )
-}
-
-@Composable
 private fun EntryCard(entry: DiaryEntry, onEdit: (String) -> Unit, onDelete: (DiaryEntry) -> Unit) {
     val grams = stringResource(R.string.grams_value, Format.grams(entry.portionGrams))
     AppCard(Modifier.fillMaxWidth()) {
@@ -360,7 +332,7 @@ private fun EntryCard(entry: DiaryEntry, onEdit: (String) -> Unit, onDelete: (Di
                     Modifier.padding(end = 32.dp).heightIn(min = 48.dp),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.related),
                 ) {
-                    Text(entry.nameSnapshot, style = MaterialTheme.typography.titleMedium)
+                    Text(entry.nameSnapshot, style = MaterialTheme.typography.titleSmall)
                     Text(grams, style = MaterialTheme.typography.bodyMedium)
                 }
                 NutrientOutline(Nutrition.entry(entry))

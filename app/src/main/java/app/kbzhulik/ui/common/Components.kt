@@ -66,6 +66,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -73,6 +74,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.kbzhulik.R
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodSummary
@@ -83,6 +85,8 @@ import app.kbzhulik.ui.ImeFadeOutMillis
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
 import app.kbzhulik.ui.theme.LocalKbzhulikDarkTheme
+import app.kbzhulik.ui.theme.entryValue
+import app.kbzhulik.ui.theme.totalValue
 
 @Composable
 fun nutrientLine(value: Nutrients): String = stringResource(
@@ -127,13 +131,18 @@ private fun RowScope.NutrientTotalCell(labelRes: Int, value: String) {
         shape = MaterialTheme.shapes.small,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
     ) {
-        Column(
-            Modifier.padding(horizontal = AppSpacing.related, vertical = AppSpacing.group).fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(value, style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(labelRes), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
-        }
+        SummaryCellText(labelRes, value)
+    }
+}
+
+@Composable
+internal fun SummaryCellText(@StringRes labelRes: Int, value: String) {
+    Column(
+        Modifier.padding(horizontal = AppSpacing.related, vertical = AppSpacing.group).fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        FittingText(value, MaterialTheme.typography.totalValue)
+        FittingText(stringResource(labelRes), MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -161,7 +170,7 @@ private fun RowScope.NutrientOutlineCell(@StringRes labelRes: Int, value: String
             Modifier.padding(AppSpacing.related).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            FittingText(value, MaterialTheme.typography.labelLarge)
+            FittingText(value, MaterialTheme.typography.entryValue)
             FittingText(stringResource(labelRes), MaterialTheme.typography.labelSmall)
         }
     }
@@ -178,7 +187,7 @@ private fun FittingText(text: String, style: TextStyle) {
         maxLines = 1,
         softWrap = false,
         overflow = TextOverflow.Ellipsis,
-        autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.6, maxFontSize = style.fontSize),
+        autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = style.fontSize),
     )
 }
 
@@ -203,7 +212,7 @@ fun FlowScreen(
 ) {
     Column(modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text(title) },
+            title = { Text(title, modifier = Modifier.semantics { heading() }) },
             navigationIcon = {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))

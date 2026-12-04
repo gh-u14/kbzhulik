@@ -114,7 +114,11 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.backup_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.backup_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 SecondaryButton(
                     stringResource(R.string.share_backup),
                     viewModel::share,
@@ -150,7 +154,11 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                     contentDescription = stringResource(R.string.app_name),
                 )
                 Text(stringResource(R.string.app_version, BuildConfig.VERSION_NAME))
-                Text(stringResource(R.string.update_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.update_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 UpdateStatus(state.update)
                 val update = state.update
                 if (update is UpdateState.Downloading) DownloadProgress(update.percent)

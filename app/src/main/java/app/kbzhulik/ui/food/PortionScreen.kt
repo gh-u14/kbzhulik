@@ -123,6 +123,6 @@ fun SelectedFood(kind: FoodKind, name: String) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         KindBadge(kind)
-        Text(name, style = MaterialTheme.typography.titleMedium)
+        Text(name, style = MaterialTheme.typography.titleSmall)
     }
 }

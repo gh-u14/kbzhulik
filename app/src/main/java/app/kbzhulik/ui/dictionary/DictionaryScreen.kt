@@ -153,7 +153,7 @@ private fun DictionaryRow(food: FoodSummary, onOpen: (FoodSummary) -> Unit) {
         ) {
             KindBadge(food.kind)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
-                Text(foodDisplayName(food), style = MaterialTheme.typography.titleMedium)
+                Text(foodDisplayName(food), style = MaterialTheme.typography.titleSmall)
                 food.per100?.let {
                     Text(
                         stringResource(R.string.kcal_per_100, Format.kcal(it.kcal)),

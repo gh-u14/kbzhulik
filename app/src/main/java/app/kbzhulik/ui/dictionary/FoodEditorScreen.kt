@@ -238,7 +238,7 @@ private fun MacroField(
         Text(
             text = caption,
             modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
@@ -316,13 +316,13 @@ private fun IngredientCard(
     }
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-            Text(stringResource(R.string.ingredient_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.ingredient_title), style = MaterialTheme.typography.titleMedium)
             if (selected != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                     Column(Modifier.weight(1f)) {
-                        Text(selected.name, style = MaterialTheme.typography.titleMedium)
+                        Text(selected.name, style = MaterialTheme.typography.titleSmall)
                         if (selected.archived) {
-                            Text(stringResource(R.string.ingredient_archived), style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.ingredient_archived), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     TextButton(onClick = onChange, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.edit)) }
@@ -362,7 +362,7 @@ private fun ProductMatches(matches: List<FoodSummary>, onPick: (FoodSummary) -> 
             TextButton(
                 onClick = { onPick(product) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = MatchRowHeight),
-            ) { Text(product.name, modifier = Modifier.fillMaxWidth()) }
+            ) { Text(product.name, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleSmall) }
         }
     }
     if (matches.size > MatchWindowRows) {

@@ -161,7 +161,7 @@ private fun ArchiveRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 KindBadge(food.kind)
-                Text(foodDisplayName(food), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(foodDisplayName(food), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.group), verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
                 SecondaryButton(stringResource(R.string.archive_restore), onRestore, enabled = enabled)

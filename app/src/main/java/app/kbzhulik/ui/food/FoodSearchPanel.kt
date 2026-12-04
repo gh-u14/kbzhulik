@@ -97,7 +97,7 @@ private fun FoodRow(food: FoodSummary, onSelect: (FoodSummary) -> Unit) {
         ) {
             KindBadge(food.kind)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
-                Text(food.name, style = MaterialTheme.typography.titleMedium)
+                Text(food.name, style = MaterialTheme.typography.titleSmall)
                 food.per100?.let {
                     Text(
                         stringResource(R.string.kcal_per_100, Format.kcal(it.kcal)),
