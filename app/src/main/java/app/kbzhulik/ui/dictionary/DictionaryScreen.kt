@@ -2,7 +2,9 @@ package app.kbzhulik.ui.dictionary
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -111,23 +114,21 @@ fun DictionaryScreen(
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.group), modifier = Modifier.fillMaxWidth()) {
-                PrimaryButton(
-                    stringResource(R.string.new_product),
-                    { onNew(FoodKind.Product) },
-                    Modifier.weight(1f),
-                    compact = true,
-                )
-                PrimaryButton(
-                    stringResource(R.string.new_recipe),
-                    { onNew(FoodKind.Recipe) },
-                    Modifier.weight(1f),
-                    compact = true,
-                )
-            }
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.group), modifier = Modifier.fillMaxWidth()) {
+                    PrimaryButton(
+                        stringResource(R.string.new_product),
+                        { onNew(FoodKind.Product) },
+                        Modifier.weight(1f),
+                        compact = true,
+                    )
+                    PrimaryButton(
+                        stringResource(R.string.new_recipe),
+                        { onNew(FoodKind.Recipe) },
+                        Modifier.weight(1f),
+                        compact = true,
+                    )
+                }
                 DictionarySearch(query) { query = it }
                 DictionaryFilters(filter) { filterName = it.name }
             }
@@ -242,10 +243,21 @@ private fun DictionaryFilters(selected: DictionaryFilter, onSelect: (DictionaryF
             )
         }
         val option: @Composable (DictionaryFilter, Modifier) -> Unit = { filter, modifier ->
+            val interactions = remember { MutableInteractionSource() }
             Box(
                 modifier.heightIn(min = TouchHeight)
-                    .selectable(selected == filter, role = Role.RadioButton, onClick = { onSelect(filter) })
-                    .padding(vertical = 10.dp),
+                    .selectable(
+                        selected = selected == filter,
+                        interactionSource = interactions,
+                        indication = null,
+                        role = Role.RadioButton,
+                        onClick = { onSelect(filter) },
+                    )
+                    // Только подсветка ограничена капсулой, касание остаётся на всей высоте строки.
+                    .padding(vertical = CapsuleInset)
+                    .clip(CapsuleShape)
+                    .indication(interactions, LocalIndication.current)
+                    .padding(vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
