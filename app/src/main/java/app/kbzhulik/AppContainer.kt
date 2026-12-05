@@ -19,5 +19,5 @@ class AppContainer(context: Context) {
     val themePreferences = ThemePreferences(
         context.applicationContext.getSharedPreferences(ThemePreferences.FILE, Context.MODE_PRIVATE),
     )
-    val appUpdateClient = AppUpdateClient(context.applicationContext.cacheDir)
+    val appUpdateClient = AppUpdateClient(context.applicationContext)
 }

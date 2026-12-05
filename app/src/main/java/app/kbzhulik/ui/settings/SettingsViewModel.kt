@@ -12,10 +12,12 @@ import app.kbzhulik.data.BackupFiles
 import app.kbzhulik.data.BackupShare
 import app.kbzhulik.data.FileReadResult
 import app.kbzhulik.data.ThemePreferences
+import app.kbzhulik.data.InvalidUpdateException
 import app.kbzhulik.data.UpdateHttpException
 import app.kbzhulik.domain.AccentPosition
 import app.kbzhulik.domain.AppUpdate
 import app.kbzhulik.domain.ManifestRead
+import app.kbzhulik.domain.RemoteRelease
 import app.kbzhulik.domain.UpdateDecision
 import app.kbzhulik.domain.Backup
 import app.kbzhulik.domain.BackupFile
@@ -38,7 +40,7 @@ sealed interface UpdateState {
     data object Idle : UpdateState
     data object Checking : UpdateState
     data object UpToDate : UpdateState
-    data class Available(val versionName: String, val apkUrl: String) : UpdateState
+    data class Available(val release: RemoteRelease) : UpdateState
     data class Downloading(val percent: Int?) : UpdateState
     data class Ready(val versionName: String, val promptInstall: Boolean, val permissionHint: Boolean) : UpdateState
     data class Failed(@StringRes val messageRes: Int) : UpdateState
@@ -196,7 +198,7 @@ class SettingsViewModel(
             try {
                 _state.update { it.copy(update = UpdateState.Downloading(null)) }
                 val downloaded = attempt {
-                    updates.downloadApk(available.apkUrl) { percent ->
+                    updates.downloadApk(available.release) { percent ->
                         _state.update { state -> state.copy(update = UpdateState.Downloading(percent)) }
                     }
                 }
@@ -204,9 +206,14 @@ class SettingsViewModel(
                     state.copy(
                         update = downloaded.fold(
                             onSuccess = {
-                                UpdateState.Ready(available.versionName, promptInstall = true, permissionHint = false)
+                                UpdateState.Ready(available.release.versionName, promptInstall = true, permissionHint = false)
                             },
-                            onFailure = { UpdateState.Failed(R.string.update_download_failed) },
+                            onFailure = { error ->
+                                UpdateState.Failed(
+                                    if (error is InvalidUpdateException) R.string.update_unverified
+                                    else R.string.update_download_failed,
+                                )
+                            },
                         ),
                     )
                 }
@@ -240,7 +247,7 @@ class SettingsViewModel(
         ManifestRead.Invalid -> UpdateState.Failed(R.string.update_invalid)
         is ManifestRead.Ok -> when (val decision = AppUpdate.decide(currentVersionCode, parsed.release)) {
             UpdateDecision.UpToDate -> UpdateState.UpToDate
-            is UpdateDecision.Available -> UpdateState.Available(decision.release.versionName, decision.release.apkUrl)
+            is UpdateDecision.Available -> UpdateState.Available(decision.release)
         }
     }
 }

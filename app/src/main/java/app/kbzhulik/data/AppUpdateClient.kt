@@ -1,6 +1,13 @@
 package app.kbzhulik.data
 
+import android.content.Context
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.pm.PackageInfoCompat
+import app.kbzhulik.domain.ApkIdentity
 import app.kbzhulik.domain.AppUpdate
+import app.kbzhulik.domain.RemoteRelease
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -12,30 +19,33 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
 
+class InvalidUpdateException : IOException()
+
 class UpdateHttpException(val code: Int) : IOException("HTTP $code")
 
 /** Читает `update/latest.json` и скачивает APK в cache. Дневник сюда не входит. */
 class AppUpdateClient(
-    private val cacheDir: File,
-    private val manifestUrl: String = AppUpdate.MANIFEST_URL,
+    private val context: Context,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
+    private val cacheDir = context.cacheDir
+
     suspend fun fetchManifest(): String = withContext(io) {
-        openStream(manifestUrl, "application/json") { connection ->
+        openStream(AppUpdate.MANIFEST_URL, "application/json") { connection ->
             val length = connection.contentLengthLong
             if (length > AppUpdate.MAX_MANIFEST_BYTES) throw IOException("Описание версии слишком большое")
             readLimited(connection, AppUpdate.MAX_MANIFEST_BYTES).toString(Charsets.UTF_8).removePrefix("\uFEFF")
         }
     }
 
-    suspend fun downloadApk(url: String, onProgress: (Int?) -> Unit) = withContext(io) {
-        if (!AppUpdate.isAllowedDownloadUrl(url)) throw IOException("Адрес APK не разрешён")
+    suspend fun downloadApk(release: RemoteRelease, onProgress: (Int?) -> Unit) = withContext(io) {
+        if (release.apkUrl != AppUpdate.APK_URL) throw IOException("Адрес APK не разрешён")
         val directory = File(cacheDir, "updates").apply { mkdirs() }
         val part = File(directory, PART_NAME)
         val target = File(directory, APK_NAME)
         if (part.exists() && !part.delete()) throw IOException("Не удалось очистить временный файл")
         try {
-            openStream(url, "application/vnd.android.package-archive, application/octet-stream, */*") { connection ->
+            openStream(release.apkUrl, "application/vnd.android.package-archive, application/octet-stream, */*") { connection ->
                 val length = connection.contentLengthLong
                 if (length > AppUpdate.MAX_APK_BYTES) throw IOException("APK слишком большой")
                 connection.inputStream.use { input ->
@@ -62,7 +72,7 @@ class AppUpdateClient(
                     }
                 }
             }
-            if (!isZip(part)) throw IOException("Файл не APK")
+            if (!verifyApk(part, release)) throw InvalidUpdateException()
             if (target.exists() && !target.delete()) throw IOException("Не удалось заменить APK")
             if (!part.renameTo(target)) throw IOException("Не удалось сохранить APK")
         } catch (error: Exception) {
@@ -80,36 +90,21 @@ class AppUpdateClient(
 
     private fun apkFile(): File = File(File(cacheDir, "updates"), APK_NAME)
 
-    private fun <T> openStream(startUrl: String, accept: String, block: (HttpURLConnection) -> T): T {
-        var url = startUrl
-        repeat(MAX_REDIRECTS) {
-            if (!AppUpdate.isAllowedDownloadUrl(url)) throw IOException("Адрес не разрешён")
-            val connection = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = false
-                connectTimeout = CONNECT_TIMEOUT_MS
-                readTimeout = READ_TIMEOUT_MS
-                setRequestProperty("User-Agent", USER_AGENT)
-                setRequestProperty("Accept", accept)
-            }
-            try {
-                val code = connection.responseCode
-                if (code in 300..399) {
-                    val location = connection.getHeaderField("Location")?.trim().orEmpty()
-                    if (location.isEmpty()) throw IOException("Нет адреса редиректа")
-                    url = try {
-                        URI(url).resolve(location).toString()
-                    } catch (_: IllegalArgumentException) {
-                        throw IOException("Некорректный редирект")
-                    }
-                    return@repeat
-                }
-                if (code != HttpURLConnection.HTTP_OK) throw UpdateHttpException(code)
-                return block(connection)
-            } finally {
-                connection.disconnect()
-            }
+    private fun <T> openStream(url: String, accept: String, block: (HttpURLConnection) -> T): T {
+        val connection = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = false
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+            setRequestProperty("User-Agent", USER_AGENT)
+            setRequestProperty("Accept", accept)
         }
-        throw IOException("Слишком много редиректов")
+        try {
+            val code = connection.responseCode
+            if (code != HttpURLConnection.HTTP_OK) throw UpdateHttpException(code)
+            return block(connection)
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private fun readLimited(connection: HttpURLConnection, maxBytes: Int): ByteArray {
@@ -126,19 +121,29 @@ class AppUpdateClient(
         }
     }
 
-    private fun isZip(file: File): Boolean {
-        if (file.length() < 2L) return false
-        file.inputStream().use { input ->
-            val magic = ByteArray(2)
-            return input.read(magic) == 2 && magic[0] == 0x50.toByte() && magic[1] == 0x4B.toByte()
-        }
+    @Suppress("DEPRECATION")
+    private fun verifyApk(file: File, release: RemoteRelease): Boolean {
+        val pm = context.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES
+            else PackageManager.GET_SIGNATURES
+        val candidate = pm.getPackageArchiveInfo(file.absolutePath, flags) ?: return false
+        val installed = pm.getPackageInfo(context.packageName, flags)
+        return AppUpdate.matchesRelease(release, installed.identity(), candidate.identity())
+    }
+
+    @Suppress("DEPRECATION")
+    private fun PackageInfo.identity(): ApkIdentity {
+        val certificates = if (Build.VERSION.SDK_INT >= 28) signingInfo?.apkContentsSigners else signatures
+        return ApkIdentity(
+            packageName, PackageInfoCompat.getLongVersionCode(this), versionName,
+            certificates.orEmpty().map { it.toCharsString() }.toSet(),
+        )
     }
 
     private companion object {
         const val APK_NAME = "kbzhulik-update.apk"
-        const val PART_NAME = "kbzhulik-update.apk.part"
+        const val PART_NAME = "pending.apk"
         const val USER_AGENT = "Kbzhulik"
-        const val MAX_REDIRECTS = 5
         const val CONNECT_TIMEOUT_MS = 15_000
         const val READ_TIMEOUT_MS = 30_000
         const val BUFFER_SIZE = 64 * 1024

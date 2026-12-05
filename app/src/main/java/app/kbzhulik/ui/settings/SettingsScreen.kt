@@ -336,7 +336,7 @@ private fun UpdateStatus(update: UpdateState) {
             stringResource(R.string.update_none),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        is UpdateState.Available -> Text(stringResource(R.string.update_available, update.versionName))
+        is UpdateState.Available -> Text(stringResource(R.string.update_available, update.release.versionName))
         is UpdateState.Ready -> Text(
             text = if (update.permissionHint) {
                 stringResource(R.string.update_allow_install)

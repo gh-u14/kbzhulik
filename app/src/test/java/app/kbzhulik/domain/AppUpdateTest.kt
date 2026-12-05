@@ -7,7 +7,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class AppUpdateTest {
-    private val apkUrl = "https://github.com/gh-u14/kbzhulik/releases/download/v1.7.0/kbzhulik-native-debug-1.7.0.apk"
+    private val apkUrl = "https://raw.githubusercontent.com/gh-u14/kbzhulik/main/kbzhulik-latest.apk"
 
     @Test
     fun `описание версии читает номер и адрес apk`() {
@@ -31,15 +31,42 @@ class AppUpdateTest {
     }
 
     @Test
-    fun `скачивать можно только https-адрес github`() {
-        assertTrue(AppUpdate.isAllowedDownloadUrl(AppUpdate.MANIFEST_URL))
-        assertTrue(AppUpdate.isAllowedDownloadUrl(apkUrl))
-        assertTrue(AppUpdate.isAllowedDownloadUrl("https://objects.githubusercontent.com/github-production-release-asset/a"))
-        assertFalse(AppUpdate.isAllowedDownloadUrl("http://github.com/gh-u14/kbzhulik/releases/download/v1.7.0/a.apk"))
-        assertFalse(AppUpdate.isAllowedDownloadUrl("https://user:token@github.com/a.apk"))
-        assertFalse(AppUpdate.isAllowedDownloadUrl("https://example.com/a.apk"))
-        assertFalse(AppUpdate.isAllowedDownloadUrl("https://github.com.evil.com/a.apk"))
-        assertFalse(AppUpdate.isAllowedDownloadUrl("https://github.com:8443/a.apk"))
+    fun `принимается только точный адрес APK проекта`() {
+        for (url in listOf(
+            apkUrl.replace("gh-u14", "other"),
+            apkUrl.replace("/main/", "/test/"),
+            apkUrl.replace("https:", "http:"),
+            "$apkUrl?other",
+            AppUpdate.MANIFEST_URL,
+        )) {
+            assertIs<ManifestRead.Invalid>(AppUpdate.parse(
+                """{"versionCode":8,"versionName":"1.7.0","apkUrl":"$url"}""",
+            ))
+        }
+    }
+
+    private val installed = ApkIdentity("app.kbzhulik", 7, "1.6.0", setOf("release"))
+    private val candidate = installed.copy(versionCode = 8, versionName = "1.7.0")
+    private val expected = RemoteRelease(8, "1.7.0", apkUrl)
+
+    @Test
+    fun `только свой пакет и ожидаемая новая версия`() {
+        assertTrue(AppUpdate.matchesRelease(expected, installed, candidate))
+        assertFalse(AppUpdate.matchesRelease(expected, installed, candidate.copy(packageName = "other")))
+        assertFalse(AppUpdate.matchesRelease(expected, installed, candidate.copy(versionCode = 9)))
+        assertFalse(AppUpdate.matchesRelease(expected, installed, candidate.copy(versionName = null)))
+        assertFalse(AppUpdate.matchesRelease(expected, candidate, candidate))
+        assertFalse(AppUpdate.matchesRelease(expected, installed.copy(versionCode = 9), candidate))
+    }
+
+    @Test
+    fun `чужая дополнительная или отсутствующая подпись останавливает установку`() {
+        for (signers in listOf(emptySet(), setOf("debug"), setOf("release", "other"))) {
+            assertFalse(AppUpdate.matchesRelease(expected, installed, candidate.copy(signers = signers)))
+        }
+        assertFalse(AppUpdate.matchesRelease(
+            expected, installed.copy(signers = emptySet()), candidate.copy(signers = emptySet()),
+        ))
     }
 
     @Test

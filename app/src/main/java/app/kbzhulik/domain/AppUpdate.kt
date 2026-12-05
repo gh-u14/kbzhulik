@@ -1,6 +1,5 @@
 package app.kbzhulik.domain
 
-import java.net.URI
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -27,6 +26,7 @@ sealed interface UpdateDecision {
 
 object AppUpdate {
     const val MANIFEST_URL = "https://raw.githubusercontent.com/gh-u14/kbzhulik/main/update/latest.json"
+    const val APK_URL = "https://raw.githubusercontent.com/gh-u14/kbzhulik/main/kbzhulik-latest.apk"
     const val MAX_MANIFEST_BYTES = 16 * 1024
     const val MAX_APK_BYTES = 80L * 1024 * 1024
 
@@ -41,7 +41,7 @@ object AppUpdate {
         val versionName = stringField(root["versionName"]) ?: return ManifestRead.Invalid
         if (versionName.length > 40 || versionName.any { it.isISOControl() }) return ManifestRead.Invalid
         val apkUrl = stringField(root["apkUrl"]) ?: return ManifestRead.Invalid
-        if (!isAllowedDownloadUrl(apkUrl)) return ManifestRead.Invalid
+        if (apkUrl != APK_URL) return ManifestRead.Invalid
         return ManifestRead.Ok(RemoteRelease(versionCode, versionName, apkUrl))
     }
 
@@ -49,27 +49,15 @@ object AppUpdate {
     fun decide(currentVersionCode: Int, release: RemoteRelease): UpdateDecision =
         if (release.versionCode > currentVersionCode) UpdateDecision.Available(release) else UpdateDecision.UpToDate
 
-    /** HTTPS на хосты GitHub: страница релиза и редирект на сам файл. */
-    fun isAllowedDownloadUrl(url: String): Boolean {
-        if (url.length > 2_000) return false
-        val uri = try {
-            URI(url)
-        } catch (_: IllegalArgumentException) {
-            return false
-        }
-        if (uri.scheme != "https" || uri.rawUserInfo != null) return false
-        val host = uri.host ?: return false
-        if (uri.port != -1 && uri.port != 443) return false
-        return isGithubHost(host)
-    }
-
-    private fun isGithubHost(host: String): Boolean {
-        val normalized = host.lowercase().trimEnd('.')
-        return normalized == "github.com" ||
-            normalized.endsWith(".github.com") ||
-            normalized == "githubusercontent.com" ||
-            normalized.endsWith(".githubusercontent.com")
-    }
+    fun matchesRelease(
+        release: RemoteRelease,
+        installed: ApkIdentity,
+        candidate: ApkIdentity,
+    ): Boolean = candidate.packageName == installed.packageName &&
+        candidate.versionCode > installed.versionCode &&
+        candidate.versionCode == release.versionCode.toLong() &&
+        candidate.versionName == release.versionName &&
+        installed.signers.isNotEmpty() && candidate.signers == installed.signers
 
     private fun intField(element: JsonElement?): Int? {
         val primitive = element as? JsonPrimitive ?: return null
@@ -85,3 +73,10 @@ object AppUpdate {
         return primitive.content.trim().takeIf { it.isNotEmpty() }
     }
 }
+
+data class ApkIdentity(
+    val packageName: String,
+    val versionCode: Long,
+    val versionName: String?,
+    val signers: Set<String>,
+)
