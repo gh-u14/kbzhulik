@@ -10,11 +10,13 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.kbzhulik.domain.AccentPosition
 
 /**
  * Светлая тема — «Хвоя и тёплый песок»: хвойно-зелёный акцент на тёплом светлом фоне.
@@ -149,10 +151,29 @@ private val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp), // Диалоги и верх листа веса
 )
 
+internal val LocalAccentPosition = compositionLocalOf { AccentPosition.Bottom }
+
+internal enum class NutrientAccent(private val light: Color, private val dark: Color) {
+    Calories(Color(0xFF23694F), Color(0xFF94D5B2)),
+    Protein(Color(0xFF5682A3), Color(0xFF91B4D0)),
+    Fat(Color(0xFFB58A42), Color(0xFFD6B579)),
+    Carbs(Color(0xFF8971A4), Color(0xFFB8A3D0));
+
+    @Composable
+    fun color() = if (LocalKbzhulikDarkTheme.current) dark else light
+}
+
 /** Светлая или тёмная схема по `darkTheme`. Dynamic color не используется. */
 @Composable
-fun KbzhulikTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalKbzhulikDarkTheme provides darkTheme) {
+fun KbzhulikTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    accentPosition: AccentPosition = AccentPosition.Bottom,
+    content: @Composable () -> Unit,
+) {
+    CompositionLocalProvider(
+        LocalKbzhulikDarkTheme provides darkTheme,
+        LocalAccentPosition provides accentPosition,
+    ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColors else LightColors,
             typography = AppTypography,

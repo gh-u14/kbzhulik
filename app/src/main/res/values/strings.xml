@@ -163,6 +163,11 @@
   <!-- Настройки -->
   <string name="settings_title">Настройки</string>
   <string name="appearance_title">Оформление</string>
+  <string name="total_accents">Акценты итогов</string>
+  <string name="accent_top">Сверху</string>
+  <string name="accent_center">По центру</string>
+  <string name="accent_bottom">Снизу</string>
+  <string name="accent_none">Без акцентов</string>
   <string name="entry_cards_title">Карточки дневника</string>
   <string name="entry_cards_detailed">Подробные</string>
   <string name="entry_cards_compact">Компактные</string>

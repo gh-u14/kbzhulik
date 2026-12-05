@@ -1,13 +1,14 @@
 package app.kbzhulik.data
 
 import android.content.SharedPreferences
+import app.kbzhulik.domain.AccentPosition
 import app.kbzhulik.domain.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Тема и вид карточек. Хранятся в `SharedPreferences`, не в базе: настройки устройства в резервную копию не входят.
+ * Настройки оформления. Хранятся в `SharedPreferences`, не в базе: настройки устройства в резервную копию не входят.
  */
 class ThemePreferences(private val prefs: SharedPreferences) {
     private val _mode = MutableStateFlow(ThemeMode.fromKey(prefs.getString(KEY, null)))
@@ -15,6 +16,14 @@ class ThemePreferences(private val prefs: SharedPreferences) {
 
     private val _compactCards = MutableStateFlow(prefs.getBoolean(COMPACT_CARDS, false))
     val compactCards = _compactCards.asStateFlow()
+
+    private val _accentPosition = MutableStateFlow(AccentPosition.fromKey(prefs.getString(ACCENT_POSITION, null)))
+    val accentPosition = _accentPosition.asStateFlow()
+
+    fun setAccentPosition(position: AccentPosition) {
+        _accentPosition.value = position
+        prefs.edit().putString(ACCENT_POSITION, position.key).apply()
+    }
 
     fun setCompactCards(compact: Boolean) {
         _compactCards.value = compact
@@ -28,6 +37,7 @@ class ThemePreferences(private val prefs: SharedPreferences) {
 
     companion object {
         const val FILE = "settings"
+        private const val ACCENT_POSITION = "total_accent_position"
         private const val COMPACT_CARDS = "compact_diary_cards"
         private const val KEY = "theme_mode"
     }

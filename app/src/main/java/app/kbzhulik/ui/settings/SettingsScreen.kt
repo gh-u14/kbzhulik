@@ -47,12 +47,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.BuildConfig
 import app.kbzhulik.R
 import app.kbzhulik.data.ApkInstall
+import app.kbzhulik.domain.AccentPosition
 import app.kbzhulik.domain.Backup
 import app.kbzhulik.domain.BackupSummary
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.ThemeMode
+import app.kbzhulik.ui.diary.DaySummary
 import app.kbzhulik.ui.diary.EntryCard
+import app.kbzhulik.ui.theme.LocalAccentPosition
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.ConfirmDialog
@@ -202,6 +205,23 @@ fun AppearanceScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                         compact = compact,
                     )
                 }
+            }
+        }
+        AppCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+                Text(stringResource(R.string.total_accents), style = MaterialTheme.typography.titleMedium)
+                DaySummary(Nutrients(1820.0, 95.0, 60.0, 225.0), weightKg = 72.5)
+                AppearanceChoice(
+                    selected = LocalAccentPosition.current,
+                    onSelect = viewModel::setAccentPosition,
+                    options = listOf(
+                        AccentPosition.Top to R.string.accent_top,
+                        AccentPosition.Center to R.string.accent_center,
+                        AccentPosition.Bottom to R.string.accent_bottom,
+                        AccentPosition.None to R.string.accent_none,
+                    ),
+                    segmentedWidth = 520,
+                )
             }
         }
     }
@@ -355,8 +375,18 @@ private fun ThemeChoice(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
         ThemeMode.Light to R.string.theme_light,
         ThemeMode.Dark to R.string.theme_dark,
     )
+    AppearanceChoice(selected, onSelect, options, segmentedWidth = 312)
+}
+
+@Composable
+private fun <T> AppearanceChoice(
+    selected: T,
+    onSelect: (T) -> Unit,
+    options: List<Pair<T, Int>>,
+    segmentedWidth: Int,
+) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth < 312.dp * LocalDensity.current.fontScale) {
+        if (maxWidth < segmentedWidth.dp * LocalDensity.current.fontScale) {
             Column(Modifier.selectableGroup()) {
                 options.forEach { (mode, label) ->
                     Row(

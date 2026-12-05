@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -78,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kbzhulik.R
+import app.kbzhulik.domain.AccentPosition
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.Format
@@ -86,6 +89,8 @@ import app.kbzhulik.ui.ImeFadeInMillis
 import app.kbzhulik.ui.ImeFadeOutMillis
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
+import app.kbzhulik.ui.theme.LocalAccentPosition
+import app.kbzhulik.ui.theme.NutrientAccent
 import app.kbzhulik.ui.theme.LocalKbzhulikDarkTheme
 import app.kbzhulik.ui.theme.entryValue
 import app.kbzhulik.ui.theme.totalValue
@@ -119,32 +124,41 @@ fun foodDisplayName(food: FoodSummary): String = when {
 fun NutrientTotals(nutrients: Nutrients?, modifier: Modifier = Modifier) {
     val empty = stringResource(R.string.value_unavailable)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-        NutrientTotalCell(R.string.total_kcal, nutrients?.let { Format.kcal(it.kcal) } ?: empty)
-        NutrientTotalCell(R.string.total_protein, nutrients?.let { Format.macro(it.protein) } ?: empty)
-        NutrientTotalCell(R.string.total_fat, nutrients?.let { Format.macro(it.fat) } ?: empty)
-        NutrientTotalCell(R.string.total_carbs, nutrients?.let { Format.macro(it.carbs) } ?: empty)
+        NutrientTotalCell(NutrientAccent.Calories, R.string.total_kcal, nutrients?.let { Format.kcal(it.kcal) } ?: empty)
+        NutrientTotalCell(NutrientAccent.Protein, R.string.total_protein, nutrients?.let { Format.macro(it.protein) } ?: empty)
+        NutrientTotalCell(NutrientAccent.Fat, R.string.total_fat, nutrients?.let { Format.macro(it.fat) } ?: empty)
+        NutrientTotalCell(NutrientAccent.Carbs, R.string.total_carbs, nutrients?.let { Format.macro(it.carbs) } ?: empty)
     }
 }
 
 @Composable
-private fun RowScope.NutrientTotalCell(labelRes: Int, value: String) {
+private fun RowScope.NutrientTotalCell(accent: NutrientAccent, @StringRes labelRes: Int, value: String) {
     Card(
         modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.small,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
     ) {
-        SummaryCellText(labelRes, value)
+        SummaryCellText(labelRes, value, accent.color())
     }
 }
 
 @Composable
-internal fun SummaryCellText(@StringRes labelRes: Int, value: String) {
-    Column(
-        Modifier.padding(horizontal = AppSpacing.related, vertical = AppSpacing.group).fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        FittingText(value, MaterialTheme.typography.totalValue)
-        FittingText(stringResource(labelRes), MaterialTheme.typography.labelSmall)
+internal fun SummaryCellText(@StringRes labelRes: Int, value: String, accent: Color) {
+    val position = LocalAccentPosition.current
+    // Все три места вместе занимают прежние 16 dp вертикальных отступов.
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        AccentSlot(position == AccentPosition.Top, accent)
+        FittingText(value, MaterialTheme.typography.totalValue, Modifier.padding(horizontal = AppSpacing.related))
+        AccentSlot(position == AccentPosition.Center, accent, middle = true)
+        FittingText(stringResource(labelRes), MaterialTheme.typography.labelSmall, Modifier.padding(horizontal = AppSpacing.related))
+        AccentSlot(position == AccentPosition.Bottom, accent)
+    }
+}
+
+@Composable
+private fun AccentSlot(visible: Boolean, color: Color, middle: Boolean = false) {
+    Box(Modifier.fillMaxWidth(0.5f).height(if (middle) 4.dp else 6.dp), contentAlignment = Alignment.Center) {
+        if (visible) Spacer(Modifier.fillMaxWidth().height(2.dp).background(color, CapsuleShape))
     }
 }
 
@@ -179,10 +193,10 @@ private fun RowScope.EntryNutrientsCell(@StringRes labelRes: Int, value: String)
 
 /** Текст по центру ячейки: длинная строка сжимается и не раздвигает соседние квадратики. */
 @Composable
-private fun FittingText(text: String, style: TextStyle) {
+private fun FittingText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
     Text(
         text,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         style = style,
         textAlign = TextAlign.Center,
         maxLines = 1,

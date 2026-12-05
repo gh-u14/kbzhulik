@@ -13,6 +13,7 @@ import app.kbzhulik.data.BackupShare
 import app.kbzhulik.data.FileReadResult
 import app.kbzhulik.data.ThemePreferences
 import app.kbzhulik.data.UpdateHttpException
+import app.kbzhulik.domain.AccentPosition
 import app.kbzhulik.domain.AppUpdate
 import app.kbzhulik.domain.ManifestRead
 import app.kbzhulik.domain.UpdateDecision
@@ -84,6 +85,8 @@ class SettingsViewModel(
     init {
         viewModelScope.launch { theme.mode.collect { mode -> _state.update { it.copy(themeMode = mode) } } }
     }
+
+    fun setAccentPosition(position: AccentPosition) = theme.setAccentPosition(position)
 
     val compactCards = theme.compactCards
     fun setCompactCards(compact: Boolean) = theme.setCompactCards(compact)

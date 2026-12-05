@@ -1,6 +1,5 @@
 package app.kbzhulik.ui.diary
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,6 +65,7 @@ import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.ErrorWithRetry
 import app.kbzhulik.ui.common.PrimaryButton
+import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.SummaryCellText
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
@@ -253,36 +253,8 @@ private fun DayTotalsRow(
     onNutrientsClick: (() -> Unit)? = null,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val empty = stringResource(R.string.value_unavailable)
     Column(Modifier.fillMaxWidth()) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val gap = SummaryGap
-            val cellWidth = (maxWidth - gap * 4) / 5
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(gap),
-            ) {
-                Row(
-                    modifier = if (onNutrientsClick != null) {
-                        Modifier.clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onNutrientsClick)
-                    } else {
-                        Modifier
-                    },
-                    horizontalArrangement = Arrangement.spacedBy(gap),
-                ) {
-                    SummaryCell(R.string.total_kcal, Format.kcal(nutrients.kcal), Modifier.width(cellWidth))
-                    SummaryCell(R.string.diary_total_protein_short, Format.macro(nutrients.protein), Modifier.width(cellWidth))
-                    SummaryCell(R.string.diary_total_fat_short, Format.macro(nutrients.fat), Modifier.width(cellWidth))
-                    SummaryCell(R.string.diary_total_carbs_short, Format.macro(nutrients.carbs), Modifier.width(cellWidth))
-                }
-                SummaryCell(
-                    R.string.diary_body_mass,
-                    weightKg?.let(Format::inputNumber) ?: empty,
-                    Modifier.width(cellWidth),
-                    onClick = { open = true },
-                )
-            }
-        }
+        DaySummary(nutrients, weightKg, onWeightClick = { open = true }, onNutrientsClick = onNutrientsClick)
         weightErrorRes?.let { error ->
             Text(
                 stringResource(error),
@@ -305,22 +277,36 @@ private fun DayTotalsRow(
 }
 
 @Composable
-private fun SummaryCell(
-    @StringRes labelRes: Int,
-    value: String,
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
+internal fun DaySummary(
+    nutrients: Nutrients,
+    weightKg: Double?,
+    onWeightClick: (() -> Unit)? = null,
+    onNutrientsClick: (() -> Unit)? = null,
 ) {
-    val shape = MaterialTheme.shapes.small
-    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-    val cellModifier = modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) {}
-    if (onClick != null) {
-        Card(onClick = onClick, modifier = cellModifier, shape = shape, colors = colors) {
-            SummaryCellText(labelRes, value)
-        }
-    } else {
-        Card(modifier = cellModifier, shape = shape, colors = colors) {
-            SummaryCellText(labelRes, value)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val cellWidth = (maxWidth - SummaryGap * 4) / 5
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SummaryGap)) {
+            val totals = Modifier.weight(1f)
+            NutrientTotals(
+                nutrients,
+                if (onNutrientsClick == null) totals else
+                    totals.clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onNutrientsClick),
+            )
+            val shape = MaterialTheme.shapes.small
+            val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            val cell = Modifier.width(cellWidth).heightIn(min = 48.dp).semantics(mergeDescendants = true) {}
+            val mass: @Composable () -> Unit = {
+                SummaryCellText(
+                    R.string.diary_body_mass,
+                    weightKg?.let(Format::inputNumber) ?: stringResource(R.string.value_unavailable),
+                    MaterialTheme.colorScheme.outline,
+                )
+            }
+            if (onWeightClick == null) {
+                Card(modifier = cell, shape = shape, colors = colors) { mass() }
+            } else {
+                Card(onClick = onWeightClick, modifier = cell, shape = shape, colors = colors) { mass() }
+            }
         }
     }
 }
