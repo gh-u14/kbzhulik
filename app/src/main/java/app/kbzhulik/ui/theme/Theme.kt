@@ -151,7 +151,7 @@ private val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp), // Диалоги и верх листа веса
 )
 
-internal val LocalAccentPosition = compositionLocalOf { AccentPosition.Bottom }
+internal val LocalAccentPosition = compositionLocalOf { AccentPosition.Default }
 
 internal enum class NutrientAccent(private val light: Color, private val dark: Color) {
     Calories(Color(0xFF23694F), Color(0xFF94D5B2)),
@@ -167,7 +167,7 @@ internal enum class NutrientAccent(private val light: Color, private val dark: C
 @Composable
 fun KbzhulikTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    accentPosition: AccentPosition = AccentPosition.Bottom,
+    accentPosition: AccentPosition = AccentPosition.Default,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(

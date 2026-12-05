@@ -7,6 +7,8 @@ enum class AccentPosition(val key: String) {
     None("none");
 
     companion object {
-        fun fromKey(key: String?) = entries.firstOrNull { it.key == key } ?: Bottom
+        val Default = Center
+
+        fun fromKey(key: String?) = entries.firstOrNull { it.key == key } ?: Default
     }
 }
