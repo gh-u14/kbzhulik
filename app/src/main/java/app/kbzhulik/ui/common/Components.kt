@@ -92,6 +92,7 @@ import app.kbzhulik.ui.ImeFadeOutMillis
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
 import app.kbzhulik.ui.theme.LocalAccentPosition
+import app.kbzhulik.ui.theme.foodIconTint
 import app.kbzhulik.ui.theme.NutrientAccent
 import app.kbzhulik.ui.theme.LocalKbzhulikDarkTheme
 import app.kbzhulik.ui.theme.entryValue
@@ -531,7 +532,7 @@ fun FoodRow(kind: FoodKind, name: String, modifier: Modifier = Modifier, per100:
                 )
             }
         }
-        Icon(AppIcons.forFood(kind), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(AppIcons.forFood(kind), contentDescription = null, tint = foodIconTint(kind))
     }
 }
 

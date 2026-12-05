@@ -54,6 +54,7 @@ import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.DangerButton
 import app.kbzhulik.ui.common.DangerTextButton
 import app.kbzhulik.ui.common.FlowScreen
+import app.kbzhulik.ui.common.FoodRow
 import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SearchField
@@ -372,7 +373,7 @@ private fun ProductMatches(matches: List<FoodSummary>, onPick: (FoodSummary) -> 
             TextButton(
                 onClick = { onPick(product) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = MatchRowHeight),
-            ) { Text(product.name, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleSmall) }
+            ) { FoodRow(product.kind, product.name) }
         }
     }
     if (matches.size > MatchWindowRows) {

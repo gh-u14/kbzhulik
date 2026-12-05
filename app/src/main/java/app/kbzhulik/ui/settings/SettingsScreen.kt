@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -25,6 +26,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,15 +54,18 @@ import app.kbzhulik.domain.AccentPosition
 import app.kbzhulik.domain.Backup
 import app.kbzhulik.domain.BackupSummary
 import app.kbzhulik.domain.DateKeys
+import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.ThemeMode
 import app.kbzhulik.ui.diary.DaySummary
 import app.kbzhulik.ui.diary.EntryCard
 import app.kbzhulik.ui.theme.LocalAccentPosition
+import app.kbzhulik.ui.theme.LocalColoredFoodIcons
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.FlowScreen
+import app.kbzhulik.ui.common.FoodRow
 import app.kbzhulik.ui.common.KbzhulikLogo
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
@@ -278,6 +283,23 @@ fun ColorAccentsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
             Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 DaySummary(Nutrients(1820.0, 95.0, 60.0, 225.0), weightKg = 72.5)
                 AppearanceChoice(LocalAccentPosition.current, viewModel::setAccentPosition, accentOptions, segmentedWidth = 520)
+            }
+        }
+        AppCard(Modifier.fillMaxWidth()) {
+            val colored = LocalColoredFoodIcons.current
+            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .toggleable(colored, role = Role.Switch, onValueChange = viewModel::setColoredFoodIcons),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.colored_food_icons), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Switch(checked = colored, onCheckedChange = null)
+                }
+                HorizontalDivider()
+                FoodRow(FoodKind.Product, stringResource(R.string.example_product))
+                FoodRow(FoodKind.Recipe, stringResource(R.string.example_recipe))
             }
         }
     }

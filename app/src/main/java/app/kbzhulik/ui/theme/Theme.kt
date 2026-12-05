@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kbzhulik.domain.AccentPosition
+import app.kbzhulik.domain.FoodKind
 
 /**
  * Светлая тема — «Хвоя и тёплый песок»: хвойно-зелёный акцент на тёплом светлом фоне.
@@ -153,6 +154,18 @@ private val AppShapes = Shapes(
 
 internal val LocalAccentPosition = compositionLocalOf { AccentPosition.Default }
 
+internal val LocalColoredFoodIcons = compositionLocalOf { true }
+
+@Composable
+internal fun foodIconTint(kind: FoodKind): Color {
+    if (!LocalColoredFoodIcons.current) return MaterialTheme.colorScheme.onSurfaceVariant
+    val dark = LocalKbzhulikDarkTheme.current
+    return when (kind) {
+        FoodKind.Product -> if (dark) Color(0xFF8DBBA1) else Color(0xFF53856B)
+        FoodKind.Recipe -> if (dark) Color(0xFFD2AE78) else Color(0xFFA47C45)
+    }
+}
+
 internal enum class NutrientAccent(private val light: Color, private val dark: Color) {
     Calories(Color(0xFF23694F), Color(0xFF94D5B2)),
     Protein(Color(0xFF5682A3), Color(0xFF91B4D0)),
@@ -168,11 +181,13 @@ internal enum class NutrientAccent(private val light: Color, private val dark: C
 fun KbzhulikTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     accentPosition: AccentPosition = AccentPosition.Default,
+    coloredFoodIcons: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
         LocalKbzhulikDarkTheme provides darkTheme,
         LocalAccentPosition provides accentPosition,
+        LocalColoredFoodIcons provides coloredFoodIcons,
     ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkColors else LightColors,

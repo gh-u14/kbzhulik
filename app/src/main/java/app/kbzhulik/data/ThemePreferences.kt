@@ -20,6 +20,14 @@ class ThemePreferences(private val prefs: SharedPreferences) {
     private val _accentPosition = MutableStateFlow(AccentPosition.fromKey(prefs.getString(ACCENT_POSITION, null)))
     val accentPosition = _accentPosition.asStateFlow()
 
+    private val _coloredFoodIcons = MutableStateFlow(prefs.getBoolean(COLORED_FOOD_ICONS, true))
+    val coloredFoodIcons = _coloredFoodIcons.asStateFlow()
+
+    fun setColoredFoodIcons(enabled: Boolean) {
+        _coloredFoodIcons.value = enabled
+        prefs.edit().putBoolean(COLORED_FOOD_ICONS, enabled).apply()
+    }
+
     fun setAccentPosition(position: AccentPosition) {
         _accentPosition.value = position
         prefs.edit().putString(ACCENT_POSITION, position.key).apply()
@@ -37,6 +45,7 @@ class ThemePreferences(private val prefs: SharedPreferences) {
 
     companion object {
         const val FILE = "settings"
+        private const val COLORED_FOOD_ICONS = "colored_food_icons"
         private const val ACCENT_POSITION = "total_accent_position"
         private const val COMPACT_CARDS = "compact_diary_cards"
         private const val KEY = "theme_mode"

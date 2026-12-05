@@ -20,6 +20,7 @@ class MainActivity : ComponentActivity() {
         val themePreferences = appContainer.themePreferences
         setContent {
             val mode by themePreferences.mode.collectAsStateWithLifecycle()
+            val coloredFoodIcons by themePreferences.coloredFoodIcons.collectAsStateWithLifecycle()
             val accents by themePreferences.accentPosition.collectAsStateWithLifecycle()
             val dark = mode.isDark(isSystemInDarkTheme())
             // Значки системных панелей следуют выбранной теме, а не только системной.
@@ -30,7 +31,7 @@ class MainActivity : ComponentActivity() {
                 )
                 onDispose {}
             }
-            KbzhulikTheme(darkTheme = dark, accentPosition = accents) { AppRoot() }
+            KbzhulikTheme(darkTheme = dark, accentPosition = accents, coloredFoodIcons = coloredFoodIcons) { AppRoot() }
         }
     }
 

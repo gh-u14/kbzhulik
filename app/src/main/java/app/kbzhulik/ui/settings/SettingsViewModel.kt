@@ -88,6 +88,8 @@ class SettingsViewModel(
         viewModelScope.launch { theme.mode.collect { mode -> _state.update { it.copy(themeMode = mode) } } }
     }
 
+    fun setColoredFoodIcons(enabled: Boolean) = theme.setColoredFoodIcons(enabled)
+
     fun setAccentPosition(position: AccentPosition) = theme.setAccentPosition(position)
 
     val compactCards = theme.compactCards
