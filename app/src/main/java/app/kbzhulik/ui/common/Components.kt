@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,7 +66,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -473,14 +475,39 @@ fun ConfirmDialog(
 }
 
 @Composable
-fun KindBadge(kind: FoodKind, modifier: Modifier = Modifier) {
-    SuggestionChip(
-        onClick = {},
-        enabled = false,
-        label = { Text(kindLabel(kind)) },
-        modifier = modifier,
-        shape = MaterialTheme.shapes.extraSmall,
-    )
+fun FoodCard(food: FoodSummary, name: String, onClick: (FoodSummary) -> Unit) {
+    AppCard(Modifier.fillMaxWidth()) {
+        FoodRow(
+            kind = food.kind,
+            name = name,
+            per100 = food.per100,
+            modifier = Modifier.heightIn(min = 56.dp)
+                .clickable(role = Role.Button) { onClick(food) }
+                .padding(horizontal = AppSpacing.compactHorizontal, vertical = AppSpacing.compactVertical),
+        )
+    }
+}
+
+@Composable
+fun FoodRow(kind: FoodKind, name: String, modifier: Modifier = Modifier, per100: Nutrients? = null) {
+    val type = kindLabel(kind)
+    Row(
+        modifier.fillMaxWidth().semantics(mergeDescendants = true) { stateDescription = type },
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
+            Text(name, style = MaterialTheme.typography.titleSmall)
+            per100?.let {
+                Text(
+                    stringResource(R.string.kcal_per_100, Format.kcal(it.kcal)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Icon(AppIcons.forFood(kind), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 @Composable

@@ -1,13 +1,11 @@
 package app.kbzhulik.ui.dictionary
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -37,12 +34,10 @@ import app.kbzhulik.domain.DictionaryFilter
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
-import app.kbzhulik.domain.Format
-import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.SearchField
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ErrorWithRetry
-import app.kbzhulik.ui.common.KindBadge
+import app.kbzhulik.ui.common.FoodCard
 import app.kbzhulik.ui.common.foodDisplayName
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.food.FoodListViewModel
@@ -135,32 +130,7 @@ fun DictionaryScreen(
                 val empty = foods.none { !it.archived }
                 CenteredMessage(stringResource(if (empty) R.string.dictionary_empty else R.string.dictionary_nothing_found))
             }
-            else -> items(visible, key = { "${it.kind.json}:${it.id}" }) { food -> DictionaryRow(food, onOpen) }
-        }
-    }
-}
-
-@Composable
-private fun DictionaryRow(food: FoodSummary, onOpen: (FoodSummary) -> Unit) {
-    AppCard(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                .clickable(role = Role.Button) { onOpen(food) }
-                .padding(horizontal = AppSpacing.compactHorizontal, vertical = AppSpacing.compactVertical),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            KindBadge(food.kind)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
-                Text(foodDisplayName(food), style = MaterialTheme.typography.titleSmall)
-                food.per100?.let {
-                    Text(
-                        stringResource(R.string.kcal_per_100, Format.kcal(it.kcal)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            else -> items(visible, key = { "${it.kind.json}:${it.id}" }) { food -> FoodCard(food, foodDisplayName(food), onOpen) }
         }
     }
 }

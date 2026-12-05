@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -47,7 +45,7 @@ import app.kbzhulik.ui.common.SearchField
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.ErrorWithRetry
-import app.kbzhulik.ui.common.KindBadge
+import app.kbzhulik.ui.common.FoodRow
 import app.kbzhulik.ui.common.SecondaryButton
 import app.kbzhulik.ui.common.foodDisplayName
 import app.kbzhulik.ui.theme.AppSpacing
@@ -152,14 +150,12 @@ private fun ArchiveRow(
             Modifier.padding(horizontal = AppSpacing.compactHorizontal, vertical = AppSpacing.compactVertical),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.related),
         ) {
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                KindBadge(food.kind)
-                Text(foodDisplayName(food), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            }
+            FoodRow(
+                kind = food.kind,
+                name = foodDisplayName(food),
+                modifier = Modifier.heightIn(min = 48.dp),
+                per100 = food.per100,
+            )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.group), verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
                 SecondaryButton(stringResource(R.string.archive_restore), onRestore, enabled = enabled)
                 DangerTextButton(stringResource(R.string.delete), onDelete, enabled = enabled)

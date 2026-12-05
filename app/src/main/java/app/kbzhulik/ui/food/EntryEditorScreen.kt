@@ -11,6 +11,7 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.FlowScreen
+import app.kbzhulik.ui.common.FoodRow
 import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
@@ -49,7 +50,7 @@ fun EntryEditorScreen(
             else -> {
                 Text(stringResource(R.string.date_line, DateKeys.formatLong(entry.date)))
                 NutrientTotals(state.preview)
-                SelectedFood(chosen.kind, chosen.name)
+                FoodRow(chosen.kind, chosen.name)
                 SecondaryButton(stringResource(R.string.entry_pick_other), onPickOther)
                 PortionAmountFields(
                     grams = state.grams,

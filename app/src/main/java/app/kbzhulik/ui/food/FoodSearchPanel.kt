@@ -1,30 +1,22 @@
 package app.kbzhulik.ui.food
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import app.kbzhulik.R
 import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
-import app.kbzhulik.domain.Format
-import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.SearchField
-import app.kbzhulik.ui.common.KindBadge
+import app.kbzhulik.ui.common.FoodCard
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
 import app.kbzhulik.ui.theme.AppSpacing
@@ -75,32 +67,7 @@ fun FoodSearchPanel(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.semantics { heading() },
                 )
-                list.forEach { food -> FoodRow(food, onSelect) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FoodRow(food: FoodSummary, onSelect: (FoodSummary) -> Unit) {
-    AppCard(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                .clickable(role = Role.Button) { onSelect(food) }
-                .padding(horizontal = AppSpacing.compactHorizontal, vertical = AppSpacing.compactVertical),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            KindBadge(food.kind)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
-                Text(food.name, style = MaterialTheme.typography.titleSmall)
-                food.per100?.let {
-                    Text(
-                        stringResource(R.string.kcal_per_100, Format.kcal(it.kcal)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                list.forEach { food -> FoodCard(food, food.name, onSelect) }
             }
         }
     }

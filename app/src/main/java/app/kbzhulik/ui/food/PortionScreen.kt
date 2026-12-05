@@ -1,13 +1,10 @@
 package app.kbzhulik.ui.food
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -16,14 +13,12 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.Format
-import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.ui.common.AppTextField
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.FlowScreen
-import app.kbzhulik.ui.common.KindBadge
+import app.kbzhulik.ui.common.FoodRow
 import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.PrimaryButton
-import app.kbzhulik.ui.theme.AppSpacing
 
 @Composable
 fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () -> Unit) {
@@ -53,7 +48,7 @@ fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () ->
             else -> {
                 Text(stringResource(R.string.date_line, DateKeys.formatLong(viewModel.dateKey)))
                 NutrientTotals(state.preview)
-                SelectedFood(food.kind, food.name)
+                FoodRow(food.kind, food.name)
                 PortionAmountFields(
                     grams = state.grams,
                     share = state.share,
@@ -114,15 +109,4 @@ fun portionShareHint(kind: FoodKind, unitGrams: Double?): String = when {
     unitGrams == null || !(unitGrams > 0.0) -> stringResource(R.string.portion_share_unknown)
     kind == FoodKind.Recipe -> stringResource(R.string.portion_share_recipe)
     else -> stringResource(R.string.portion_share_product, Format.inputNumber(unitGrams))
-}
-
-@Composable
-fun SelectedFood(kind: FoodKind, name: String) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        KindBadge(kind)
-        Text(name, style = MaterialTheme.typography.titleSmall)
-    }
 }
