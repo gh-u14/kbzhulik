@@ -5,6 +5,17 @@ import java.util.Locale
 
 enum class DictionaryFilter { All, Products, Recipes }
 
+/** Совпадения одного запроса в порядке словаря, до выбора фильтра. */
+class DictionaryResults internal constructor(private val all: List<FoodSummary>) {
+    private val groups = all.partition { it.kind == FoodKind.Product }
+
+    operator fun get(filter: DictionaryFilter): List<FoodSummary> = when (filter) {
+        DictionaryFilter.All -> all
+        DictionaryFilter.Products -> groups.first
+        DictionaryFilter.Recipes -> groups.second
+    }
+}
+
 object FoodSearch {
     private val ru: Locale = Locale.forLanguageTag("ru")
 
@@ -33,30 +44,17 @@ object FoodSearch {
             .sortedWith(compareByDescending<FoodSummary> { it.lastUsedAt ?: 0L }.then(byName))
             .take(limit)
 
-    fun dictionary(foods: List<FoodSummary>, query: String, filter: DictionaryFilter): List<FoodSummary> =
-        select(foods, query, filter, archived = false)
+    fun dictionary(foods: List<FoodSummary>, query: String): DictionaryResults =
+        DictionaryResults(select(foods, query, archived = false))
 
     /** Архив словаря: только архивные позиции, тот же фильтр и порядок, что у [dictionary]. */
     fun archived(foods: List<FoodSummary>, query: String, filter: DictionaryFilter): List<FoodSummary> =
-        select(foods, query, filter, archived = true)
+        DictionaryResults(select(foods, query, archived = true))[filter]
 
-    private fun select(
-        foods: List<FoodSummary>,
-        query: String,
-        filter: DictionaryFilter,
-        archived: Boolean,
-    ): List<FoodSummary> {
+    private fun select(foods: List<FoodSummary>, query: String, archived: Boolean): List<FoodSummary> {
         val needle = normalize(query)
         return foods
-            .filter { it.archived == archived }
-            .filter {
-                when (filter) {
-                    DictionaryFilter.All -> true
-                    DictionaryFilter.Products -> it.kind == FoodKind.Product
-                    DictionaryFilter.Recipes -> it.kind == FoodKind.Recipe
-                }
-            }
-            .filter { needle.isEmpty() || matches(it, needle) }
+            .filter { it.archived == archived && (needle.isEmpty() || matches(it, needle)) }
             .sortedWith(byName)
     }
 }

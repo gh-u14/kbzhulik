@@ -50,10 +50,39 @@ class FoodSearchTest {
 
     @Test
     fun `словарь фильтруется по типу и сортируется по имени`() {
-        assertEquals(listOf("2"), FoodSearch.dictionary(foods, "", DictionaryFilter.Recipes).map { it.id })
-        assertEquals(listOf("5", "1", "6", "7", "4"), FoodSearch.dictionary(foods, "", DictionaryFilter.Products).map { it.id })
-        assertEquals(6, FoodSearch.dictionary(foods, "", DictionaryFilter.All).size)
-        assertEquals(listOf("4"), FoodSearch.dictionary(foods, "ябл", DictionaryFilter.All).map { it.id })
+        assertEquals(listOf("2"), FoodSearch.dictionary(foods, "")[DictionaryFilter.Recipes].map { it.id })
+        assertEquals(listOf("5", "1", "6", "7", "4"), FoodSearch.dictionary(foods, "")[DictionaryFilter.Products].map { it.id })
+        assertEquals(6, FoodSearch.dictionary(foods, "")[DictionaryFilter.All].size)
+        assertEquals(listOf("4"), FoodSearch.dictionary(foods, "ябл")[DictionaryFilter.All].map { it.id })
+    }
+
+    @Test
+    fun `счётчики учитывают каждое совпадение один раз и обновляются после архивации`() {
+        val items = listOf(
+            food("1", "Яблоко", tags = listOf("Яблоко", "Яблочный")),
+            food("2", "Груша"),
+            food("3", "Пирог", FoodKind.Recipe, tags = listOf("Фрукты")),
+            food("4", "Яблочный сок", archived = true),
+        )
+        fun counts(query: String, source: List<FoodSummary> = items): List<Int> {
+            val results = FoodSearch.dictionary(source, query)
+            return DictionaryFilter.entries.map { results[it].size }
+        }
+        assertEquals(listOf(3, 2, 1), counts(""))
+        assertEquals(listOf(1, 1, 0), counts(" ЯБЛ "))
+        assertEquals(listOf(1, 0, 1), counts("фрукт"))
+        assertEquals(listOf(0, 0, 0), counts("рис"))
+        assertEquals(listOf(3, 2, 1), counts("  "))
+        assertEquals(listOf(2, 1, 1), counts("", items.map { it.copy(archived = it.archived || it.id == "1") }))
+    }
+
+    @Test
+    fun `четырёхзначные счётчики совпадают с размерами списков`() {
+        val items = List(1000) { food(it.toString(), "Рис") } + food("б", "Плов", FoodKind.Recipe)
+        val results = FoodSearch.dictionary(items, "")
+        assertEquals(1000, results[DictionaryFilter.Products].size)
+        assertEquals(1, results[DictionaryFilter.Recipes].size)
+        assertEquals(1001, results[DictionaryFilter.All].size)
     }
 
     @Test
@@ -76,7 +105,7 @@ class FoodSearchTest {
         assertEquals(listOf("2"), FoodSearch.filter(tagged, "рис").map { it.id })
         assertEquals(listOf("1"), FoodSearch.filter(tagged, "ХЛОПЬЯ").map { it.id })
         assertEquals(emptyList(), FoodSearch.filter(tagged, "вода"))
-        assertEquals(listOf("1"), FoodSearch.dictionary(tagged, "хлопья", DictionaryFilter.All).map { it.id })
+        assertEquals(listOf("1"), FoodSearch.dictionary(tagged, "хлопья")[DictionaryFilter.All].map { it.id })
         assertEquals(listOf("3"), FoodSearch.archived(tagged, "хлопья", DictionaryFilter.All).map { it.id })
         assertEquals("4", FoodSearch.recent(tagged, 5).first().id)
     }

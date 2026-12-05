@@ -51,6 +51,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
@@ -60,6 +63,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
 import app.kbzhulik.domain.DictionaryFilter
+import app.kbzhulik.domain.DictionaryResults
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
@@ -90,7 +94,8 @@ fun DictionaryScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.reload() }
 
     val foods = state.foods
-    val visible = if (foods == null) emptyList() else FoodSearch.dictionary(foods, query, filter)
+    val results = remember(foods, query) { foods?.let { FoodSearch.dictionary(it, query) } }
+    val visible = results?.get(filter).orEmpty()
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -130,7 +135,7 @@ fun DictionaryScreen(
                     )
                 }
                 DictionarySearch(query) { query = it }
-                DictionaryFilters(filter) { filterName = it.name }
+                DictionaryFilters(filter, if (state.failed) null else results) { filterName = it.name }
             }
         }
         when {
@@ -206,7 +211,11 @@ private fun DictionarySearch(query: String, onQueryChange: (String) -> Unit) {
 }
 
 @Composable
-private fun DictionaryFilters(selected: DictionaryFilter, onSelect: (DictionaryFilter) -> Unit) {
+private fun DictionaryFilters(
+    selected: DictionaryFilter,
+    results: DictionaryResults?,
+    onSelect: (DictionaryFilter) -> Unit,
+) {
     val filters = DictionaryFilter.entries
     val labels = filters.map {
         stringResource(
@@ -219,11 +228,28 @@ private fun DictionaryFilters(selected: DictionaryFilter, onSelect: (DictionaryF
     }
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.labelLarge
+    val countStyle = MaterialTheme.typography.labelSmall.toSpanStyle()
+    val counted = results?.let {
+        filters.map { filter ->
+            buildAnnotatedString {
+                append(labels[filter.ordinal])
+                withStyle(countStyle) {
+                    append('\u00A0')
+                    append(results[filter].size.toString())
+                }
+            }
+        }
+    }
     val measurer = rememberTextMeasurer()
     val position by animateFloatAsState(selected.ordinal.toFloat(), tween(220), label = "dictionaryFilter")
     BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
         val widest = labels.maxOf { measurer.measure(it, style).size.width }
-        val vertical = constraints.maxWidth / filters.size < widest + with(LocalDensity.current) { 16.dp.roundToPx() }
+        val segment = constraints.maxWidth / filters.size
+        val vertical = segment < widest + with(LocalDensity.current) { 16.dp.roundToPx() }
+        val available = (if (vertical) constraints.maxWidth else segment) - with(LocalDensity.current) { 8.dp.roundToPx() }
+        val fitting = counted?.takeIf { options ->
+            options.all { measurer.measure(it, style).size.width <= available }
+        }
         val track = Modifier.fillMaxWidth().drawBehind {
             val width = if (vertical) size.width else size.width / filters.size
             val inset = CapsuleInset.toPx()
@@ -261,7 +287,7 @@ private fun DictionaryFilters(selected: DictionaryFilter, onSelect: (DictionaryF
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    labels[filter.ordinal],
+                    fitting?.get(filter.ordinal) ?: AnnotatedString(labels[filter.ordinal]),
                     style = style,
                     color = if (filter == selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
                 )
