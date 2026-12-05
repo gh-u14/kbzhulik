@@ -236,7 +236,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
         PrimaryButton(
             stringResource(R.string.diary_add_food),
             onAdd,
-            modifier = Modifier.padding(top = DiaryItemGap),
+            modifier = Modifier.padding(top = DiaryItemGap - PinnedSummaryGap),
             compact = true,
         )
     }
@@ -281,7 +281,7 @@ private fun DayTotalsRow(
     onNutrientsClick: (() -> Unit)? = null,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().padding(bottom = PinnedSummaryGap)) {
         DaySummary(nutrients, weightKg, onWeightClick = { open = true }, onNutrientsClick = onNutrientsClick)
         weightErrorRes?.let { error ->
             Text(
@@ -392,6 +392,9 @@ private const val MILLIS_PER_DAY = 86_400_000L
 
 /** Между шапкой, итогами, карточками и остальными элементами списка. */
 private val DiaryItemGap = AppSpacing.cards
+
+/** Неподвижная половина зазора между итогами и кнопкой. */
+private val PinnedSummaryGap = DiaryItemGap / 2
 
 /** Зазор между пятью плашками итогов и веса. */
 private val SummaryGap = AppSpacing.group

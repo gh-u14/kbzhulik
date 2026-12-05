@@ -74,14 +74,17 @@ class PinnedDiaryHeaderTest {
         val massBounds = mass.getUnclippedBoundsInRoot()
         val dateBounds = dateNode.getUnclippedBoundsInRoot()
         val addBounds = node(R.string.diary_add_food).getUnclippedBoundsInRoot()
-        assertTrue(addBounds.top >= massBounds.bottom)
+        // Отступ до 48 dp области кнопки; видимая капсула 40 dp находится внутри неё.
+        val touchPadding = (48.dp - (addBounds.bottom - addBounds.top)).coerceAtLeast(0.dp) / 2
+        val gap = addBounds.top - touchPadding - massBounds.bottom
+        assertTrue(gap in 11.dp..13.dp, "Отступ до кнопки: $gap")
 
         val list = ui.onNode(hasScrollToIndexAction())
         list.performScrollToIndex(2)
         // Первая запись ушла под итоги, вторая начинается сразу под ними.
         val obscured = ui.onNodeWithText(entries.first().nameSnapshot).getUnclippedBoundsInRoot()
         val x = 40.dp
-        val y = massBounds.bottom - 8.dp
+        val y = massBounds.bottom + 3.dp // Середина закреплённых 6 dp под плашками.
         assertTrue(x in obscured.left..obscured.right && y in obscured.top..obscured.bottom)
         ui.onRoot().performTouchInput { click(Offset(x.toPx(), y.toPx())) }
         ui.runOnIdle { assertEquals(null, edited) }
