@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
@@ -37,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +47,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -59,7 +63,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.platform.LocalContext
 import app.kbzhulik.R
 import app.kbzhulik.appContainer
 import app.kbzhulik.domain.BodyWeight
@@ -79,6 +82,12 @@ import app.kbzhulik.ui.common.SummaryCellText
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
 import app.kbzhulik.ui.topLevelContentPadding
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 
 @Composable
 fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit: (entryId: String) -> Unit) {
@@ -120,6 +129,8 @@ fun DiaryScreen(
     var showPicker by rememberSaveable { mutableStateOf(false) }
     val slider = rememberDaySlider(state.date, onPrepare, onPickDate)
     val listBottom = topLevelContentPadding().calculateBottomPadding()
+    val density = LocalDensity.current
+    // Строка даты прозрачна: стекло и размытие рисует шапка страницы на всю ширину до системной строки.
     PinnedDiaryHeader(header = {
         // Касание 48 dp добавляет слой ввода, а не высота ряда: иначе капсула снова стала бы 48 dp.
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
@@ -164,20 +175,40 @@ fun DiaryScreen(
     }) { dateHeight ->
         DayPages(slider, Modifier.fillMaxSize()) { date ->
             val page = state.pages[date]
-            PinnedDiaryHeader(header = {
-                Box(Modifier.fillMaxWidth().padding(top = dateHeight).padding(horizontal = AppSpacing.screen)) {
-                    if (page != null && !page.loadFailed) {
-                        DayTotalsRow(
-                            nutrients = remember(page.entries) { Nutrition.summarize(page.entries) },
-                            weightKg = page.storedWeightKg,
-                            weightErrorRes = page.weightError,
-                            onPickWeight = onPickWeight,
-                        )
-                    }
+            val hasEntries = page != null && !page.loadFailed && page.entries.isNotEmpty()
+            val listState = rememberLazyListState()
+            val hazeState = rememberHazeState()
+            val blurIntensity by remember(hasEntries, density) {
+                derivedStateOf {
+                    diaryHeaderBlurIntensity(
+                        hasEntries = hasEntries,
+                        firstVisibleItemIndex = listState.firstVisibleItemIndex,
+                        firstVisibleOffsetDp = with(density) {
+                            listState.firstVisibleItemScrollOffset.toDp().value
+                        },
+                    )
                 }
-            }) { headerHeight ->
+            }
+            PinnedDiaryHeader(
+                hazeState = hazeState,
+                blurIntensity = blurIntensity,
+                containerColor = Color.Transparent,
+                header = {
+                    Box(Modifier.fillMaxWidth().padding(top = dateHeight).padding(horizontal = AppSpacing.screen)) {
+                        if (page != null && !page.loadFailed) {
+                            DayTotalsRow(
+                                nutrients = remember(page.entries) { Nutrition.summarize(page.entries) },
+                                weightKg = page.storedWeightKg,
+                                weightErrorRes = page.weightError,
+                                onPickWeight = onPickWeight,
+                            )
+                        }
+                    }
+                },
+            ) { headerHeight ->
                 LazyColumn(
-                    Modifier.fillMaxSize(),
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().hazeSource(hazeState),
                     contentPadding = PaddingValues(
                         start = AppSpacing.screen, top = headerHeight, end = AppSpacing.screen, bottom = listBottom,
                     ),
@@ -214,14 +245,49 @@ fun DiaryScreen(
     }
 }
 
-/** Scaffold измеряет шапку до размещения списка в том же кадре.
- * Surface не пропускает касания к записям даже в промежутках между кнопками. */
+/**
+ * Scaffold измеряет шапку до размещения списка в том же кадре.
+ * Прозрачная Surface не пропускает касания к записям даже в промежутках между кнопками.
+ * При [hazeState] подложка на всю ширину размывает только источник за шапкой; текст и плашки остаются резкими.
+ */
 @Composable
-private fun PinnedDiaryHeader(header: @Composable () -> Unit, content: @Composable (Dp) -> Unit) {
+private fun PinnedDiaryHeader(
+    hazeState: HazeState? = null,
+    blurIntensity: Float = 0f,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    header: @Composable () -> Unit,
+    content: @Composable (Dp) -> Unit,
+) {
+    val glass = MaterialTheme.colorScheme.surface.copy(alpha = HeaderGlassAlpha)
+    val hazeStyle = remember(glass) {
+        HazeStyle(
+            backgroundColor = Color.Transparent,
+            tints = listOf(HazeTint(glass)),
+            blurRadius = HeaderBlurRadius,
+            noiseFactor = 0f,
+            fallbackTint = HazeTint(glass),
+        )
+    }
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = containerColor,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = { Surface(content = header) },
+        topBar = {
+            Surface(
+                modifier = if (hazeState != null) {
+                    Modifier.hazeEffect(state = hazeState, style = hazeStyle) {
+                        alpha = blurIntensity
+                        blurEnabled = blurIntensity > 0f
+                    }
+                } else {
+                    Modifier
+                },
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
+                content = header,
+            )
+        },
     ) { measured -> content(measured.calculateTopPadding()) }
 }
 
@@ -313,15 +379,17 @@ internal fun DaySummary(
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val cellWidth = (maxWidth - SummaryGap * 4) / 5
+        val chip = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = SummaryChipAlpha)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SummaryGap)) {
             val totals = Modifier.weight(1f)
             NutrientTotals(
                 nutrients,
                 if (onNutrientsClick == null) totals else
                     totals.clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onNutrientsClick),
+                containerColor = chip,
             )
             val shape = MaterialTheme.shapes.small
-            val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            val colors = CardDefaults.cardColors(containerColor = chip)
             val cell = Modifier.width(cellWidth).heightIn(min = 48.dp).semantics(mergeDescendants = true) {}
             val mass: @Composable () -> Unit = {
                 SummaryCellText(
@@ -398,3 +466,30 @@ private val PinnedSummaryGap = DiaryItemGap / 2
 
 /** Зазор между пятью плашками итогов и веса. */
 private val SummaryGap = AppSpacing.group
+
+/** Радиус размытия шапки — как у нижней капсулы. */
+private val HeaderBlurRadius = 20.dp
+
+/** Непрозрачность подложки `surface` при полной интенсивности (75–85 %). */
+private const val HeaderGlassAlpha = 0.80f
+
+/** Смещение списка, с которого интенсивность размытия достигает 100 %. */
+private const val HeaderBlurFullScrollDp = 32f
+
+/** Лёгкая прозрачность плашек КБЖУ и массы над стеклом шапки. */
+private const val SummaryChipAlpha = 0.88f
+
+/**
+ * Интенсивность размытия шапки по смещению первого элемента списка.
+ * Пустой день — всегда 0. После ухода первого элемента — 1.
+ * Между 0 и 32 dp растёт линейно (0 / 8 / 16 / 24 / 32 → 0 / 25 / 50 / 75 / 100 %).
+ */
+internal fun diaryHeaderBlurIntensity(
+    hasEntries: Boolean,
+    firstVisibleItemIndex: Int,
+    firstVisibleOffsetDp: Float,
+): Float {
+    if (!hasEntries) return 0f
+    if (firstVisibleItemIndex > 0) return 1f
+    return (firstVisibleOffsetDp / HeaderBlurFullScrollDp).coerceIn(0f, 1f)
+}

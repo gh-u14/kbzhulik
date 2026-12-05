@@ -121,22 +121,31 @@ fun foodDisplayName(food: FoodSummary): String = when {
 
 /** Четыре плашки КБЖУ, как итоги дня. `null` показывает «—» в каждой. */
 @Composable
-fun NutrientTotals(nutrients: Nutrients?, modifier: Modifier = Modifier) {
+fun NutrientTotals(
+    nutrients: Nutrients?,
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
+) {
     val empty = stringResource(R.string.value_unavailable)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-        NutrientTotalCell(NutrientAccent.Calories, R.string.total_kcal, nutrients?.let { Format.kcal(it.kcal) } ?: empty)
-        NutrientTotalCell(NutrientAccent.Protein, R.string.total_protein, nutrients?.let { Format.macro(it.protein) } ?: empty)
-        NutrientTotalCell(NutrientAccent.Fat, R.string.total_fat, nutrients?.let { Format.macro(it.fat) } ?: empty)
-        NutrientTotalCell(NutrientAccent.Carbs, R.string.total_carbs, nutrients?.let { Format.macro(it.carbs) } ?: empty)
+        NutrientTotalCell(NutrientAccent.Calories, R.string.total_kcal, nutrients?.let { Format.kcal(it.kcal) } ?: empty, containerColor)
+        NutrientTotalCell(NutrientAccent.Protein, R.string.total_protein, nutrients?.let { Format.macro(it.protein) } ?: empty, containerColor)
+        NutrientTotalCell(NutrientAccent.Fat, R.string.total_fat, nutrients?.let { Format.macro(it.fat) } ?: empty, containerColor)
+        NutrientTotalCell(NutrientAccent.Carbs, R.string.total_carbs, nutrients?.let { Format.macro(it.carbs) } ?: empty, containerColor)
     }
 }
 
 @Composable
-private fun RowScope.NutrientTotalCell(accent: NutrientAccent, @StringRes labelRes: Int, value: String) {
+private fun RowScope.NutrientTotalCell(
+    accent: NutrientAccent,
+    @StringRes labelRes: Int,
+    value: String,
+    containerColor: Color,
+) {
     Card(
         modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.small,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
     ) {
         SummaryCellText(labelRes, value, accent.color())
     }
