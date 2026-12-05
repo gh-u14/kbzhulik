@@ -38,6 +38,10 @@ class SectionSliderTest {
             slider.drag(distance)
             assertEquals(if (distance < 0) SettingsSection else DiarySection, slider.target)
             assertEquals(1f - distance, slider.position)
+            assertEquals(0.75f, slider.selectionFraction(DictionarySection))
+            assertEquals(0.25f, slider.selectionFraction(slider.target))
+            val other = if (distance < 0) DiarySection else SettingsSection
+            assertEquals(0f, slider.selectionFraction(other))
             val gap = slider.offset(slider.target, 1081) - slider.offset(slider.current, 1081)
             assertEquals(if (distance < 0) 1081 else -1081, gap)
         }
@@ -51,10 +55,15 @@ class SectionSliderTest {
         assertEquals(DiarySection, slider.target)
         assertEquals(-500, slider.offset(DiarySection, 1000))
         assertEquals(500, slider.offset(SettingsSection, 1000))
+        assertEquals(0.5f, slider.selectionFraction(SettingsSection))
+        assertEquals(0f, slider.selectionFraction(DictionarySection))
+        assertEquals(0.5f, slider.selectionFraction(DiarySection))
         slider.settle(false)
         kotlinx.coroutines.yield()
         assertEquals(SettingsSection, slider.current)
         assertEquals(2f, slider.position)
+        assertEquals(1f, slider.selectionFraction(SettingsSection))
+        assertEquals(0f, slider.selectionFraction(DiarySection))
         assertFalse(slider.busy)
     }
 
@@ -70,6 +79,9 @@ class SectionSliderTest {
                 kotlinx.coroutines.yield()
                 assertEquals(to, slider.current)
                 assertEquals(to.toFloat(), slider.position)
+                for (index in DiarySection..SettingsSection) {
+                    assertEquals(if (index == to) 1f else 0f, slider.selectionFraction(index))
+                }
             }
         }
     }

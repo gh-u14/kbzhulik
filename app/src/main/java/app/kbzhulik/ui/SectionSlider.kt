@@ -59,6 +59,13 @@ internal class SectionSlider(private val scope: CoroutineScope, initial: Int) {
     val busy get() = dragging || animating
     val position get() = current + (target - current) * progress
 
+    // При прямом переходе между крайними вкладками словарь остаётся неактивным.
+    fun selectionFraction(section: Int): Float = when (section) {
+        current -> 1f - progress
+        target -> progress
+        else -> 0f
+    }
+
     fun select(section: Int) {
         if (busy || current == section) return
         target = section

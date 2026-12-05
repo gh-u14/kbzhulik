@@ -5,11 +5,15 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -25,9 +29,9 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
@@ -39,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -46,12 +51,20 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.lerp
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -263,22 +276,62 @@ private fun FloatingNavigationBar(
                 windowInsets = WindowInsets(0, 0, 0, 0),
             ) {
                 topLevel.forEachIndexed { index, item ->
-                    val selected = slider.current == index
+                    val interactions = remember { MutableInteractionSource() }
                     NavigationBarItem(
-                        selected = selected,
+                        selected = slider.current == index,
                         onClick = { onSelect(index) },
-                        icon = { Icon(item.icon, contentDescription = null) },
-                        label = { Text(stringResource(item.labelRes)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                            indicatorColor = Color.Transparent,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
+                        interactionSource = interactions,
+                        icon = { NavigationIcon(item.icon, interactions) { slider.selectionFraction(index) } },
+                        label = {
+                            val fraction = slider.selectionFraction(index)
+                            Text(
+                                text = stringResource(item.labelRes),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = lerp(FontWeight.Normal, FontWeight.Medium, fraction),
+                                color = lerp(scheme.onSurfaceVariant, scheme.onSurface, fraction),
+                            )
+                        },
+                        colors = NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent),
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun NavigationIcon(
+    icon: ImageVector,
+    interactions: MutableInteractionSource,
+    selection: () -> Float,
+) {
+    val pressed by interactions.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = tween(100),
+        label = "Navigation icon press",
+    )
+    val scheme = MaterialTheme.colorScheme
+    // В каждом векторе AppIcons один контур. Разбираем его один раз на иконку.
+    val vector = remember(icon) { icon.root[0] as VectorPath }
+    val path = remember(icon) { PathParser().addPathNodes(vector.pathData).toPath() }
+    Canvas(
+        Modifier.size(NavIconSize).graphicsLayer {
+            scaleX = pressScale
+            scaleY = pressScale
+        },
+    ) {
+        val fraction = selection()
+        scale(size.width / icon.viewportWidth, pivot = Offset.Zero) {
+            drawPath(
+                path = path,
+                color = lerp(scheme.onSurfaceVariant, scheme.onPrimaryContainer, fraction),
+                style = Stroke(
+                    width = vector.strokeLineWidth + 0.5f * fraction,
+                    cap = vector.strokeLineCap,
+                    join = vector.strokeLineJoin,
+                ),
+            )
         }
     }
 }
