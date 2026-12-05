@@ -1,0 +1,7 @@
+<resources>
+  <color name="launcher_dark_background">#141414</color>
+  <color name="launcher_dark_rim">#D0D0D0</color>
+  <color name="launcher_dark_left">#383838</color>
+  <color name="launcher_dark_right">#D0D0D0</color>
+  <color name="launcher_dark_bottom">#505050</color>
+</resources>

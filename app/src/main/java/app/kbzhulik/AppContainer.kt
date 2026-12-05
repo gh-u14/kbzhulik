@@ -5,6 +5,7 @@ import app.kbzhulik.data.AppDatabase
 import app.kbzhulik.data.AppUpdateClient
 import app.kbzhulik.data.BackupFiles
 import app.kbzhulik.data.BackupShare
+import app.kbzhulik.data.LauncherIcons
 import app.kbzhulik.data.RoomDiaryStore
 import app.kbzhulik.data.ThemePreferences
 import app.kbzhulik.domain.DiaryService
@@ -19,5 +20,6 @@ class AppContainer(context: Context) {
     val themePreferences = ThemePreferences(
         context.applicationContext.getSharedPreferences(ThemePreferences.FILE, Context.MODE_PRIVATE),
     )
+    val launcherIcons = LauncherIcons(context.applicationContext)
     val appUpdateClient = AppUpdateClient(context.applicationContext)
 }

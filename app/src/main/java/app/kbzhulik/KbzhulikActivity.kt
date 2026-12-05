@@ -13,7 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.ui.AppRoot
 import app.kbzhulik.ui.theme.KbzhulikTheme
 
-class MainActivity : ComponentActivity() {
+class KbzhulikActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)

@@ -166,7 +166,11 @@
   <string name="appearance_title">Оформление</string>
   <string name="color_accents">Цветовые акценты</string>
   <string name="app_icon_title">Иконка приложения</string>
-  <string name="app_icon_unavailable">Сменить иконку пока нельзя</string>
+  <string name="app_icon_green">Зелёная</string>
+  <string name="app_icon_dark">Тёмная</string>
+  <string name="app_icon_hint">Иконка не зависит от темы. Рабочий стол может обновиться с задержкой. Если ярлык исчезнет, добавьте его снова из списка приложений.</string>
+  <string name="app_icon_error">Не удалось сменить иконку. Попробуйте ещё раз.</string>
+  <string name="app_icon_unknown">Не удалось определить текущую иконку</string>
   <string name="colored_food_icons">Цветные иконки продуктов и блюд</string>
   <string name="accent_top">Сверху</string>
   <string name="accent_center">По центру</string>

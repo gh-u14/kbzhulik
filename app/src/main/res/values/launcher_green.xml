@@ -1,0 +1,7 @@
+<resources>
+  <color name="launcher_green_background">#FCFAF3</color>
+  <color name="launcher_green_rim">#23694F</color>
+  <color name="launcher_green_left">#91DFB1</color>
+  <color name="launcher_green_right">#23694F</color>
+  <color name="launcher_green_bottom">#AFF1CD</color>
+</resources>

@@ -1,7 +1,7 @@
 <resources>
-  <color name="kbzhulik_background">#FCFAF3</color>
-  <color name="kbzhulik_rim">#23694F</color>
-  <color name="kbzhulik_left">#91DFB1</color>
-  <color name="kbzhulik_right">#23694F</color>
-  <color name="kbzhulik_bottom">#AFF1CD</color>
+  <color name="kbzhulik_background">@color/launcher_green_background</color>
+  <color name="kbzhulik_rim">@color/launcher_green_rim</color>
+  <color name="kbzhulik_left">@color/launcher_green_left</color>
+  <color name="kbzhulik_right">@color/launcher_green_right</color>
+  <color name="kbzhulik_bottom">@color/launcher_green_bottom</color>
 </resources>

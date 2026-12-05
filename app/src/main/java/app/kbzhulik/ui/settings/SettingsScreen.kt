@@ -3,6 +3,7 @@ package app.kbzhulik.ui.settings
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,13 +34,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -50,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.BuildConfig
 import app.kbzhulik.R
 import app.kbzhulik.data.ApkInstall
+import app.kbzhulik.data.LauncherIcon
 import app.kbzhulik.domain.AccentPosition
 import app.kbzhulik.domain.Backup
 import app.kbzhulik.domain.BackupSummary
@@ -162,11 +165,10 @@ fun SettingsScreen(viewModel: SettingsViewModel, onAppearance: () -> Unit, onBac
 private fun SettingsRow(
     icon: ImageVector?,
     title: String,
-    onClick: (() -> Unit)?,
+    onClick: () -> Unit,
     summary: String? = null,
 ) {
-    val action = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick)
-        else Modifier.semantics(mergeDescendants = true) { disabled() }
+    val action = Modifier.clickable(role = Role.Button, onClick = onClick)
     Row(
         modifier = Modifier.fillMaxWidth().then(action).padding(AppSpacing.cardPadding),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.cards),
@@ -179,14 +181,12 @@ private fun SettingsRow(
                 Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (onClick != null) {
-            Icon(
-                AppIcons.ChevronRight,
-                contentDescription = null,
-                modifier = Modifier.size(AppIcons.Auxiliary),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Icon(
+            AppIcons.ChevronRight,
+            contentDescription = null,
+            modifier = Modifier.size(AppIcons.Auxiliary),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -212,6 +212,7 @@ fun AppearanceScreen(
     onTheme: () -> Unit,
     onCards: () -> Unit,
     onAccents: () -> Unit,
+    onIcon: () -> Unit,
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -228,8 +229,50 @@ fun AppearanceScreen(
             SettingsRow(null, stringResource(R.string.color_accents), onAccents,
                 stringResource(accentOptions.first { it.first == position }.second))
             HorizontalDivider(divider)
-            SettingsRow(null, stringResource(R.string.app_icon_title), null, stringResource(R.string.app_icon_unavailable))
+            SettingsRow(null, stringResource(R.string.app_icon_title), onIcon, stringResource(iconLabel(state.launcherIcon)))
         }
+    }
+}
+
+private fun iconLabel(icon: LauncherIcon?) = when (icon) {
+    LauncherIcon.Green -> R.string.app_icon_green
+    LauncherIcon.Dark -> R.string.app_icon_dark
+    null -> R.string.app_icon_unknown
+}
+
+@Composable
+fun AppIconScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    FlowScreen(stringResource(R.string.app_icon_title), onBack) {
+        AppCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.selectableGroup()) {
+                for (icon in LauncherIcon.entries) {
+                    val selected = state.launcherIcon == icon
+                    val preview = remember(context, icon) {
+                        val id = if (icon == LauncherIcon.Green) R.mipmap.ic_kbzhulik else R.mipmap.ic_kbzhulik_dark
+                        checkNotNull(context.getDrawable(id)).toBitmap().asImageBitmap()
+                    }
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .selectable(selected, role = Role.RadioButton, onClick = { viewModel.setLauncherIcon(icon) })
+                            .padding(AppSpacing.cardPadding),
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.cards),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Image(preview, contentDescription = null, modifier = Modifier.size(56.dp))
+                        Text(stringResource(iconLabel(icon)), Modifier.weight(1f))
+                        RadioButton(selected, onClick = null)
+                    }
+                }
+            }
+        }
+        if (state.launcherIcon == null || state.iconChangeFailed) {
+            val error = if (state.launcherIcon == null) R.string.app_icon_unknown else R.string.app_icon_error
+            Text(stringResource(error), color = MaterialTheme.colorScheme.error)
+        }
+        Text(stringResource(R.string.app_icon_hint), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

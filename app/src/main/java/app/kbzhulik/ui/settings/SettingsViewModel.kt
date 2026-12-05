@@ -11,6 +11,8 @@ import app.kbzhulik.data.AppUpdateClient
 import app.kbzhulik.data.BackupFiles
 import app.kbzhulik.data.BackupShare
 import app.kbzhulik.data.FileReadResult
+import app.kbzhulik.data.LauncherIcon
+import app.kbzhulik.data.LauncherIcons
 import app.kbzhulik.data.ThemePreferences
 import app.kbzhulik.data.InvalidUpdateException
 import app.kbzhulik.data.UpdateHttpException
@@ -64,6 +66,8 @@ data class SettingsUiState(
     @StringRes val shareMessage: Int? = null,
     val pendingShare: PendingShare? = null,
     val busy: Boolean = false,
+    val launcherIcon: LauncherIcon? = null,
+    val iconChangeFailed: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.Default,
     val update: UpdateState = UpdateState.Idle,
 )
@@ -74,10 +78,16 @@ class SettingsViewModel(
     private val shares: BackupShare,
     private val theme: ThemePreferences,
     private val updates: AppUpdateClient,
+    private val icons: LauncherIcons,
     private val currentVersionCode: Int,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(SettingsUiState(themeMode = theme.mode.value))
+    private val _state = MutableStateFlow(SettingsUiState(themeMode = theme.mode.value, launcherIcon = icons.current()))
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
+
+    fun setLauncherIcon(icon: LauncherIcon) {
+        val actual = icons.select(icon)
+        _state.update { it.copy(launcherIcon = actual, iconChangeFailed = actual != icon) }
+    }
 
     private val lock = SubmitLock(viewModelScope) { busy -> _state.update { it.copy(busy = busy) } }
     private val updateBusy = AtomicBoolean(false)
