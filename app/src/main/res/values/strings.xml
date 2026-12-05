@@ -66,7 +66,7 @@
   <string name="diary_total_carbs_short">угли</string>
   <string name="diary_body_mass">масса</string>
   <string name="diary_add_food">Добавить еду</string>
-  <string name="diary_empty">За этот день пока ничего не записано.</string>
+  <string name="diary_empty">Здесь пока пусто. Добавьте первую запись за этот день.</string>
   <string name="diary_read_error">Не удалось прочитать день</string>
   <string name="diary_pick_confirm">Выбрать</string>
   <string name="weight_label">Вес тела, кг</string>
@@ -87,8 +87,8 @@
   <string name="clear_search">Очистить поиск</string>
   <string name="search_label">Поиск по словарю</string>
   <string name="add_to_dictionary">Добавить в словарь</string>
-  <string name="search_no_matches">Совпадений нет. Создайте позицию — введённое название уже подставлено.</string>
-  <string name="search_no_recent">Недавних позиций нет. Найдите еду по названию или добавьте её в словарь.</string>
+  <string name="search_no_matches">Ничего не нашли. Попробуйте другой запрос или создайте позицию с введённым названием.</string>
+  <string name="search_no_recent">Здесь появятся продукты и рецепты, которые вы недавно добавляли.</string>
   <string name="search_results">Результаты</string>
   <string name="search_recent">Недавние</string>
   <string name="kcal_per_100">%s ккал / 100 г</string>
@@ -121,10 +121,10 @@
   <string name="filter_all">Все</string>
   <string name="filter_products">Продукты</string>
   <string name="filter_recipes">Блюда</string>
-  <string name="dictionary_empty">Словарь пуст. Добавьте первый продукт или блюдо.</string>
-  <string name="dictionary_nothing_found">Ничего не найдено.</string>
+  <string name="dictionary_empty">Добавьте первый продукт или рецепт.</string>
+  <string name="dictionary_nothing_found">Ничего не нашли. Попробуйте изменить запрос или фильтр.</string>
   <string name="archive_screen">Архив</string>
-  <string name="archive_empty">В архиве пусто.</string>
+  <string name="archive_empty">Здесь появятся продукты и рецепты, которые вы отправите в архив.</string>
   <string name="archive_restore">Восстановить</string>
   <string name="archive_delete_title">Удалить навсегда?</string>
   <string name="archive_delete_message">«%s» исчезнет из архива. Записи дневника останутся.</string>
@@ -142,10 +142,11 @@
   <string name="macro_fat">жиры</string>
   <string name="macro_carbs">угли</string>
   <string name="need_product_first">Сначала добавьте в словарь хотя бы один продукт.</string>
+  <string name="ingredients_empty">Добавьте первый ингредиент, чтобы начать составлять рецепт.</string>
   <string name="ingredient_title">Ингредиент</string>
   <string name="ingredient_product">Продукт</string>
   <string name="ingredient_find">Найти продукт</string>
-  <string name="ingredient_none">Нет такого продукта</string>
+  <string name="ingredient_none">Ничего не нашли. Попробуйте изменить запрос.</string>
   <string name="ingredient_archived">в архиве</string>
   <string name="ingredient_grams">Масса, г</string>
   <string name="ingredient_remove">Удалить ингредиент</string>

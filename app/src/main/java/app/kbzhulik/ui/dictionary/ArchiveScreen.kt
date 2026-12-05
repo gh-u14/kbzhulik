@@ -109,9 +109,12 @@ fun ArchiveScreen(viewModel: ArchiveViewModel, onBack: () -> Unit) {
             when {
                 foods == null && state.failed -> item { ErrorWithRetry(R.string.dictionary_read_error, viewModel::reload) }
                 foods == null -> item { CenteredMessage(stringResource(R.string.loading)) }
-                visible.isEmpty() -> item {
+                visible.isEmpty() && state.actionError == null -> item {
                     val empty = foods.none { it.archived }
-                    CenteredMessage(stringResource(if (empty) R.string.archive_empty else R.string.dictionary_nothing_found))
+                    CenteredMessage(
+                        stringResource(if (empty) R.string.archive_empty else R.string.dictionary_nothing_found),
+                        icon = if (empty) AppIcons.Archive else AppIcons.SearchX,
+                    )
                 }
                 else -> items(visible, key = { "${it.kind.json}:${it.id}" }) { food ->
                     ArchiveRow(

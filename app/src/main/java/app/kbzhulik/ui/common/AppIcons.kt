@@ -21,6 +21,49 @@ internal object AppIcons {
         FoodKind.Recipe -> ChefHat
     }
 
+    val Notebook by lazy {
+        icon(
+            "Notebook",
+            "M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2H6a2 2 0 0 1 -2 -2V4a2 2 0 0 1 2 -2Z",
+            "M2 6h4 M2 10h4 M2 14h4 M2 18h4",
+        )
+    }
+
+    val Archive by lazy {
+        icon(
+            "Archive",
+            "M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1H3a1 1 0 0 1 -1 -1V4a1 1 0 0 1 1 -1Z",
+            "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2V8",
+            "M10 12h4",
+        )
+    }
+
+    val SearchX by lazy {
+        icon(
+            "SearchX",
+            "M21 21l-4.34 -4.34",
+            "M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z",
+            "M9 9l4 4 M13 9l-4 4",
+        )
+    }
+
+    val History by lazy {
+        icon(
+            "History",
+            "M3 12a9 9 0 1 0 9 -9 9.75 9.75 0 0 0 -6.74 2.74L3 8",
+            "M3 3v5h5",
+            "M12 7v5l4 2",
+        )
+    }
+
+    val CircleAlert by lazy {
+        icon(
+            "CircleAlert",
+            "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z",
+            "M12 8v4 M12 16h.01",
+        )
+    }
+
     val NotebookPen by lazy {
         icon(
             "NotebookPen",

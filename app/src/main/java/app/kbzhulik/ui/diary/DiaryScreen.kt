@@ -306,8 +306,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
             compact = true,
         )
     }
-    if (state.entries.isEmpty()) {
-        item { CenteredMessage(stringResource(R.string.diary_empty), Modifier.padding(top = DiaryItemGap)) }
+    if (state.entries.isEmpty() && state.deleteError == null) {
+        item {
+            CenteredMessage(
+                stringResource(R.string.diary_empty),
+                Modifier.padding(top = DiaryItemGap),
+                icon = AppIcons.Notebook,
+            )
+        }
     }
     state.deleteError?.let { error ->
         item {

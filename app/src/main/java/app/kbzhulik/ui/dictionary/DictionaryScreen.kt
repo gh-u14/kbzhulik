@@ -35,6 +35,7 @@ import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.ui.common.SearchField
+import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ErrorWithRetry
 import app.kbzhulik.ui.common.FoodCard
@@ -128,7 +129,10 @@ fun DictionaryScreen(
             foods == null -> item { CenteredMessage(stringResource(R.string.loading)) }
             visible.isEmpty() -> item {
                 val empty = foods.none { !it.archived }
-                CenteredMessage(stringResource(if (empty) R.string.dictionary_empty else R.string.dictionary_nothing_found))
+                CenteredMessage(
+                    stringResource(if (empty) R.string.dictionary_empty else R.string.dictionary_nothing_found),
+                    icon = if (empty) AppIcons.BookOpen else AppIcons.SearchX,
+                )
             }
             else -> items(visible, key = { "${it.kind.json}:${it.id}" }) { food -> FoodCard(food, foodDisplayName(food), onOpen) }
         }

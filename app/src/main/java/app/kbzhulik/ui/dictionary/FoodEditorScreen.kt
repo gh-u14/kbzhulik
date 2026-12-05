@@ -48,6 +48,7 @@ import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.FormKeys
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppTextField
+import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.DangerButton
@@ -259,7 +260,14 @@ private fun MacroField(
 
 @Composable
 private fun RecipeSection(state: FoodEditorUiState, vm: FoodEditorViewModel, error: (String) -> Int?) {
-    if (state.products.all { it.archived }) {
+    val needsProduct = state.products.all { it.archived }
+    val ingredientsError = error(FormKeys.INGREDIENTS)
+    if (state.rows.isEmpty() && ingredientsError == null) {
+        CenteredMessage(
+            stringResource(if (needsProduct) R.string.need_product_first else R.string.ingredients_empty),
+            icon = AppIcons.ChefHat,
+        )
+    } else if (needsProduct) {
         Text(stringResource(R.string.need_product_first), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     state.rows.forEachIndexed { index, row ->
@@ -275,7 +283,7 @@ private fun RecipeSection(state: FoodEditorUiState, vm: FoodEditorViewModel, err
             onRemove = { vm.removeRow(row.key) },
         )
     }
-    error(FormKeys.INGREDIENTS)?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+    ingredientsError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
     SecondaryButton(stringResource(R.string.ingredient_add), vm::addRow)
 }
 
@@ -339,8 +347,8 @@ private fun IngredientCard(
                     errorRes = productError,
                     hint = stringResource(R.string.ingredient_find).takeIf { row.query.isEmpty() && productError == null },
                 )
-                if (needle.isNotEmpty() && matches.isEmpty()) {
-                    Text(stringResource(R.string.ingredient_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (needle.isNotEmpty() && matches.isEmpty() && productError == null) {
+                    CenteredMessage(stringResource(R.string.ingredient_none), icon = AppIcons.SearchX)
                 }
                 ProductMatches(matches, onPick)
             }

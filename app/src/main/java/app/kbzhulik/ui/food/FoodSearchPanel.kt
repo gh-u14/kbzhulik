@@ -15,6 +15,8 @@ import androidx.compose.ui.semantics.semantics
 import app.kbzhulik.R
 import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
+import app.kbzhulik.ui.common.AppIcons
+import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.SearchField
 import app.kbzhulik.ui.common.FoodCard
 import app.kbzhulik.ui.common.PrimaryButton
@@ -51,13 +53,12 @@ fun FoodSearchPanel(
         } else {
             SecondaryButton(stringResource(R.string.add_to_dictionary), { onCreate(needle) }, Modifier.fillMaxWidth())
         }
-        if (needle.isNotEmpty() && results.isEmpty()) {
-            Text(stringResource(R.string.search_no_matches), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (needle.isEmpty() && recent.isEmpty()) {
-            Text(stringResource(R.string.search_no_recent), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (list.isNotEmpty()) {
+        if (list.isEmpty()) {
+            CenteredMessage(
+                stringResource(if (needle.isEmpty()) R.string.search_no_recent else R.string.search_no_matches),
+                icon = if (needle.isEmpty()) AppIcons.History else AppIcons.SearchX,
+            )
+        } else {
             Column(
                 Modifier.padding(top = AppSpacing.section - AppSpacing.group),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),

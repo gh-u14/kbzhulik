@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
@@ -61,6 +62,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -533,13 +535,34 @@ fun FoodRow(kind: FoodKind, name: String, modifier: Modifier = Modifier, per100:
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CenteredMessage(text: String, modifier: Modifier = Modifier, isError: Boolean = false) {
-    Box(modifier.fillMaxWidth().padding(AppSpacing.screen), contentAlignment = Alignment.Center) {
+fun CenteredMessage(
+    text: String,
+    modifier: Modifier = Modifier,
+    isError: Boolean = false,
+    icon: ImageVector? = if (isError) AppIcons.CircleAlert else null,
+) {
+    val compact = icon != null && WindowInsets.isImeVisible
+    val color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        modifier.fillMaxWidth().padding(if (compact) AppSpacing.related else AppSpacing.screen),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(if (compact) AppSpacing.related else AppSpacing.group),
+    ) {
+        if (icon != null) {
+            Icon(
+                icon,
+                contentDescription = null,
+                modifier = Modifier.size(if (compact) 48.dp else 56.dp),
+                tint = color.copy(alpha = 0.7f),
+            )
+        }
         Text(
             text,
-            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyLarge,
+            color = color,
+            style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
         )
     }
 }
@@ -572,11 +595,10 @@ fun KbzhulikLogo(modifier: Modifier = Modifier, contentDescription: String? = nu
 @Composable
 fun ErrorWithRetry(@StringRes message: Int, onRetry: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(AppSpacing.screen),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.group),
+        Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(stringResource(message), color = MaterialTheme.colorScheme.error)
+        CenteredMessage(stringResource(message), isError = true)
         SecondaryButton(stringResource(R.string.retry), onRetry)
     }
 }
