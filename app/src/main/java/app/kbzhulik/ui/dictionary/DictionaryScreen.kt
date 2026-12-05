@@ -1,30 +1,56 @@
 package app.kbzhulik.ui.dictionary
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -34,18 +60,18 @@ import app.kbzhulik.domain.DictionaryFilter
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
-import app.kbzhulik.ui.common.SearchField
 import app.kbzhulik.ui.common.AppIcons
+import app.kbzhulik.ui.common.CapsuleButtonHeight
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ErrorWithRetry
 import app.kbzhulik.ui.common.FoodCard
-import app.kbzhulik.ui.common.foodDisplayName
 import app.kbzhulik.ui.common.PrimaryButton
+import app.kbzhulik.ui.common.foodDisplayName
 import app.kbzhulik.ui.food.FoodListViewModel
 import app.kbzhulik.ui.theme.AppSpacing
+import app.kbzhulik.ui.theme.CapsuleShape
 import app.kbzhulik.ui.topLevelContentPadding
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DictionaryScreen(
     viewModel: FoodListViewModel,
@@ -79,8 +105,8 @@ fun DictionaryScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
-                TextButton(onClick = onOpenArchive, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.archive_screen))
+                IconButton(onClick = onOpenArchive, modifier = Modifier.size(48.dp)) {
+                    Icon(AppIcons.Archive, contentDescription = stringResource(R.string.archive_screen))
                 }
             }
         }
@@ -102,26 +128,8 @@ fun DictionaryScreen(
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                SearchField(
-                    label = stringResource(R.string.dictionary_search),
-                    value = query,
-                    onValueChange = { query = it },
-                )
-                val filters = listOf(
-                    DictionaryFilter.All to R.string.filter_all,
-                    DictionaryFilter.Products to R.string.filter_products,
-                    DictionaryFilter.Recipes to R.string.filter_recipes,
-                )
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    filters.forEachIndexed { index, (item, label) ->
-                        SegmentedButton(
-                            selected = filter == item,
-                            onClick = { filterName = item.name },
-                            shape = SegmentedButtonDefaults.itemShape(index, filters.size, MaterialTheme.shapes.large),
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) { Text(stringResource(label)) }
-                    }
-                }
+                DictionarySearch(query) { query = it }
+                DictionaryFilters(filter) { filterName = it.name }
             }
         }
         when {
@@ -135,6 +143,122 @@ fun DictionaryScreen(
                 )
             }
             else -> items(visible, key = { "${it.kind.json}:${it.id}" }) { food -> FoodCard(food, foodDisplayName(food), onOpen) }
+        }
+    }
+}
+
+private val TouchHeight = 48.dp
+private val CapsuleInset = (TouchHeight - CapsuleButtonHeight) / 2
+
+@Composable
+private fun DictionarySearch(query: String, onQueryChange: (String) -> Unit) {
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val interactions = remember { MutableInteractionSource() }
+    val focused by interactions.collectIsFocusedAsState()
+    val colors = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.bodyLarge
+    val label = stringResource(R.string.dictionary_search)
+    BasicTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = label },
+        singleLine = true,
+        interactionSource = interactions,
+        textStyle = style.copy(color = colors.onSurface),
+        cursorBrush = SolidColor(colors.primary),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+    ) { input ->
+        Box {
+            Box(
+                Modifier.matchParentSize().padding(vertical = CapsuleInset)
+                    .border(if (focused) 2.dp else 1.dp, if (focused) colors.primary else colors.outline, CapsuleShape),
+            )
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = TouchHeight),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(TouchHeight), contentAlignment = Alignment.Center) {
+                    Icon(AppIcons.Search, contentDescription = null, tint = colors.onSurfaceVariant)
+                }
+                Box(Modifier.weight(1f).padding(vertical = 10.dp)) {
+                    if (query.isEmpty()) {
+                        Text(label, Modifier.clearAndSetSemantics {}, style = style, color = colors.onSurfaceVariant)
+                    }
+                    input()
+                }
+                if (query.isNotEmpty()) {
+                    IconButton(
+                        modifier = Modifier.size(TouchHeight),
+                        onClick = {
+                            onQueryChange("")
+                            focus.requestFocus()
+                            keyboard?.show()
+                        },
+                    ) {
+                        Icon(AppIcons.X, contentDescription = stringResource(R.string.clear_search))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DictionaryFilters(selected: DictionaryFilter, onSelect: (DictionaryFilter) -> Unit) {
+    val filters = DictionaryFilter.entries
+    val labels = filters.map {
+        stringResource(
+            when (it) {
+                DictionaryFilter.All -> R.string.filter_all
+                DictionaryFilter.Products -> R.string.filter_products
+                DictionaryFilter.Recipes -> R.string.filter_recipes
+            },
+        )
+    }
+    val colors = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    val position by animateFloatAsState(selected.ordinal.toFloat(), tween(220), label = "dictionaryFilter")
+    BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
+        val widest = labels.maxOf { measurer.measure(it, style).size.width }
+        val vertical = constraints.maxWidth / filters.size < widest + with(LocalDensity.current) { 16.dp.roundToPx() }
+        val track = Modifier.fillMaxWidth().drawBehind {
+            val width = if (vertical) size.width else size.width / filters.size
+            val inset = CapsuleInset.toPx()
+            val step = if (vertical) size.height / filters.size else size.height
+            val height = step - 2 * inset
+            val radius = CornerRadius(height / 2)
+            drawRoundRect(colors.surfaceContainerHigh, Offset(0f, inset), Size(size.width, size.height - 2 * inset), radius)
+            val index = if (layoutDirection == LayoutDirection.Rtl) filters.lastIndex - position else position
+            val origin = if (vertical) Offset(0f, inset + position * step) else Offset(index * width, inset)
+            val edge = 1.dp.toPx()
+            drawRoundRect(colors.primary, origin, Size(width, height), radius)
+            drawRoundRect(
+                colors.primaryContainer,
+                origin + Offset(edge, edge),
+                Size(width - 2 * edge, height - 2 * edge),
+                CornerRadius(height / 2 - edge),
+            )
+        }
+        val option: @Composable (DictionaryFilter, Modifier) -> Unit = { filter, modifier ->
+            Box(
+                modifier.heightIn(min = TouchHeight)
+                    .selectable(selected == filter, role = Role.RadioButton, onClick = { onSelect(filter) })
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    labels[filter.ordinal],
+                    style = style,
+                    color = if (filter == selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                )
+            }
+        }
+        if (vertical) {
+            Column(track) { filters.forEach { option(it, Modifier.fillMaxWidth()) } }
+        } else {
+            Row(track) { filters.forEach { option(it, Modifier.weight(1f)) } }
         }
     }
 }
