@@ -85,6 +85,9 @@ class SettingsViewModel(
         viewModelScope.launch { theme.mode.collect { mode -> _state.update { it.copy(themeMode = mode) } } }
     }
 
+    val compactCards = theme.compactCards
+    fun setCompactCards(compact: Boolean) = theme.setCompactCards(compact)
+
     fun setThemeMode(mode: ThemeMode) = theme.set(mode)
 
     /** Собирает тот же JSON, что [export], и кладёт его в кэш для листа отправки. Базу не меняет. */

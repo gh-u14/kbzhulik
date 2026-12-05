@@ -5,7 +5,6 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -147,25 +146,24 @@ internal fun SummaryCellText(@StringRes labelRes: Int, value: String) {
     }
 }
 
-/** Четыре контурных квадратика КБЖУ для карточки записи. Меньше [NutrientTotals] и без заливки. */
+/** Четыре нейтральные плашки КБЖУ для подробной записи. */
 @Composable
-fun NutrientOutline(nutrients: Nutrients, modifier: Modifier = Modifier) {
+fun EntryNutrients(nutrients: Nutrients, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-        NutrientOutlineCell(R.string.total_kcal, Format.kcal(nutrients.kcal))
-        NutrientOutlineCell(R.string.total_protein, Format.macro(nutrients.protein))
-        NutrientOutlineCell(R.string.total_fat, Format.macro(nutrients.fat))
-        NutrientOutlineCell(R.string.total_carbs, Format.macro(nutrients.carbs))
+        EntryNutrientsCell(R.string.total_kcal, Format.kcal(nutrients.kcal))
+        EntryNutrientsCell(R.string.total_protein, Format.macro(nutrients.protein))
+        EntryNutrientsCell(R.string.total_fat, Format.macro(nutrients.fat))
+        EntryNutrientsCell(R.string.total_carbs, Format.macro(nutrients.carbs))
     }
 }
 
 @Composable
-private fun RowScope.NutrientOutlineCell(@StringRes labelRes: Int, value: String) {
+private fun RowScope.EntryNutrientsCell(@StringRes labelRes: Int, value: String) {
     Surface(
         modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.small,
-        color = Color.Transparent,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(
             Modifier.padding(AppSpacing.related).fillMaxWidth(),

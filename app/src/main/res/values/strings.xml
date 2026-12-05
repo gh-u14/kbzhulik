@@ -163,6 +163,14 @@
   <!-- Настройки -->
   <string name="settings_title">Настройки</string>
   <string name="appearance_title">Оформление</string>
+  <string name="entry_cards_title">Карточки дневника</string>
+  <string name="entry_cards_detailed">Подробные</string>
+  <string name="entry_cards_compact">Компактные</string>
+  <string name="entry_sample">Рис с курицей</string>
+  <string name="entry_energy">" · %s ккал"</string>
+  <string name="entry_protein">Б %s г</string>
+  <string name="entry_fat">Ж %s г</string>
+  <string name="entry_carbs">У %s г</string>
   <string name="theme_title">Тема оформления</string>
   <string name="theme_system">Системная</string>
   <string name="theme_light">Светлая</string>

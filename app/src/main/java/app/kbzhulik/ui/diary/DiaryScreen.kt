@@ -51,7 +51,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.LocalContext
 import app.kbzhulik.R
+import app.kbzhulik.appContainer
 import app.kbzhulik.domain.BodyWeight
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.DiaryEntry
@@ -59,12 +61,10 @@ import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.ui.common.AppIcons
-import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.CapsuleButtonHeight
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.ErrorWithRetry
-import app.kbzhulik.ui.common.NutrientOutline
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SummaryCellText
 import app.kbzhulik.ui.theme.AppSpacing
@@ -76,7 +76,9 @@ fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit:
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Обновляем уже при появлении под уходящей формой, сохраняя прежние данные до ответа.
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
+    val compactCards by LocalContext.current.appContainer.themePreferences.compactCards.collectAsStateWithLifecycle()
     DiaryScreen(
+        compactCards = compactCards,
         state = state,
         onPrepare = viewModel::prepare,
         onPickDate = viewModel::setDate,
@@ -94,6 +96,7 @@ fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit:
 @Composable
 fun DiaryScreen(
     state: DiaryUiState,
+    compactCards: Boolean,
     onPrepare: suspend (String) -> Unit,
     onPickDate: (String) -> Unit,
     onStatistics: () -> Unit,
@@ -157,7 +160,7 @@ fun DiaryScreen(
                 when {
                     page == null -> item { CenteredMessage(stringResource(R.string.loading)) }
                     page.loadFailed -> item { ErrorWithRetry(R.string.diary_read_error, onRetry) }
-                    else -> dayContent(page, onAdd, onEdit, onRequestDelete, onPickWeight)
+                    else -> dayContent(page, compactCards, onAdd, onEdit, onRequestDelete, onPickWeight)
                 }
             }
         }
@@ -187,6 +190,7 @@ fun DiaryScreen(
 
 private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
     state: DayPage,
+    compactCards: Boolean,
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     onRequestDelete: (DiaryEntry) -> Unit,
@@ -221,7 +225,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
         }
     }
     items(state.entries, key = { it.id }) { entry ->
-        Box(Modifier.padding(top = DiaryItemGap)) { EntryCard(entry, onEdit, onRequestDelete) }
+        Box(Modifier.padding(top = DiaryItemGap)) {
+            EntryCard(
+                name = entry.nameSnapshot,
+                grams = entry.portionGrams,
+                nutrients = Nutrition.entry(entry),
+                compact = compactCards,
+                onEdit = { onEdit(entry.id) },
+                onDelete = { onRequestDelete(entry) },
+            )
+        }
     }
 }
 
@@ -308,43 +321,6 @@ private fun SummaryCell(
     } else {
         Card(modifier = cellModifier, shape = shape, colors = colors) {
             SummaryCellText(labelRes, value)
-        }
-    }
-}
-
-@Composable
-private fun EntryCard(entry: DiaryEntry, onEdit: (String) -> Unit, onDelete: (DiaryEntry) -> Unit) {
-    val grams = stringResource(R.string.grams_value, Format.grams(entry.portionGrams))
-    AppCard(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth()) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button, onClick = { onEdit(entry.id) })
-                    .semantics(mergeDescendants = true) {}
-                    .padding(AppSpacing.cardPadding),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.related),
-            ) {
-                Column(
-                    Modifier.padding(end = 32.dp).heightIn(min = 48.dp),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.related),
-                ) {
-                    Text(entry.nameSnapshot, style = MaterialTheme.typography.titleSmall)
-                    Text(grams, style = MaterialTheme.typography.bodyMedium)
-                }
-                NutrientOutline(Nutrition.entry(entry))
-            }
-            IconButton(
-                onClick = { onDelete(entry) },
-                modifier = Modifier.align(Alignment.TopEnd).size(48.dp),
-            ) {
-                Icon(
-                    AppIcons.Trash2,
-                    modifier = Modifier.size(AppIcons.Auxiliary),
-                    contentDescription = stringResource(R.string.delete),
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            }
         }
     }
 }

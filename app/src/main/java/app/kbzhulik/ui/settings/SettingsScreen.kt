@@ -50,7 +50,9 @@ import app.kbzhulik.data.ApkInstall
 import app.kbzhulik.domain.Backup
 import app.kbzhulik.domain.BackupSummary
 import app.kbzhulik.domain.DateKeys
+import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.ThemeMode
+import app.kbzhulik.ui.diary.EntryCard
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.ConfirmDialog
@@ -169,11 +171,37 @@ private fun SettingsRow(icon: ImageVector, title: String, onClick: () -> Unit) {
 @Composable
 fun AppearanceScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val compactCards by viewModel.compactCards.collectAsStateWithLifecycle()
     FlowScreen(stringResource(R.string.appearance_title), onBack) {
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 Text(stringResource(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
                 ThemeChoice(state.themeMode, viewModel::setThemeMode)
+            }
+        }
+        Text(stringResource(R.string.entry_cards_title), style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
+            for (compact in listOf(false, true)) {
+                val selected = compactCards == compact
+                Column(
+                    Modifier.fillMaxWidth()
+                        .selectable(selected, role = Role.RadioButton, onClick = { viewModel.setCompactCards(compact) }),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.group),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
+                    ) {
+                        RadioButton(selected, onClick = null)
+                        Text(stringResource(if (compact) R.string.entry_cards_compact else R.string.entry_cards_detailed))
+                    }
+                    EntryCard(
+                        name = stringResource(R.string.entry_sample),
+                        grams = 250.0,
+                        nutrients = Nutrients(385.0, 24.5, 12.3, 44.2),
+                        compact = compact,
+                    )
+                }
             }
         }
     }
