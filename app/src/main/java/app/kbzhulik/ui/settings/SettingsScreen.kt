@@ -1,8 +1,6 @@
 package app.kbzhulik.ui.settings
 
 import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -21,6 +19,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
@@ -47,6 +46,7 @@ import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.BuildConfig
 import app.kbzhulik.R
+import app.kbzhulik.data.ApkInstall
 import app.kbzhulik.domain.AccentPosition
 import app.kbzhulik.domain.Backup
 import app.kbzhulik.domain.BackupSummary
@@ -70,12 +70,33 @@ import app.kbzhulik.ui.topLevelContentPadding
 fun SettingsScreen(viewModel: SettingsViewModel, onAppearance: () -> Unit, onBackup: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    fun openDownload(url: String) {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val installLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+    fun launchInstall() {
+        val file = viewModel.downloadedApk()
+        if (file == null) {
+            viewModel.noteInstallFailed()
+            return
+        }
+        viewModel.onInstallOpened()
         try {
-            context.startActivity(intent)
+            installLauncher.launch(ApkInstall.installIntent(context, file))
         } catch (_: ActivityNotFoundException) {
-            viewModel.noteBrowserMissing()
+            viewModel.noteInstallFailed()
+        }
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (ApkInstall.canRequest(context)) launchInstall() else viewModel.noteInstallPermissionNeeded()
+    }
+    LaunchedEffect(state.update, lifecycleState) {
+        if (lifecycleState != Lifecycle.State.RESUMED) return@LaunchedEffect
+        val ready = state.update as? UpdateState.Ready ?: return@LaunchedEffect
+        if (!ready.promptInstall) return@LaunchedEffect
+        if (ApkInstall.canRequest(context)) {
+            launchInstall()
+        } else {
+            viewModel.noteInstallPermissionNeeded()
+            permissionLauncher.launch(ApkInstall.permissionIntent(context))
         }
     }
 
@@ -107,12 +128,19 @@ fun SettingsScreen(viewModel: SettingsViewModel, onAppearance: () -> Unit, onBac
                 )
                 UpdateStatus(state.update)
                 val update = state.update
-                val buttonEnabled = update !is UpdateState.Checking
+                if (update is UpdateState.Downloading) DownloadProgress(update.percent)
+                val buttonEnabled = update !is UpdateState.Checking && update !is UpdateState.Downloading
                 SecondaryButton(
                     text = updateButtonText(update),
                     onClick = {
                         when (update) {
-                            is UpdateState.Available -> openDownload(update.apkUrl)
+                            is UpdateState.Available -> viewModel.downloadUpdate()
+                            is UpdateState.Ready -> if (ApkInstall.canRequest(context)) {
+                                launchInstall()
+                            } else {
+                                viewModel.noteInstallPermissionNeeded()
+                                permissionLauncher.launch(ApkInstall.permissionIntent(context))
+                            }
                             else -> viewModel.checkForUpdate()
                         }
                     },
@@ -279,11 +307,25 @@ fun BackupScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     }
 }
 
+@Composable
+private fun DownloadProgress(percent: Int?) {
+    if (percent == null) {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+    } else {
+        LinearProgressIndicator(
+            progress = { percent / 100f },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
 
 @Composable
 private fun updateButtonText(update: UpdateState): String = when (update) {
     UpdateState.Checking -> stringResource(R.string.update_checking)
+    is UpdateState.Downloading -> update.percent?.let { stringResource(R.string.update_downloading_percent, it) }
+        ?: stringResource(R.string.update_downloading)
     is UpdateState.Available -> stringResource(R.string.update_download)
+    is UpdateState.Ready -> stringResource(R.string.update_install)
     else -> stringResource(R.string.update_check)
 }
 
@@ -295,6 +337,14 @@ private fun UpdateStatus(update: UpdateState) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         is UpdateState.Available -> Text(stringResource(R.string.update_available, update.versionName))
+        is UpdateState.Ready -> Text(
+            text = if (update.permissionHint) {
+                stringResource(R.string.update_allow_install)
+            } else {
+                stringResource(R.string.update_ready, update.versionName)
+            },
+            color = if (update.permissionHint) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         is UpdateState.Failed -> Text(stringResource(update.messageRes), color = MaterialTheme.colorScheme.error)
         else -> Unit
     }
