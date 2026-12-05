@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -153,36 +154,96 @@ fun SettingsScreen(viewModel: SettingsViewModel, onAppearance: () -> Unit, onBac
 }
 
 @Composable
-private fun SettingsRow(icon: ImageVector, title: String, onClick: () -> Unit) {
+private fun SettingsRow(
+    icon: ImageVector?,
+    title: String,
+    onClick: (() -> Unit)?,
+    summary: String? = null,
+) {
+    val action = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick)
+        else Modifier.semantics(mergeDescendants = true) { disabled() }
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
-            .padding(AppSpacing.cardPadding),
+        modifier = Modifier.fillMaxWidth().then(action).padding(AppSpacing.cardPadding),
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.cards),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-        Icon(
-            AppIcons.ChevronRight,
-            contentDescription = null,
-            modifier = Modifier.size(AppIcons.Auxiliary),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (icon != null) Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            if (summary != null) {
+                Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (onClick != null) {
+            Icon(
+                AppIcons.ChevronRight,
+                contentDescription = null,
+                modifier = Modifier.size(AppIcons.Auxiliary),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private val themeOptions = listOf(
+    ThemeMode.System to R.string.theme_system,
+    ThemeMode.Light to R.string.theme_light,
+    ThemeMode.Dark to R.string.theme_dark,
+)
+
+private val accentOptions = listOf(
+    AccentPosition.Top to R.string.accent_top,
+    AccentPosition.Center to R.string.accent_center,
+    AccentPosition.Bottom to R.string.accent_bottom,
+    AccentPosition.None to R.string.accent_none,
+)
+
+private fun cardsLabel(compact: Boolean) =
+    if (compact) R.string.entry_cards_compact else R.string.entry_cards_detailed
+
+@Composable
+fun AppearanceScreen(
+    viewModel: SettingsViewModel,
+    onTheme: () -> Unit,
+    onCards: () -> Unit,
+    onAccents: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val compact by viewModel.compactCards.collectAsStateWithLifecycle()
+    val position = LocalAccentPosition.current
+    FlowScreen(stringResource(R.string.appearance_title), onBack) {
+        AppCard(Modifier.fillMaxWidth()) {
+            val divider = Modifier.padding(horizontal = AppSpacing.cardPadding)
+            SettingsRow(null, stringResource(R.string.theme_title), onTheme,
+                stringResource(themeOptions.first { it.first == state.themeMode }.second))
+            HorizontalDivider(divider)
+            SettingsRow(null, stringResource(R.string.entry_cards_title), onCards, stringResource(cardsLabel(compact)))
+            HorizontalDivider(divider)
+            SettingsRow(null, stringResource(R.string.color_accents), onAccents,
+                stringResource(accentOptions.first { it.first == position }.second))
+            HorizontalDivider(divider)
+            SettingsRow(null, stringResource(R.string.app_icon_title), null, stringResource(R.string.app_icon_unavailable))
+        }
     }
 }
 
 @Composable
-fun AppearanceScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+fun ThemeScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val compactCards by viewModel.compactCards.collectAsStateWithLifecycle()
-    FlowScreen(stringResource(R.string.appearance_title), onBack) {
+    FlowScreen(stringResource(R.string.theme_title), onBack) {
         AppCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                Text(stringResource(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
-                ThemeChoice(state.themeMode, viewModel::setThemeMode)
+            Column(Modifier.padding(AppSpacing.cardPadding)) {
+                AppearanceChoice(state.themeMode, viewModel::setThemeMode, themeOptions, segmentedWidth = 312)
             }
         }
-        Text(stringResource(R.string.entry_cards_title), style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+fun DiaryCardsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+    val compactCards by viewModel.compactCards.collectAsStateWithLifecycle()
+    FlowScreen(stringResource(R.string.entry_cards_title), onBack) {
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
             for (compact in listOf(false, true)) {
                 val selected = compactCards == compact
@@ -196,7 +257,7 @@ fun AppearanceScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
                     ) {
                         RadioButton(selected, onClick = null)
-                        Text(stringResource(if (compact) R.string.entry_cards_compact else R.string.entry_cards_detailed))
+                        Text(stringResource(cardsLabel(compact)))
                     }
                     EntryCard(
                         name = stringResource(R.string.entry_sample),
@@ -207,21 +268,16 @@ fun AppearanceScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+fun ColorAccentsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+    FlowScreen(stringResource(R.string.color_accents), onBack) {
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                Text(stringResource(R.string.total_accents), style = MaterialTheme.typography.titleMedium)
                 DaySummary(Nutrients(1820.0, 95.0, 60.0, 225.0), weightKg = 72.5)
-                AppearanceChoice(
-                    selected = LocalAccentPosition.current,
-                    onSelect = viewModel::setAccentPosition,
-                    options = listOf(
-                        AccentPosition.Top to R.string.accent_top,
-                        AccentPosition.Center to R.string.accent_center,
-                        AccentPosition.Bottom to R.string.accent_bottom,
-                        AccentPosition.None to R.string.accent_none,
-                    ),
-                    segmentedWidth = 520,
-                )
+                AppearanceChoice(LocalAccentPosition.current, viewModel::setAccentPosition, accentOptions, segmentedWidth = 520)
             }
         }
     }
@@ -366,16 +422,6 @@ private fun SummaryLines(summary: BackupSummary) {
         Text(resources.getQuantityString(R.plurals.restore_weights, summary.weights, summary.weights))
         if (summary.archived > 0) Text(stringResource(R.string.restore_archived, summary.archived))
     }
-}
-
-@Composable
-private fun ThemeChoice(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
-    val options = listOf(
-        ThemeMode.System to R.string.theme_system,
-        ThemeMode.Light to R.string.theme_light,
-        ThemeMode.Dark to R.string.theme_dark,
-    )
-    AppearanceChoice(selected, onSelect, options, segmentedWidth = 312)
 }
 
 @Composable

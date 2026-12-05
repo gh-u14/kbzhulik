@@ -164,7 +164,9 @@
   <!-- Настройки -->
   <string name="settings_title">Настройки</string>
   <string name="appearance_title">Оформление</string>
-  <string name="total_accents">Акценты итогов</string>
+  <string name="color_accents">Цветовые акценты</string>
+  <string name="app_icon_title">Иконка приложения</string>
+  <string name="app_icon_unavailable">Сменить иконку пока нельзя</string>
   <string name="accent_top">Сверху</string>
   <string name="accent_center">По центру</string>
   <string name="accent_bottom">Снизу</string>

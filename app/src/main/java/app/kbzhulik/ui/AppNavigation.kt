@@ -106,6 +106,9 @@ import app.kbzhulik.ui.food.PortionScreen
 import app.kbzhulik.ui.food.PortionViewModel
 import app.kbzhulik.ui.settings.AppearanceScreen
 import app.kbzhulik.ui.settings.BackupScreen
+import app.kbzhulik.ui.settings.ThemeScreen
+import app.kbzhulik.ui.settings.DiaryCardsScreen
+import app.kbzhulik.ui.settings.ColorAccentsScreen
 import app.kbzhulik.ui.settings.SettingsScreen
 import app.kbzhulik.ui.settings.SettingsViewModel
 import app.kbzhulik.ui.theme.AppSpacing
@@ -121,6 +124,9 @@ import dev.chrisbanes.haze.rememberHazeState
 private object Routes {
     const val DIARY = "diary"
     const val APPEARANCE = "settings/appearance"
+    const val THEME = "$APPEARANCE/theme"
+    const val CARDS = "$APPEARANCE/cards"
+    const val ACCENTS = "$APPEARANCE/accents"
     const val BACKUP = "settings/backup"
     const val ARCHIVE = "archive"
     const val ADD = "add/{date}"
@@ -483,7 +489,25 @@ private fun AppNavHost(
         }
         screen(Routes.APPEARANCE) { entry ->
             val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
-            AppearanceScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
+            AppearanceScreen(
+                viewModel = settingsViewModel(owner),
+                onTheme = { controller.from(entry) { navigate(Routes.THEME) } },
+                onCards = { controller.from(entry) { navigate(Routes.CARDS) } },
+                onAccents = { controller.from(entry) { navigate(Routes.ACCENTS) } },
+                onBack = { controller.from(entry) { popBackStack() } },
+            )
+        }
+        screen(Routes.THEME) { entry ->
+            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
+            ThemeScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
+        }
+        screen(Routes.CARDS) { entry ->
+            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
+            DiaryCardsScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
+        }
+        screen(Routes.ACCENTS) { entry ->
+            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
+            ColorAccentsScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
         }
         screen(Routes.BACKUP) { entry ->
             val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
