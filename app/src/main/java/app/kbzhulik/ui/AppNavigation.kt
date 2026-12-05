@@ -190,11 +190,20 @@ private fun MainSections(slider: SectionSlider, active: Boolean, content: @Compo
             Box(
                 Modifier
                     .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+                    .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
                     .imePadding()
                     .hazeSource(hazeState),
             ) {
-                SectionPages(slider, active, content)
+                SectionPages(slider, active) { section ->
+                    if (section == DiarySection) {
+                        // Верхний inset входит в измеряемую шапку, а не в границы списка.
+                        content(section)
+                    } else {
+                        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))) {
+                            content(section)
+                        }
+                    }
+                }
             }
         }
         AnimatedVisibility(

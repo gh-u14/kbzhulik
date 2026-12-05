@@ -7,12 +7,17 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
@@ -25,6 +30,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -32,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,6 +54,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -110,14 +119,15 @@ fun DiaryScreen(
 ) {
     var showPicker by rememberSaveable { mutableStateOf(false) }
     val slider = rememberDaySlider(state.date, onPrepare, onPickDate)
-    val padding = topLevelContentPadding()
-    Column(Modifier.fillMaxSize()) {
+    val listBottom = topLevelContentPadding().calculateBottomPadding()
+    PinnedDiaryHeader(header = {
         // Касание 48 dp добавляет слой ввода, а не высота ряда: иначе капсула снова стала бы 48 dp.
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = AppSpacing.screen, end = AppSpacing.screen, top = padding.calculateTopPadding(), bottom = DiaryItemGap),
+                    .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
+                    .padding(start = AppSpacing.screen, end = AppSpacing.screen, top = AppSpacing.screen, bottom = DiaryItemGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onStatistics) {
@@ -151,16 +161,32 @@ fun DiaryScreen(
                 )
             }
         }
-        DayPages(slider, Modifier.fillMaxWidth().weight(1f)) { date ->
+    }) { dateHeight ->
+        DayPages(slider, Modifier.fillMaxSize()) { date ->
             val page = state.pages[date]
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = AppSpacing.screen, end = AppSpacing.screen, bottom = padding.calculateBottomPadding()),
-            ) {
-                when {
-                    page == null -> item { CenteredMessage(stringResource(R.string.loading)) }
-                    page.loadFailed -> item { ErrorWithRetry(R.string.diary_read_error, onRetry) }
-                    else -> dayContent(page, compactCards, onAdd, onEdit, onRequestDelete, onPickWeight)
+            PinnedDiaryHeader(header = {
+                Box(Modifier.fillMaxWidth().padding(top = dateHeight).padding(horizontal = AppSpacing.screen)) {
+                    if (page != null && !page.loadFailed) {
+                        DayTotalsRow(
+                            nutrients = remember(page.entries) { Nutrition.summarize(page.entries) },
+                            weightKg = page.storedWeightKg,
+                            weightErrorRes = page.weightError,
+                            onPickWeight = onPickWeight,
+                        )
+                    }
+                }
+            }) { headerHeight ->
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = AppSpacing.screen, top = headerHeight, end = AppSpacing.screen, bottom = listBottom,
+                    ),
+                ) {
+                    when {
+                        page == null -> item { CenteredMessage(stringResource(R.string.loading)) }
+                        page.loadFailed -> item { ErrorWithRetry(R.string.diary_read_error, onRetry) }
+                        else -> dayContent(page, compactCards, onAdd, onEdit, onRequestDelete)
+                    }
                 }
             }
         }
@@ -188,22 +214,24 @@ fun DiaryScreen(
     }
 }
 
+/** Scaffold измеряет шапку до размещения списка в том же кадре.
+ * Surface не пропускает касания к записям даже в промежутках между кнопками. */
+@Composable
+private fun PinnedDiaryHeader(header: @Composable () -> Unit, content: @Composable (Dp) -> Unit) {
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = { Surface(content = header) },
+    ) { measured -> content(measured.calculateTopPadding()) }
+}
+
 private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
     state: DayPage,
     compactCards: Boolean,
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     onRequestDelete: (DiaryEntry) -> Unit,
-    onPickWeight: (Double) -> Unit,
 ) {
-    item {
-        DayTotalsRow(
-            nutrients = Nutrition.summarize(state.entries),
-            weightKg = state.storedWeightKg,
-            weightErrorRes = state.weightError,
-            onPickWeight = onPickWeight,
-        )
-    }
     item {
         PrimaryButton(
             stringResource(R.string.diary_add_food),
