@@ -104,6 +104,8 @@ import app.kbzhulik.ui.food.FoodListViewModel
 import app.kbzhulik.ui.food.FoodPickerScreen
 import app.kbzhulik.ui.food.PortionScreen
 import app.kbzhulik.ui.food.PortionViewModel
+import app.kbzhulik.ui.settings.AppearanceScreen
+import app.kbzhulik.ui.settings.BackupScreen
 import app.kbzhulik.ui.settings.SettingsScreen
 import app.kbzhulik.ui.settings.SettingsViewModel
 import app.kbzhulik.ui.theme.AppSpacing
@@ -118,6 +120,8 @@ import dev.chrisbanes.haze.rememberHazeState
 
 private object Routes {
     const val DIARY = "diary"
+    const val APPEARANCE = "settings/appearance"
+    const val BACKUP = "settings/backup"
     const val ARCHIVE = "archive"
     const val ADD = "add/{date}"
     const val PORTION = "portion/{date}/{kind}/{id}"
@@ -392,6 +396,27 @@ private val NavIconSize = 24.dp
 private val NavIndicatorHeight = 32.dp
 private val NavIndicatorToLabel = AppSpacing.related
 
+// Все три экрана используют запись diary, чтобы операции продолжались при смене маршрута.
+@Composable
+private fun settingsViewModel(owner: NavBackStackEntry): SettingsViewModel {
+    val container = LocalContext.current.appContainer
+    return viewModel(
+        viewModelStoreOwner = owner,
+        factory = viewModelFactory {
+            initializer {
+                SettingsViewModel(
+                    container.service,
+                    container.backupFiles,
+                    container.backupShare,
+                    container.themePreferences,
+                    container.appUpdateClient,
+                    BuildConfig.VERSION_CODE,
+                )
+            }
+        },
+    )
+}
+
 @Composable
 private fun AppNavHost(
     controller: NavHostController,
@@ -439,25 +464,21 @@ private fun AppNavHost(
                             onOpenArchive = { controller.navigate(Routes.ARCHIVE) },
                         )
                     }
-                    SettingsSection -> {
-                        val vm: SettingsViewModel = viewModel(
-                            factory = viewModelFactory {
-                                initializer {
-                                    SettingsViewModel(
-                                        service,
-                                        container.backupFiles,
-                                        container.backupShare,
-                                        container.themePreferences,
-                                        container.appUpdateClient,
-                                        BuildConfig.VERSION_CODE,
-                                    )
-                                }
-                            },
-                        )
-                        SettingsScreen(vm)
-                    }
+                    SettingsSection -> SettingsScreen(
+                        viewModel = settingsViewModel(entry),
+                        onAppearance = { controller.from(entry) { navigate(Routes.APPEARANCE) } },
+                        onBackup = { controller.from(entry) { navigate(Routes.BACKUP) } },
+                    )
                 }
             }
+        }
+        screen(Routes.APPEARANCE) { entry ->
+            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
+            AppearanceScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
+        }
+        screen(Routes.BACKUP) { entry ->
+            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
+            BackupScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
         }
         screen(Routes.ARCHIVE) { entry ->
             val vm: ArchiveViewModel = viewModel(factory = viewModelFactory { initializer { ArchiveViewModel(service) } })

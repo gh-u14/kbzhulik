@@ -3,17 +3,25 @@ package app.kbzhulik.ui.settings
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -23,12 +31,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.BuildConfig
 import app.kbzhulik.R
@@ -38,7 +52,9 @@ import app.kbzhulik.domain.BackupSummary
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.ThemeMode
 import app.kbzhulik.ui.common.AppCard
+import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.ConfirmDialog
+import app.kbzhulik.ui.common.FlowScreen
 import app.kbzhulik.ui.common.KbzhulikLogo
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
@@ -46,28 +62,10 @@ import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.topLevelContentPadding
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel) {
+fun SettingsScreen(viewModel: SettingsViewModel, onAppearance: () -> Unit, onBackup: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-
-    // Системные диалоги «Файлы». Отмена возвращает null и не считается ошибкой.
-    val createDocument = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) viewModel.export(uri)
-    }
-    val openDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) viewModel.readBackup(uri)
-    }
     val context = LocalContext.current
-    LaunchedEffect(state.pendingShare?.token) {
-        val file = state.pendingShare?.file ?: return@LaunchedEffect
-        viewModel.onShareOpened()
-        try {
-            context.startActivity(viewModel.shareIntent(context, file))
-        } catch (_: ActivityNotFoundException) {
-            viewModel.noteShareFailed()
-        } catch (_: IllegalArgumentException) {
-            viewModel.noteShareFailed()
-        }
-    }
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val installLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
     fun launchInstall() {
         val file = viewModel.downloadedApk()
@@ -85,7 +83,8 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (ApkInstall.canRequest(context)) launchInstall() else viewModel.noteInstallPermissionNeeded()
     }
-    LaunchedEffect(state.update) {
+    LaunchedEffect(state.update, lifecycleState) {
+        if (lifecycleState != Lifecycle.State.RESUMED) return@LaunchedEffect
         val ready = state.update as? UpdateState.Ready ?: return@LaunchedEffect
         if (!ready.promptInstall) return@LaunchedEffect
         if (ApkInstall.canRequest(context)) {
@@ -106,46 +105,9 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             modifier = Modifier.semantics { heading() },
         )
         AppCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                Text(stringResource(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
-                ThemeChoice(state.themeMode, viewModel::setThemeMode)
-            }
-        }
-        AppCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                Text(stringResource(R.string.backup_title), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.backup_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                SecondaryButton(
-                    stringResource(R.string.share_backup),
-                    viewModel::share,
-                    Modifier.fillMaxWidth(),
-                )
-                state.shareMessage?.let {
-                    Text(stringResource(it), color = MaterialTheme.colorScheme.error)
-                }
-                PrimaryButton(
-                    stringResource(R.string.save_to_device),
-                    { createDocument.launch(Backup.filename(DateKeys.today())) },
-                )
-                state.exportMessage?.let { Text(stringResource(it)) }
-                SecondaryButton(
-                    stringResource(R.string.restore_from_file),
-                    { openDocument.launch(arrayOf("*/*")) },
-                    Modifier.fillMaxWidth(),
-                )
-                when (val restore = state.restore) {
-                    is RestoreState.Error -> {
-                        val text = restore.detail?.let { stringResource(restore.messageRes, it) } ?: stringResource(restore.messageRes)
-                        Text(text, color = MaterialTheme.colorScheme.error)
-                    }
-                    RestoreState.Done -> Text(stringResource(R.string.restore_done))
-                    else -> Unit
-                }
-            }
+            SettingsRow(AppIcons.Palette, stringResource(R.string.appearance_title), onAppearance)
+            HorizontalDivider(Modifier.padding(horizontal = AppSpacing.cardPadding))
+            SettingsRow(AppIcons.DatabaseBackup, stringResource(R.string.backup_title), onBackup)
         }
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
@@ -180,6 +142,102 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
                     modifier = Modifier.fillMaxWidth(),
                     enabled = buttonEnabled,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsRow(icon: ImageVector, title: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+            .padding(AppSpacing.cardPadding),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.cards),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        Icon(
+            AppIcons.ChevronRight,
+            contentDescription = null,
+            modifier = Modifier.size(AppIcons.Auxiliary),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+fun AppearanceScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    FlowScreen(stringResource(R.string.appearance_title), onBack) {
+        AppCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+                Text(stringResource(R.string.theme_title), style = MaterialTheme.typography.titleMedium)
+                ThemeChoice(state.themeMode, viewModel::setThemeMode)
+            }
+        }
+    }
+}
+
+@Composable
+fun BackupScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    // Системные диалоги «Файлы». Отмена возвращает null и не считается ошибкой.
+    val createDocument = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) viewModel.export(uri)
+    }
+    val openDocument = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.readBackup(uri)
+    }
+    val context = LocalContext.current
+    LaunchedEffect(state.pendingShare?.token, lifecycleState) {
+        if (lifecycleState != Lifecycle.State.RESUMED) return@LaunchedEffect
+        val file = state.pendingShare?.file ?: return@LaunchedEffect
+        viewModel.onShareOpened()
+        try {
+            context.startActivity(viewModel.shareIntent(context, file))
+        } catch (_: ActivityNotFoundException) {
+            viewModel.noteShareFailed()
+        } catch (_: IllegalArgumentException) {
+            viewModel.noteShareFailed()
+        }
+    }
+
+    FlowScreen(stringResource(R.string.backup_title), onBack) {
+        AppCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+                Text(
+                    stringResource(R.string.backup_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                SecondaryButton(
+                    stringResource(R.string.share_backup),
+                    viewModel::share,
+                    Modifier.fillMaxWidth(),
+                )
+                state.shareMessage?.let {
+                    Text(stringResource(it), color = MaterialTheme.colorScheme.error)
+                }
+                PrimaryButton(
+                    stringResource(R.string.save_to_device),
+                    { createDocument.launch(Backup.filename(DateKeys.today())) },
+                )
+                state.exportMessage?.let { Text(stringResource(it)) }
+                SecondaryButton(
+                    stringResource(R.string.restore_from_file),
+                    { openDocument.launch(arrayOf("*/*")) },
+                    Modifier.fillMaxWidth(),
+                )
+                when (val restore = state.restore) {
+                    is RestoreState.Error -> {
+                        val text = restore.detail?.let { stringResource(restore.messageRes, it) } ?: stringResource(restore.messageRes)
+                        Text(text, color = MaterialTheme.colorScheme.error)
+                    }
+                    RestoreState.Done -> Text(stringResource(R.string.restore_done))
+                    else -> Unit
+                }
             }
         }
     }
@@ -269,14 +327,32 @@ private fun ThemeChoice(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
         ThemeMode.Light to R.string.theme_light,
         ThemeMode.Dark to R.string.theme_dark,
     )
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, (mode, label) ->
-            SegmentedButton(
-                selected = selected == mode,
-                onClick = { onSelect(mode) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size, MaterialTheme.shapes.large),
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(stringResource(label)) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < 312.dp * LocalDensity.current.fontScale) {
+            Column(Modifier.selectableGroup()) {
+                options.forEach { (mode, label) ->
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .selectable(selected == mode, role = Role.RadioButton, onClick = { onSelect(mode) }),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.cards),
+                    ) {
+                        RadioButton(selected == mode, onClick = null)
+                        Text(stringResource(label))
+                    }
+                }
+            }
+        } else {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                options.forEachIndexed { index, (mode, label) ->
+                    SegmentedButton(
+                        selected = selected == mode,
+                        onClick = { onSelect(mode) },
+                        shape = SegmentedButtonDefaults.itemShape(index, options.size, MaterialTheme.shapes.large),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(stringResource(label)) }
+                }
+            }
         }
     }
 }

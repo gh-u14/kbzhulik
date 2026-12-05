@@ -162,6 +162,7 @@
 
   <!-- Настройки -->
   <string name="settings_title">Настройки</string>
+  <string name="appearance_title">Оформление</string>
   <string name="theme_title">Тема оформления</string>
   <string name="theme_system">Системная</string>
   <string name="theme_light">Светлая</string>
