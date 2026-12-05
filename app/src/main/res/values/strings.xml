@@ -168,8 +168,6 @@
   <string name="app_icon_title">Иконка приложения</string>
   <string name="app_icon_unavailable">Сменить иконку пока нельзя</string>
   <string name="colored_food_icons">Цветные иконки продуктов и блюд</string>
-  <string name="example_product">Яблоко</string>
-  <string name="example_recipe">Яблочный пирог</string>
   <string name="accent_top">Сверху</string>
   <string name="accent_center">По центру</string>
   <string name="accent_bottom">Снизу</string>

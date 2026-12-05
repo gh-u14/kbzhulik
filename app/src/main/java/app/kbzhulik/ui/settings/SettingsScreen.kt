@@ -298,8 +298,8 @@ fun ColorAccentsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     Switch(checked = colored, onCheckedChange = null)
                 }
                 HorizontalDivider()
-                FoodRow(FoodKind.Product, stringResource(R.string.example_product))
-                FoodRow(FoodKind.Recipe, stringResource(R.string.example_recipe))
+                FoodRow(FoodKind.Product, stringResource(R.string.kind_product))
+                FoodRow(FoodKind.Recipe, stringResource(R.string.kind_recipe))
             }
         }
     }
