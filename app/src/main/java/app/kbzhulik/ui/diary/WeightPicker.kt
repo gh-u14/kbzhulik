@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -47,11 +48,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.kbzhulik.R
+import app.kbzhulik.data.HapticEvent
+import app.kbzhulik.ui.common.haptic
 import app.kbzhulik.domain.BodyWeight
 import app.kbzhulik.domain.WeightParts
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.theme.AppSpacing
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -133,13 +135,14 @@ private fun NumberWheel(
             (listState.firstVisibleItemIndex + extra).coerceIn(0, values.lastIndex)
         }
     }
+    val view = LocalView.current
     LaunchedEffect(listState, itemHeightPx) {
-        snapshotFlow {
-            val extra = if (listState.firstVisibleItemScrollOffset > itemHeightPx / 2) 1 else 0
-            (listState.firstVisibleItemIndex + extra).coerceIn(0, values.lastIndex)
+        var first = true
+        snapshotFlow { centered }.collect { index ->
+            onSelected(values[index])
+            if (!first) view.haptic(HapticEvent.Weight)
+            first = false
         }
-            .distinctUntilChanged()
-            .collect { index -> values.getOrNull(index)?.let(onSelected) }
     }
     val fade = MaterialTheme.colorScheme.surfaceContainerLow
     Column(

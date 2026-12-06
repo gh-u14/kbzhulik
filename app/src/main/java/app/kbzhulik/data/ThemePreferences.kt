@@ -7,10 +7,28 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+enum class HapticEvent(val key: String) {
+    Day("haptic_day"),
+    Weight("haptic_weight"),
+    Food("haptic_food"),
+    Goal("haptic_goal"),
+    Period("haptic_period"),
+}
+
 /**
- * Настройки оформления. Хранятся в `SharedPreferences`, не в базе: настройки устройства в резервную копию не входят.
+ * Настройки оформления и тактильного отклика. Хранятся в `SharedPreferences`, не в базе: настройки устройства в резервную копию не входят.
  */
 class ThemePreferences(private val prefs: SharedPreferences) {
+    private val _haptics = MutableStateFlow(HapticEvent.entries.filter {
+        prefs.getBoolean(it.key, true)
+    }.toSet())
+    val haptics = _haptics.asStateFlow()
+
+    fun setHaptic(event: HapticEvent, enabled: Boolean) {
+        _haptics.value = if (enabled) _haptics.value + event else _haptics.value - event
+        prefs.edit().putBoolean(event.key, enabled).apply()
+    }
+
     private val _mode = MutableStateFlow(ThemeMode.fromKey(prefs.getString(KEY, null)))
     val mode: StateFlow<ThemeMode> = _mode.asStateFlow()
 

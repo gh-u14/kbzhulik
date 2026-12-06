@@ -95,6 +95,14 @@ class PortionViewModel(
         )
     }
 
+    private var feedbackSent = false
+
+    fun consumeAddFeedback(): Boolean {
+        if (!_state.value.done || feedbackSent) return false
+        feedbackSent = true
+        return true
+    }
+
     fun submit() {
         if (_state.value.done) return
         lock.run {

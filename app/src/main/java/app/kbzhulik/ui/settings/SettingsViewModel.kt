@@ -13,6 +13,7 @@ import app.kbzhulik.data.BackupShare
 import app.kbzhulik.data.FileReadResult
 import app.kbzhulik.data.LauncherIcon
 import app.kbzhulik.data.LauncherIcons
+import app.kbzhulik.data.HapticEvent
 import app.kbzhulik.data.ThemePreferences
 import app.kbzhulik.data.InvalidUpdateException
 import app.kbzhulik.data.UpdateHttpException
@@ -97,6 +98,10 @@ class SettingsViewModel(
     init {
         viewModelScope.launch { theme.mode.collect { mode -> _state.update { it.copy(themeMode = mode) } } }
     }
+
+    val haptics = theme.haptics
+
+    fun setHaptic(event: HapticEvent, enabled: Boolean) = theme.setHaptic(event, enabled)
 
     fun setColoredFoodIcons(enabled: Boolean) = theme.setColoredFoodIcons(enabled)
 

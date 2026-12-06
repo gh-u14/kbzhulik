@@ -144,6 +144,7 @@ class ReturnFlowTest {
             vm.submit()
             advanceUntilIdle()
             assertFalse(vm.state.value.done)
+            assertFalse(vm.consumeAddFeedback())
             assertNotNull(vm.state.value.gramsError)
             vm.onGrams("75")
             vm.submit()
@@ -152,6 +153,8 @@ class ReturnFlowTest {
             assertTrue(vm.state.value.done)
             vm.submit()
             advanceUntilIdle()
+            assertTrue(vm.consumeAddFeedback())
+            assertFalse(vm.consumeAddFeedback())
             assertEquals(75.0, store.entriesOn(date).single().portionGrams)
         } finally {
             Dispatchers.resetMain()

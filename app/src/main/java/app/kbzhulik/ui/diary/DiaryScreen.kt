@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -59,6 +60,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
+import app.kbzhulik.data.HapticEvent
+import app.kbzhulik.ui.common.haptic
 import app.kbzhulik.appContainer
 import app.kbzhulik.domain.BodyWeight
 import app.kbzhulik.domain.DateKeys
@@ -89,12 +92,13 @@ fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit:
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Обновляем уже при появлении под уходящей формой, сохраняя прежние данные до ответа.
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
+    val view = LocalView.current
     val compactCards by LocalContext.current.appContainer.themePreferences.compactCards.collectAsStateWithLifecycle()
     DiaryScreen(
         compactCards = compactCards,
         state = state,
         onPrepare = viewModel::prepare,
-        onPickDate = viewModel::setDate,
+        onPickDate = { if (viewModel.setDate(it)) view.haptic(HapticEvent.Day) },
         filledDates = viewModel::filledDates,
         onStatistics = {},
         onAdd = { onAdd(state.date) },

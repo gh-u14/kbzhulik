@@ -173,6 +173,10 @@ internal object AppIcons {
         )
     }
 
+    val Vibrate by lazy {
+        icon("Vibrate", "M8 4h8v16H8Z M5 7v10 M2 10v4 M19 7v10 M22 10v4")
+    }
+
     val Palette by lazy {
         icon(
             "Palette",

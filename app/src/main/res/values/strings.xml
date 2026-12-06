@@ -259,4 +259,10 @@
   <string name="update_unverified">Не удалось подтвердить версию или подпись КБЖУлика. Установка остановлена.</string>
   <string name="update_download_failed">Не удалось скачать обновление.</string>
   <string name="update_install_failed">Не удалось открыть установку обновления.</string>
+
+    <string name="haptics_title">Тактильный отклик</string>
+    <string name="haptics_day">Перелистывание дня</string>
+    <string name="haptics_weight">Шаг колеса массы</string>
+    <string name="haptics_food">Добавление еды</string>
+    <string name="haptics_hint">Отклик работает, если он включён в настройках устройства.</string>
 </resources>

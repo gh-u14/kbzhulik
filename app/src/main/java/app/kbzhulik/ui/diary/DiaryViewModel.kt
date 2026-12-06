@@ -70,13 +70,14 @@ class DiaryViewModel(
 
     fun filledDates(month: YearMonth) = service.filledDates(month)
 
-    fun setDate(date: String) {
-        if (!DateKeys.isValid(date) || date == _state.value.date) return
+    fun setDate(date: String): Boolean {
+        if (!DateKeys.isValid(date) || date == _state.value.date) return false
         saved[KEY_DATE] = date
         val window = dayWindow(date)
         _state.update { it.copy(date = date, today = todayProvider(), pages = it.pages.filterKeys(window::contains)) }
         freshDates.retainAll(window.toSet())
         load(window.filterNot(freshDates::contains))
+        return true
     }
 
     /** Календарь может открыть дату далеко за пределами трёх подготовленных дней. */

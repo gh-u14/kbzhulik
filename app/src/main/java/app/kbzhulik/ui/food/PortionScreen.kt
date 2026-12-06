@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -17,6 +18,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
+import app.kbzhulik.data.HapticEvent
+import app.kbzhulik.ui.common.haptic
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.Format
@@ -30,7 +33,13 @@ import app.kbzhulik.ui.common.PrimaryButton
 @Composable
 fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.done) { if (state.done) onDone() }
+    val view = LocalView.current
+    LaunchedEffect(state.done) {
+        if (state.done) {
+            if (viewModel.consumeAddFeedback()) view.haptic(HapticEvent.Food)
+            onDone()
+        }
+    }
 
     val food = state.food
     FlowScreen(
