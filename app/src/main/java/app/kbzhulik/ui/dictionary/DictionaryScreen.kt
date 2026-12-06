@@ -17,12 +17,14 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -126,7 +128,9 @@ fun DictionaryScreen(
     val visible = results?.get(filter).orEmpty()
 
     val list = rememberLazyListState()
-    val pinnedHeight = with(LocalDensity.current) { TouchHeight.roundToPx() }
+    // Одинаковый отступ в обеих шапках сохраняет ход анимации. Список и Haze занимают весь экран.
+    val systemTop = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()
+    val pinnedHeight = with(LocalDensity.current) { TouchHeight.roundToPx() + systemTop.roundToPx() }
     val progress = remember(list, pinnedHeight) {
         derivedStateOf { list.headerProgress(pinnedHeight) }
     }
@@ -193,7 +197,7 @@ fun DictionaryScreen(
             verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),
         ) {
             item(key = "dictionaryHeader") {
-                MorphingHeader({ progress.value }, showCapsules, filter) {
+                MorphingHeader(Modifier.padding(top = systemTop), { progress.value }, showCapsules, filter) {
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -229,7 +233,7 @@ fun DictionaryScreen(
         }
         if (showCapsules) {
             CompactDictionaryHeader(
-                modifier = Modifier.pinnedHeaderGlass(haze) { blur },
+                modifier = Modifier.pinnedHeaderGlass(haze) { blur }.padding(top = systemTop),
                 backgroundAlpha = { capsuleAlpha(progress.value) },
                 onNew = onNew,
                 onSearch = {
@@ -284,6 +288,7 @@ private fun capsuleAlpha(progress: Float) =
 // у них нет обработчиков нажатия и второй копии подписи для TalkBack.
 @Composable
 private fun MorphingHeader(
+    modifier: Modifier,
     progress: () -> Float,
     pinned: Boolean,
     filter: DictionaryFilter,
@@ -298,7 +303,7 @@ private fun MorphingHeader(
             Icon(AppIcons.Search, null, tint = colors.onSurface)
             Icon(AppIcons.ListFilter, null, tint = if (filter == DictionaryFilter.All) colors.onSurfaceVariant else colors.primary)
         },
-        modifier = if (pinned) Modifier.clearAndSetSemantics {} else Modifier,
+        modifier = if (pinned) modifier.clearAndSetSemantics {} else modifier,
     ) { children, constraints ->
         val width = constraints.maxWidth
         val full = constraints.copy(minWidth = width)
@@ -323,7 +328,11 @@ private fun MorphingHeader(
             val scroll = (height - touch) * p
             val travel = (p / IconArrival).coerceAtMost(1f)
             val iconAlpha = ((travel - 0.2f) / 0.45f).coerceIn(0f, 1f)
-            if (p < 0.5f) title.placeRelativeWithLayer(0, top) { alpha = 1f - 2f * p }
+            if (p < 0.5f) {
+                // Заголовок гаснет до пересечения со значками строки состояния.
+                val titleY = (scroll + top * (1f - 2f * p)).roundToInt()
+                title.placeRelativeWithLayer(0, titleY) { alpha = 1f - 2f * p }
+            }
 
             // Центр каждого элемента движется к своей кнопке. Равномерный масштаб
             // сохраняет пропорции текста и зазор между сходящимися строками.

@@ -12,6 +12,17 @@ class DictionaryHeaderTest {
     }
 
     @Test
+    fun statusBarDoesNotShiftCollapseOrBlurThresholds() {
+        for (inset in listOf(0, 24, 52)) {
+            val expanded = 228 + inset
+            val pinned = 48 + inset
+            assertEquals(0.5f, dictionaryHeaderProgress(0, -90, expanded, pinned))
+            assertEquals(1f, dictionaryHeaderProgress(0, -180, expanded, pinned))
+            assertEquals(0.5f, dictionaryBlurIntensity(true, 0, expanded - 196 - pinned, 32))
+        }
+    }
+
+    @Test
     fun tallerFiltersDelayPinningUntilOnlyOneRowRemains() {
         assertEquals(0.5f, dictionaryHeaderProgress(0, -138, 324, 48))
         assertEquals(1f, dictionaryHeaderProgress(0, -276, 324, 48))

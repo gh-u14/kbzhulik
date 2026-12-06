@@ -203,8 +203,8 @@ private fun MainSections(slider: SectionSlider, active: Boolean, content: @Compo
                     .hazeSource(hazeState),
             ) {
                 SectionPages(slider, active) { section ->
-                    if (section == DiarySection) {
-                        // Верхний inset входит в измеряемую шапку, а не в границы списка.
+                    if (section == DiarySection || section == DictionarySection) {
+                        // Шапки учитывают верхний inset сами, чтобы размытие доходило до края экрана.
                         content(section)
                     } else {
                         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))) {
