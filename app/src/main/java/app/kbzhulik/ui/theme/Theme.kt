@@ -115,6 +115,7 @@ internal object AppSpacing {
     val related = 4.dp
     val group = 8.dp
     val cards = 12.dp
+    val pinnedHeaderGap = cards / 2
     val section = 24.dp
     val screen = 16.dp
     val cardPadding = 16.dp

@@ -119,7 +119,6 @@
   <string name="new_recipe">Новое блюдо</string>
   <string name="dictionary_search">Поиск</string>
   <string name="dictionary_filter">Фильтр по типу</string>
-  <string name="dictionary_done">Готово</string>
   <string name="filter_all">Все</string>
   <string name="filter_products">Продукты</string>
   <string name="filter_recipes">Блюда</string>

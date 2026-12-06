@@ -23,25 +23,24 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,6 +60,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
@@ -90,6 +90,7 @@ import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
 import app.kbzhulik.ui.theme.foodIconTint
 import app.kbzhulik.ui.topLevelContentPadding
+import kotlinx.coroutines.launch
 
 @Composable
 fun DictionaryScreen(
@@ -114,7 +115,9 @@ fun DictionaryScreen(
     val compact by remember(list, pinnedHeight) {
         derivedStateOf { list.headerProgress(pinnedHeight) >= 1f }
     }
-    var panel by rememberSaveable { mutableStateOf<DictionaryPanel?>(null) }
+    val scope = rememberCoroutineScope()
+    val searchFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     val counts = if (state.failed) null else results
     val updateQuery: (String) -> Unit = { query = it }
     val selectFilter: (DictionaryFilter) -> Unit = { filterName = it.name }
@@ -165,7 +168,7 @@ fun DictionaryScreen(
                                 compact = true,
                             )
                         }
-                        DictionarySearch(query, updateQuery)
+                        DictionarySearch(query, updateQuery, searchFocus)
                         DictionaryFilters(filter, counts, selectFilter)
                     }
                 }
@@ -184,33 +187,23 @@ fun DictionaryScreen(
             }
         }
         if (compact) {
-            CompactDictionaryHeader(onNew, onPanel = { panel = it })
+            CompactDictionaryHeader(
+                onNew = onNew,
+                onSearch = {
+                    // Капсулы исчезнут во время прокрутки, поэтому корутина принадлежит экрану.
+                    scope.launch {
+                        list.animateScrollToItem(0)
+                        searchFocus.requestFocus()
+                        keyboard?.show()
+                    }
+                },
+                filter = filter,
+                results = counts,
+                onSelect = selectFilter,
+            )
         }
     }
-
-    // До появления встроенного поиска открываем те же элементы поверх текущей позиции.
-    panel?.let { opened ->
-        AlertDialog(
-            onDismissRequest = { panel = null },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    when (opened) {
-                        DictionaryPanel.Search -> DictionarySearch(query, updateQuery, autofocus = true)
-                        DictionaryPanel.Filter -> DictionaryFilters(filter, counts) {
-                            selectFilter(it)
-                            panel = null
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { panel = null }) { Text(stringResource(R.string.dictionary_done)) }
-            },
-        )
-    }
 }
-
-private enum class DictionaryPanel { Search, Filter }
 
 // Высота первого элемента учитывает переносы текста и вертикальную раскладку фильтров.
 // Сам элемент остаётся в списке и после смены шапки, поэтому смещения карточек постоянны.
@@ -226,13 +219,19 @@ internal fun dictionaryHeaderProgress(firstIndex: Int, offset: Int, height: Int,
 }
 
 @Composable
-private fun CompactDictionaryHeader(onNew: (FoodKind) -> Unit, onPanel: (DictionaryPanel) -> Unit) {
+private fun CompactDictionaryHeader(
+    onNew: (FoodKind) -> Unit,
+    onSearch: () -> Unit,
+    filter: DictionaryFilter,
+    results: DictionaryResults?,
+    onSelect: (DictionaryFilter) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val capsule = Modifier.clip(CapsuleShape).background(colors.surfaceContainerHigh)
     // Surface не пропускает касания между капсулами к скрытым строкам.
     Surface(color = colors.surface) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screen),
+            Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screen).padding(bottom = AppSpacing.pinnedHeaderGap),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(capsule) {
@@ -240,12 +239,44 @@ private fun CompactDictionaryHeader(onNew: (FoodKind) -> Unit, onPanel: (Diction
                 NewFoodButton(FoodKind.Recipe, stringResource(R.string.new_recipe), onNew)
             }
             Row(capsule) {
-                IconButton(onClick = { onPanel(DictionaryPanel.Search) }, modifier = Modifier.size(TouchHeight)) {
+                IconButton(onClick = onSearch, modifier = Modifier.size(TouchHeight)) {
                     Icon(AppIcons.Search, stringResource(R.string.search_label))
                 }
-                IconButton(onClick = { onPanel(DictionaryPanel.Filter) }, modifier = Modifier.size(TouchHeight)) {
-                    Icon(AppIcons.ListFilter, stringResource(R.string.dictionary_filter))
-                }
+                DictionaryFilterMenu(filter, results, onSelect)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DictionaryFilterMenu(
+    filter: DictionaryFilter,
+    results: DictionaryResults?,
+    onSelect: (DictionaryFilter) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }, modifier = Modifier.size(TouchHeight)) {
+            Icon(
+                AppIcons.ListFilter,
+                stringResource(R.string.dictionary_filter),
+                tint = if (filter == DictionaryFilter.All) MaterialTheme.colorScheme.onSurfaceVariant
+                else MaterialTheme.colorScheme.primary,
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DictionaryFilter.entries.forEach { option ->
+                val active = option == filter
+                DropdownMenuItem(
+                    modifier = Modifier.semantics { selected = active },
+                    text = { Text(filterLabel(option)) },
+                    leadingIcon = { RadioButton(selected = active, onClick = null) },
+                    trailingIcon = { results?.let { Text(it[option].size.toString()) } },
+                    onClick = {
+                        expanded = false
+                        onSelect(option)
+                    },
+                )
             }
         }
     }
@@ -270,9 +301,7 @@ private val TouchHeight = 48.dp
 private val CapsuleInset = (TouchHeight - CapsuleButtonHeight) / 2
 
 @Composable
-private fun DictionarySearch(query: String, onQueryChange: (String) -> Unit, autofocus: Boolean = false) {
-    val focus = remember { FocusRequester() }
-    if (autofocus) LaunchedEffect(focus) { focus.requestFocus() }
+private fun DictionarySearch(query: String, onQueryChange: (String) -> Unit, focus: FocusRequester) {
     val keyboard = LocalSoftwareKeyboardController.current
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
@@ -325,21 +354,22 @@ private fun DictionarySearch(query: String, onQueryChange: (String) -> Unit, aut
 }
 
 @Composable
+private fun filterLabel(filter: DictionaryFilter): String = stringResource(
+    when (filter) {
+        DictionaryFilter.All -> R.string.filter_all
+        DictionaryFilter.Products -> R.string.filter_products
+        DictionaryFilter.Recipes -> R.string.filter_recipes
+    },
+)
+
+@Composable
 private fun DictionaryFilters(
     selected: DictionaryFilter,
     results: DictionaryResults?,
     onSelect: (DictionaryFilter) -> Unit,
 ) {
     val filters = DictionaryFilter.entries
-    val labels = filters.map {
-        stringResource(
-            when (it) {
-                DictionaryFilter.All -> R.string.filter_all
-                DictionaryFilter.Products -> R.string.filter_products
-                DictionaryFilter.Recipes -> R.string.filter_recipes
-            },
-        )
-    }
+    val labels = filters.map { filterLabel(it) }
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.labelLarge
     val countStyle = MaterialTheme.typography.labelSmall.toSpanStyle()

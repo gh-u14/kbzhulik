@@ -468,7 +468,7 @@ private const val MILLIS_PER_DAY = 86_400_000L
 private val DiaryItemGap = AppSpacing.cards
 
 /** Неподвижная половина зазора между итогами и кнопкой. */
-private val PinnedSummaryGap = DiaryItemGap / 2
+private val PinnedSummaryGap = AppSpacing.pinnedHeaderGap
 
 /** Зазор между пятью плашками итогов и веса. */
 private val SummaryGap = AppSpacing.group
