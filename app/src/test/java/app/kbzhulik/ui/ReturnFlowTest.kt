@@ -6,6 +6,8 @@ import app.kbzhulik.domain.DiaryService
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.InMemoryDiaryStore
 import app.kbzhulik.domain.ProductInput
+import app.kbzhulik.domain.RecipeIngredient
+import app.kbzhulik.domain.RecipeInput
 import app.kbzhulik.ui.diary.DaySlider
 import app.kbzhulik.ui.dictionary.FoodEditorViewModel
 import app.kbzhulik.ui.food.EntryEditorViewModel
@@ -78,6 +80,55 @@ class ReturnFlowTest {
         assertEquals(405, form.popMillis())
         assertEquals(405, PredictiveBackMillis)
         assertEquals(320, SavedStateHandle().popMillis())
+    }
+
+    @Test
+    fun fullPortionUpdatesBothFormsWithoutSaving() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val store = InMemoryDiaryStore()
+            val service = DiaryService(store)
+            val product = ProductInput(name = "Молоко", kcal = 100.0, protein = 3.0, fat = 4.0, carbs = 5.0)
+            val loose = service.saveProduct(product)
+            val pack = service.saveProduct(product.copy(name = "Упаковка", packageGrams = 330.0))
+            val dish = service.saveRecipe(
+                RecipeInput(name = "Блюдо", ingredients = listOf(RecipeIngredient(loose, 640.0)), cookedWeightGrams = 640.0),
+            )
+            for ((id, mass) in listOf(pack to 330, loose to 100, dish to 640)) {
+                val kind = if (id == dish) FoodKind.Recipe else FoodKind.Product
+                val args = SavedStateHandle(mapOf("date" to date, "kind" to kind.json, "id" to id))
+                val add = PortionViewModel(service, args)
+                advanceUntilIdle()
+                add.onShare("0")
+                add.submit()
+                advanceUntilIdle()
+                assertNotNull(add.state.value.shareError)
+                repeat(2) { add.onShare("100") }
+                assertNull(add.state.value.shareError)
+                assertEquals(mass.toString(), add.state.value.grams)
+                assertEquals(mass.toDouble(), add.state.value.preview?.kcal)
+                assertFalse(add.state.value.done)
+                add.onGrams((mass / 2).toString())
+                assertEquals("50", add.state.value.share)
+                advanceUntilIdle()
+                assertTrue(store.entriesOn(date).isEmpty())
+
+                val entry = service.addEntry(date, kind, id, 10.0)
+                val edit = EntryEditorViewModel(service, SavedStateHandle(mapOf("entryId" to entry.id)))
+                advanceUntilIdle()
+                edit.onShare("25")
+                repeat(2) { edit.onShare("100") }
+                advanceUntilIdle()
+                assertEquals(mass.toString(), edit.state.value.grams)
+                assertEquals(mass.toDouble(), edit.state.value.preview?.kcal)
+                assertFalse(edit.state.value.foodChanged)
+                assertFalse(edit.state.value.done)
+                assertEquals(10.0, store.entriesOn(date).single().portionGrams)
+                service.deleteEntry(entry.id)
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 
     @Test

@@ -1,13 +1,20 @@
 package app.kbzhulik.ui.food
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
 import app.kbzhulik.domain.DateKeys
@@ -84,6 +91,7 @@ fun PortionAmountFields(
     shareHint: String,
     onGrams: (String) -> Unit,
     onShare: (String) -> Unit,
+    canFillFullPortion: Boolean = true,
 ) {
     AppTextField(
         label = stringResource(R.string.portion_grams_label),
@@ -99,6 +107,18 @@ fun PortionAmountFields(
         onValueChange = onShare,
         errorRes = shareError,
         hint = shareHint,
+        trailingIcon = if (canFillFullPortion) {
+            {
+                val description = stringResource(R.string.portion_full_description)
+                FilledTonalButton(
+                    onClick = { onShare("100") },
+                    modifier = Modifier.padding(end = 8.dp).semantics { contentDescription = description },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                ) {
+                    Text(stringResource(R.string.portion_full_label), maxLines = 1)
+                }
+            }
+        } else null,
         keyboardType = KeyboardType.Decimal,
         imeAction = ImeAction.Done,
     )

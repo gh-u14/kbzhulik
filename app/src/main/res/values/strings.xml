@@ -98,6 +98,8 @@
   <string name="portion_title">Порция</string>
   <string name="portion_grams_label">Вес порции, г</string>
   <string name="portion_share_label">Доля, %%</string>
+  <string name="portion_full_label">100%</string>
+  <string name="portion_full_description">Полная порция</string>
   <string name="portion_share_product">100 — это %1$s г</string>
   <string name="portion_share_recipe">100 — это всё блюдо</string>
   <string name="portion_share_unknown">Долю сейчас не посчитать — укажите массу.</string>

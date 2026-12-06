@@ -60,6 +60,7 @@ fun EntryEditorScreen(
                     shareHint = portionShareHint(chosen.kind, state.activeUnit),
                     onGrams = viewModel::onGrams,
                     onShare = viewModel::onShare,
+                    canFillFullPortion = state.activeUnit != null,
                 )
                 if (state.preview == null) {
                     Text(
