@@ -3,6 +3,7 @@ package app.kbzhulik.ui.dictionary
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,16 +20,25 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,9 +64,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -77,6 +88,7 @@ import app.kbzhulik.ui.common.foodDisplayName
 import app.kbzhulik.ui.food.FoodListViewModel
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
+import app.kbzhulik.ui.theme.foodIconTint
 import app.kbzhulik.ui.topLevelContentPadding
 
 @Composable
@@ -97,58 +109,159 @@ fun DictionaryScreen(
     val results = remember(foods, query) { foods?.let { FoodSearch.dictionary(it, query) } }
     val visible = results?.get(filter).orEmpty()
 
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = topLevelContentPadding(),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),
-    ) {
-        item {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.dictionary_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
-                IconButton(onClick = onOpenArchive, modifier = Modifier.size(48.dp)) {
-                    Icon(AppIcons.Archive, contentDescription = stringResource(R.string.archive_screen))
+    val list = rememberLazyListState()
+    val pinnedHeight = with(LocalDensity.current) { TouchHeight.roundToPx() }
+    val compact by remember(list, pinnedHeight) {
+        derivedStateOf { list.headerProgress(pinnedHeight) >= 1f }
+    }
+    var panel by rememberSaveable { mutableStateOf<DictionaryPanel?>(null) }
+    val counts = if (state.failed) null else results
+    val updateQuery: (String) -> Unit = { query = it }
+    val selectFilter: (DictionaryFilter) -> Unit = { filterName = it.name }
+
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            state = list,
+            contentPadding = PaddingValues(
+                start = AppSpacing.screen,
+                end = AppSpacing.screen,
+                bottom = topLevelContentPadding().calculateBottomPadding(),
+            ),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),
+        ) {
+            item(key = "dictionaryHeader") {
+                Column(
+                    Modifier.padding(top = AppSpacing.screen)
+                        .then(if (compact) Modifier.clearAndSetSemantics {} else Modifier),
+                    verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(R.string.dictionary_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            modifier = Modifier.weight(1f).semantics { heading() },
+                        )
+                        IconButton(onClick = onOpenArchive, modifier = Modifier.size(48.dp)) {
+                            Icon(AppIcons.Archive, contentDescription = stringResource(R.string.archive_screen))
+                        }
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.group), modifier = Modifier.fillMaxWidth()) {
+                            PrimaryButton(
+                                stringResource(R.string.new_product),
+                                { onNew(FoodKind.Product) },
+                                Modifier.weight(1f),
+                                compact = true,
+                            )
+                            PrimaryButton(
+                                stringResource(R.string.new_recipe),
+                                { onNew(FoodKind.Recipe) },
+                                Modifier.weight(1f),
+                                compact = true,
+                            )
+                        }
+                        DictionarySearch(query, updateQuery)
+                        DictionaryFilters(filter, counts, selectFilter)
+                    }
+                }
+            }
+            when {
+                foods == null && state.failed -> item { ErrorWithRetry(R.string.dictionary_read_error, viewModel::reload) }
+                foods == null -> item { CenteredMessage(stringResource(R.string.loading)) }
+                visible.isEmpty() -> item {
+                    val empty = foods.none { !it.archived }
+                    CenteredMessage(
+                        stringResource(if (empty) R.string.dictionary_empty else R.string.dictionary_nothing_found),
+                        icon = if (empty) AppIcons.BookOpen else AppIcons.SearchX,
+                    )
+                }
+                else -> items(visible, key = { "${it.kind.json}:${it.id}" }) { food -> FoodCard(food, foodDisplayName(food), onOpen) }
+            }
+        }
+        if (compact) {
+            CompactDictionaryHeader(onNew, onPanel = { panel = it })
+        }
+    }
+
+    // До появления встроенного поиска открываем те же элементы поверх текущей позиции.
+    panel?.let { opened ->
+        AlertDialog(
+            onDismissRequest = { panel = null },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    when (opened) {
+                        DictionaryPanel.Search -> DictionarySearch(query, updateQuery, autofocus = true)
+                        DictionaryPanel.Filter -> DictionaryFilters(filter, counts) {
+                            selectFilter(it)
+                            panel = null
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { panel = null }) { Text(stringResource(R.string.dictionary_done)) }
+            },
+        )
+    }
+}
+
+private enum class DictionaryPanel { Search, Filter }
+
+// Высота первого элемента учитывает переносы текста и вертикальную раскладку фильтров.
+// Сам элемент остаётся в списке и после смены шапки, поэтому смещения карточек постоянны.
+private fun LazyListState.headerProgress(pinnedHeight: Int): Float {
+    val first = layoutInfo.visibleItemsInfo.firstOrNull() ?: return 0f
+    return dictionaryHeaderProgress(first.index, first.offset, first.size, pinnedHeight)
+}
+
+internal fun dictionaryHeaderProgress(firstIndex: Int, offset: Int, height: Int, pinnedHeight: Int): Float {
+    if (firstIndex > 0) return 1f
+    val distance = (height - pinnedHeight).coerceAtLeast(1)
+    return ((-offset).toFloat() / distance).coerceIn(0f, 1f)
+}
+
+@Composable
+private fun CompactDictionaryHeader(onNew: (FoodKind) -> Unit, onPanel: (DictionaryPanel) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val capsule = Modifier.clip(CapsuleShape).background(colors.surfaceContainerHigh)
+    // Surface не пропускает касания между капсулами к скрытым строкам.
+    Surface(color = colors.surface) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screen),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(capsule) {
+                NewFoodButton(FoodKind.Product, stringResource(R.string.new_product), onNew)
+                NewFoodButton(FoodKind.Recipe, stringResource(R.string.new_recipe), onNew)
+            }
+            Row(capsule) {
+                IconButton(onClick = { onPanel(DictionaryPanel.Search) }, modifier = Modifier.size(TouchHeight)) {
+                    Icon(AppIcons.Search, stringResource(R.string.search_label))
+                }
+                IconButton(onClick = { onPanel(DictionaryPanel.Filter) }, modifier = Modifier.size(TouchHeight)) {
+                    Icon(AppIcons.ListFilter, stringResource(R.string.dictionary_filter))
                 }
             }
         }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.group), modifier = Modifier.fillMaxWidth()) {
-                    PrimaryButton(
-                        stringResource(R.string.new_product),
-                        { onNew(FoodKind.Product) },
-                        Modifier.weight(1f),
-                        compact = true,
-                    )
-                    PrimaryButton(
-                        stringResource(R.string.new_recipe),
-                        { onNew(FoodKind.Recipe) },
-                        Modifier.weight(1f),
-                        compact = true,
-                    )
-                }
-                DictionarySearch(query) { query = it }
-                DictionaryFilters(filter, if (state.failed) null else results) { filterName = it.name }
-            }
-        }
-        when {
-            foods == null && state.failed -> item { ErrorWithRetry(R.string.dictionary_read_error, viewModel::reload) }
-            foods == null -> item { CenteredMessage(stringResource(R.string.loading)) }
-            visible.isEmpty() -> item {
-                val empty = foods.none { !it.archived }
-                CenteredMessage(
-                    stringResource(if (empty) R.string.dictionary_empty else R.string.dictionary_nothing_found),
-                    icon = if (empty) AppIcons.BookOpen else AppIcons.SearchX,
-                )
-            }
-            else -> items(visible, key = { "${it.kind.json}:${it.id}" }) { food -> FoodCard(food, foodDisplayName(food), onOpen) }
+    }
+}
+
+@Composable
+private fun NewFoodButton(kind: FoodKind, label: String, onNew: (FoodKind) -> Unit) {
+    IconButton(onClick = { onNew(kind) }, modifier = Modifier.size(TouchHeight)) {
+        Box(Modifier.size(32.dp)) {
+            Icon(AppIcons.forFood(kind), label, Modifier.align(Alignment.CenterStart), tint = foodIconTint(kind))
+            Icon(
+                AppIcons.Plus, contentDescription = null,
+                modifier = Modifier.align(Alignment.TopEnd).size(AppIcons.Small)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, CapsuleShape),
+                tint = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }
@@ -157,8 +270,9 @@ private val TouchHeight = 48.dp
 private val CapsuleInset = (TouchHeight - CapsuleButtonHeight) / 2
 
 @Composable
-private fun DictionarySearch(query: String, onQueryChange: (String) -> Unit) {
+private fun DictionarySearch(query: String, onQueryChange: (String) -> Unit, autofocus: Boolean = false) {
     val focus = remember { FocusRequester() }
+    if (autofocus) LaunchedEffect(focus) { focus.requestFocus() }
     val keyboard = LocalSoftwareKeyboardController.current
     val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()

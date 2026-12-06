@@ -138,6 +138,9 @@ internal object AppIcons {
         )
     }
 
+    val ListFilter by lazy { icon("ListFilter", "M3 6h18 M7 12h10 M10 18h4") }
+    val Plus by lazy { icon("Plus", "M5 12h14 M12 5v14") }
+
     val Search by lazy {
         icon(
             "Search",
