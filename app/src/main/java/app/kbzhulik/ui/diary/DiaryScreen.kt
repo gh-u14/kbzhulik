@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,9 +23,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -34,8 +31,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
@@ -76,8 +71,8 @@ import app.kbzhulik.ui.common.CapsuleButtonHeight
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.ErrorWithRetry
-import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.NutrientTotals
+import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SummaryCellText
 import app.kbzhulik.ui.common.pinnedHeaderGlass
 import app.kbzhulik.ui.theme.AppSpacing
@@ -86,6 +81,8 @@ import app.kbzhulik.ui.topLevelContentPadding
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import java.time.YearMonth
+import kotlinx.coroutines.flow.Flow
 
 @Composable
 fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit: (entryId: String) -> Unit) {
@@ -98,6 +95,7 @@ fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit:
         state = state,
         onPrepare = viewModel::prepare,
         onPickDate = viewModel::setDate,
+        filledDates = viewModel::filledDates,
         onStatistics = {},
         onAdd = { onAdd(state.date) },
         onEdit = onEdit,
@@ -115,6 +113,7 @@ fun DiaryScreen(
     compactCards: Boolean,
     onPrepare: suspend (String) -> Unit,
     onPickDate: (String) -> Unit,
+    filledDates: (YearMonth) -> Flow<Set<String>>,
     onStatistics: () -> Unit,
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
@@ -224,6 +223,8 @@ fun DiaryScreen(
     if (showPicker) {
         DateDialog(
             current = state.date,
+            today = state.today,
+            filledDates = filledDates,
             onDismiss = { showPicker = false },
             onSelected = {
                 showPicker = false
@@ -424,30 +425,6 @@ private fun TodaySquare(day: String, enabled: Boolean, onClick: () -> Unit) {
         )
     }
 }
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DateDialog(current: String, onDismiss: () -> Unit, onSelected: (String) -> Unit) {
-    // DatePicker работает в UTC-полночь выбранного календарного дня.
-    val initial = DateKeys.toEpochDay(current)?.times(MILLIS_PER_DAY)
-    val pickerState = rememberDatePickerState(initialSelectedDateMillis = initial)
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val millis = pickerState.selectedDateMillis
-                    if (millis != null) onSelected(DateKeys.fromEpochDay(Math.floorDiv(millis, MILLIS_PER_DAY)))
-                    else onDismiss()
-                },
-            ) { Text(stringResource(R.string.diary_pick_confirm)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-        shape = MaterialTheme.shapes.extraLarge,
-    ) { DatePicker(state = pickerState) }
-}
-
-private const val MILLIS_PER_DAY = 86_400_000L
 
 /** Между шапкой, итогами, карточками и остальными элементами списка. */
 private val DiaryItemGap = AppSpacing.cards

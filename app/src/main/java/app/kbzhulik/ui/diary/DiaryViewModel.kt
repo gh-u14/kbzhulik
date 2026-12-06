@@ -11,6 +11,7 @@ import app.kbzhulik.domain.DiaryService
 import app.kbzhulik.ui.common.SubmitLock
 import app.kbzhulik.ui.common.attempt
 import app.kbzhulik.ui.common.messageRes
+import java.time.YearMonth
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -66,6 +67,8 @@ class DiaryViewModel(
     init {
         refresh()
     }
+
+    fun filledDates(month: YearMonth) = service.filledDates(month)
 
     fun setDate(date: String) {
         if (!DateKeys.isValid(date) || date == _state.value.date) return

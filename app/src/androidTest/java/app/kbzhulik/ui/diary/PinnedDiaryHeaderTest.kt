@@ -53,6 +53,7 @@ class PinnedDiaryHeaderTest {
                     Box(Modifier.size(360.dp, 720.dp)) {
                         DiaryScreen(
                             state = DiaryUiState(date, date, page()?.let { mapOf(date to it) }.orEmpty()),
+                            filledDates = { kotlinx.coroutines.flow.flowOf(emptySet()) },
                             compactCards = compact, onPrepare = {}, onPickDate = {}, onStatistics = {},
                             onAdd = {}, onEdit = onEdit, onRequestDelete = {}, onCancelDelete = {},
                             onConfirmDelete = {}, onPickWeight = {}, onRetry = retry,

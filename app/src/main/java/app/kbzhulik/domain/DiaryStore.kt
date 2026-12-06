@@ -1,5 +1,7 @@
 package app.kbzhulik.domain
 
+import kotlinx.coroutines.flow.Flow
+
 /**
  * Хранилище без привязки к Room: реализация в `data`, подмена в unit-тестах.
  * Методы `put*` вставляют или заменяют строку целиком.
@@ -15,6 +17,7 @@ interface DiaryStore {
     suspend fun deleteRecipe(id: String)
     suspend fun setLastUsed(kind: FoodKind, id: String, at: Long)
 
+    fun filledDates(first: String, last: String): Flow<Set<String>>
     suspend fun entriesOn(date: String): List<DiaryEntry>
     suspend fun entry(id: String): DiaryEntry?
     suspend fun allEntries(): List<DiaryEntry>

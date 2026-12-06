@@ -42,6 +42,10 @@ class InMemoryDiaryStore : DiaryStore {
         else recipes[id]?.let { recipes[id] = it.copy(lastUsedAt = at) }
     }
 
+    override fun filledDates(first: String, last: String) = kotlinx.coroutines.flow.flow {
+        emit((entries.values.map { it.date } + weights.keys).filter { it in first..last }.toSet())
+    }
+
     override suspend fun entriesOn(date: String) =
         entries.values.filter { it.date == date }.sortedWith(compareBy({ it.createdAt }, { it.id }))
 

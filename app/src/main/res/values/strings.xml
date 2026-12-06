@@ -68,6 +68,14 @@
   <string name="diary_add_food">Добавить еду</string>
   <string name="diary_empty">Здесь пока пусто. Добавьте первую запись за этот день.</string>
   <string name="diary_read_error">Не удалось прочитать день</string>
+  <string name="calendar_previous">Предыдущий месяц</string>
+  <string name="calendar_next">Следующий месяц</string>
+  <string name="calendar_year">Выбрать год</string>
+  <string name="calendar_days">Вернуться к дням</string>
+  <string name="calendar_filled">%1$s, есть записи</string>
+  <string name="calendar_today">Сегодня, %1$s</string>
+  <string name="calendar_input">Ввести дату</string>
+  <string name="calendar_error">Не удалось загрузить отметки</string>
   <string name="diary_pick_confirm">Выбрать</string>
   <string name="weight_label">Вес тела, кг</string>
   <string name="weight_value">%1$d,%2$d</string>

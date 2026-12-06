@@ -1,6 +1,7 @@
 package app.kbzhulik.domain
 
 import java.time.Instant
+import java.time.YearMonth
 import java.util.Locale
 import java.util.UUID
 
@@ -34,6 +35,9 @@ class DiaryService(
     private val now: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
+    fun filledDates(month: YearMonth) =
+        store.filledDates(DateKeys.format(month.atDay(1)), DateKeys.format(month.atEndOfMonth()))
+
     private val ru: Locale = Locale.forLanguageTag("ru")
     private class ResolvedFood(val name: String, val per100: Nutrients)
 

@@ -23,6 +23,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -55,6 +56,29 @@ class RoomDiaryStoreTest {
             RecipeInput(name = "Каша", ingredients = listOf(RecipeIngredient(oatmeal, 80.0), RecipeIngredient(water, 220.0)), cookedWeightGrams = 250.0),
         )
         return oatmeal to recipe
+    }
+
+    @Test
+    fun calendarObservesEntriesWeightAndRestore() = runTest {
+        val day = "2024-02-29"
+        val (product, _) = porridge()
+        val dates = service.filledDates(java.time.YearMonth.of(2024, 2)).produceIn(backgroundScope)
+        try {
+            assertEquals(emptySet(), dates.receive())
+            val entry = service.addEntry(day, FoodKind.Product, product, 10.0)
+            assertEquals(setOf(day), dates.receive())
+            service.setWeight(day, 75.0)
+            service.deleteEntry(entry.id)
+            val backup = service.exportBackup()
+            service.setWeight("2024-02-01", 74.0)
+            assertEquals(setOf(day, "2024-02-01"), dates.receive())
+            service.setWeight(day, null)
+            assertEquals(setOf("2024-02-01"), dates.receive())
+            service.importBackup(backup)
+            assertEquals(setOf(day), dates.receive())
+        } finally {
+            dates.cancel()
+        }
     }
 
     @Test
