@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -12,11 +13,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,6 +40,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,7 +58,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -67,6 +76,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -85,13 +95,18 @@ import app.kbzhulik.ui.common.ErrorWithRetry
 import app.kbzhulik.ui.common.FoodCard
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.foodDisplayName
+import app.kbzhulik.ui.common.pinnedHeaderGlass
 import app.kbzhulik.ui.food.FoodListViewModel
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
 import app.kbzhulik.ui.theme.foodIconTint
 import app.kbzhulik.ui.topLevelContentPadding
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DictionaryScreen(
     viewModel: FoodListViewModel,
@@ -112,8 +127,35 @@ fun DictionaryScreen(
 
     val list = rememberLazyListState()
     val pinnedHeight = with(LocalDensity.current) { TouchHeight.roundToPx() }
-    val compact by remember(list, pinnedHeight) {
-        derivedStateOf { list.headerProgress(pinnedHeight) >= 1f }
+    val progress = remember(list, pinnedHeight) {
+        derivedStateOf { list.headerProgress(pinnedHeight) }
+    }
+    val haze = rememberHazeState()
+    val blurDistance = with(LocalDensity.current) { 32.dp.roundToPx() }
+    val hasCards = visible.isNotEmpty()
+    val blur by remember(list, hasCards, pinnedHeight, blurDistance) {
+        derivedStateOf {
+            val first = list.layoutInfo.visibleItemsInfo.firstOrNull()
+            if (first == null) 0f else dictionaryBlurIntensity(
+                hasCards, first.index, first.size + first.offset - pinnedHeight, blurDistance,
+            )
+        }
+    }
+    val searchInteractions = remember { MutableInteractionSource() }
+    val focused by searchInteractions.collectIsFocusedAsState()
+    val editing = focused && WindowInsets.isImeVisible
+    LaunchedEffect(list, pinnedHeight, editing) {
+        if (editing) return@LaunchedEffect
+        snapshotFlow { list.isScrollInProgress }.collect { scrolling ->
+            if (scrolling) return@collect
+            val first = list.layoutInfo.visibleItemsInfo.firstOrNull() ?: return@collect
+            if (first.index != 0) return@collect
+            val delta = dictionarySnapDelta(-first.offset, first.size - pinnedHeight)
+            // Новый жест отменяет только доводку, наблюдение за списком остаётся.
+            if (delta != 0 && (delta < 0 || list.canScrollForward)) {
+                launch { list.animateScrollBy(delta.toFloat(), tween(220)) }
+            }
+        }
     }
     val scope = rememberCoroutineScope()
     val searchFocus = remember { FocusRequester() }
@@ -122,23 +164,36 @@ fun DictionaryScreen(
     val updateQuery: (String) -> Unit = { query = it }
     val selectFilter: (DictionaryFilter) -> Unit = { filterName = it.name }
 
+    val bottom = topLevelContentPadding().calculateBottomPadding()
+    val density = LocalDensity.current
+    // Если все карточки помещаются только под компактной шапкой, оставляем место для конца жеста.
+    val spare by remember(list, bottom, density, pinnedHeight) {
+        derivedStateOf {
+            val info = list.layoutInfo
+            val first = info.visibleItemsInfo.firstOrNull()
+            val last = info.visibleItemsInfo.lastOrNull()
+            if (first?.index != 0 || last == null || last.index != info.totalItemsCount - 1) 0.dp
+            else with(density) {
+                val overflow = last.offset + last.size - first.offset + bottom.roundToPx() - info.viewportSize.height
+                if (overflow > 0) (first.size - pinnedHeight - overflow).coerceAtLeast(0).toDp() else 0.dp
+            }
+        }
+    }
+
+    val showCapsules by remember(progress) { derivedStateOf { progress.value >= IconArrival } }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().hazeSource(haze),
             state = list,
             contentPadding = PaddingValues(
                 start = AppSpacing.screen,
                 end = AppSpacing.screen,
-                bottom = topLevelContentPadding().calculateBottomPadding(),
+                bottom = bottom + spare,
             ),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),
         ) {
             item(key = "dictionaryHeader") {
-                Column(
-                    Modifier.padding(top = AppSpacing.screen)
-                        .then(if (compact) Modifier.clearAndSetSemantics {} else Modifier),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),
-                ) {
+                MorphingHeader({ progress.value }, showCapsules, filter) {
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -153,24 +208,10 @@ fun DictionaryScreen(
                             Icon(AppIcons.Archive, contentDescription = stringResource(R.string.archive_screen))
                         }
                     }
-                    Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.group), modifier = Modifier.fillMaxWidth()) {
-                            PrimaryButton(
-                                stringResource(R.string.new_product),
-                                { onNew(FoodKind.Product) },
-                                Modifier.weight(1f),
-                                compact = true,
-                            )
-                            PrimaryButton(
-                                stringResource(R.string.new_recipe),
-                                { onNew(FoodKind.Recipe) },
-                                Modifier.weight(1f),
-                                compact = true,
-                            )
-                        }
-                        DictionarySearch(query, updateQuery, searchFocus)
-                        DictionaryFilters(filter, counts, selectFilter)
-                    }
+                    PrimaryButton(stringResource(R.string.new_product), { onNew(FoodKind.Product) }, compact = true)
+                    PrimaryButton(stringResource(R.string.new_recipe), { onNew(FoodKind.Recipe) }, compact = true)
+                    Box { DictionarySearch(query, updateQuery, searchFocus, searchInteractions) }
+                    DictionaryFilters(filter, counts, selectFilter)
                 }
             }
             when {
@@ -186,8 +227,10 @@ fun DictionaryScreen(
                 else -> items(visible, key = { "${it.kind.json}:${it.id}" }) { food -> FoodCard(food, foodDisplayName(food), onOpen) }
             }
         }
-        if (compact) {
+        if (showCapsules) {
             CompactDictionaryHeader(
+                modifier = Modifier.pinnedHeaderGlass(haze) { blur },
+                backgroundAlpha = { capsuleAlpha(progress.value) },
                 onNew = onNew,
                 onSearch = {
                     // Капсулы исчезнут во время прокрутки, поэтому корутина принадлежит экрану.
@@ -218,8 +261,99 @@ internal fun dictionaryHeaderProgress(firstIndex: Int, offset: Int, height: Int,
     return ((-offset).toFloat() / distance).coerceIn(0f, 1f)
 }
 
+internal fun dictionarySnapDelta(offset: Int, distance: Int): Int = when {
+    offset <= 0 || offset >= distance -> 0
+    offset * 2 < distance -> -offset
+    else -> distance - offset
+}
+
+private const val IconArrival = 0.8f
+
+// Размытие усиливается, когда за кнопками действительно проходят карточки.
+internal fun dictionaryBlurIntensity(hasCards: Boolean, index: Int, remaining: Int, distance: Int): Float {
+    if (!hasCards) return 0f
+    if (index > 0) return 1f
+    if (remaining >= 0) return 0f
+    return (-remaining.toFloat() / distance.coerceAtLeast(1)).coerceAtMost(1f)
+}
+
+private fun capsuleAlpha(progress: Float) =
+    ((progress - IconArrival) / (1f - IconArrival)).coerceIn(0f, 1f)
+
+// Раскладка всегда занимает развёрнутую высоту. До закрепления иконки декоративные,
+// у них нет обработчиков нажатия и второй копии подписи для TalkBack.
+@Composable
+private fun MorphingHeader(
+    progress: () -> Float,
+    pinned: Boolean,
+    filter: DictionaryFilter,
+    content: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Layout(
+        content = {
+            content()
+            NewFoodIcon(FoodKind.Product, null)
+            NewFoodIcon(FoodKind.Recipe, null)
+            Icon(AppIcons.Search, null, tint = colors.onSurface)
+            Icon(AppIcons.ListFilter, null, tint = if (filter == DictionaryFilter.All) colors.onSurfaceVariant else colors.primary)
+        },
+        modifier = if (pinned) Modifier.clearAndSetSemantics {} else Modifier,
+    ) { children, constraints ->
+        val width = constraints.maxWidth
+        val full = constraints.copy(minWidth = width)
+        val half = (width - AppSpacing.group.roundToPx()) / 2
+        val button = constraints.copy(minWidth = half, maxWidth = half)
+        val title = children[0].measure(full)
+        val product = children[1].measure(button)
+        val recipe = children[2].measure(button)
+        val search = children[3].measure(full)
+        val filters = children[4].measure(full)
+        val icons = children.drop(5).map { it.measure(Constraints()) }
+        val touch = TouchHeight.roundToPx()
+        val top = AppSpacing.screen.roundToPx()
+        val gap = AppSpacing.related.roundToPx()
+        val actionsY = top + title.height + AppSpacing.cards.roundToPx()
+        val searchY = actionsY + maxOf(product.height, recipe.height) + gap
+        val filtersY = searchY + search.height + gap
+        val height = filtersY + filters.height
+        layout(width, height) {
+            if (pinned) return@layout
+            val p = progress()
+            val scroll = (height - touch) * p
+            val travel = (p / IconArrival).coerceAtMost(1f)
+            val iconAlpha = ((travel - 0.2f) / 0.45f).coerceIn(0f, 1f)
+            if (p < 0.5f) title.placeRelativeWithLayer(0, top) { alpha = 1f - 2f * p }
+
+            // Центр каждого элемента движется к своей кнопке. Равномерный масштаб
+            // сохраняет пропорции текста и зазор между сходящимися строками.
+            fun Placeable.move(x: Int, y: Int, targetX: Int, icon: Placeable) {
+                val cx = (x + this.width / 2f) * (1 - travel) + (targetX + touch / 2f) * travel
+                val cy = (y + this.height / 2f) * (1 - travel) + touch / 2f * travel + scroll
+                fun Placeable.center(scale: Float, opacity: Float) {
+                    val left = (cx - this.width / 2f).roundToInt()
+                    val topEdge = (cy - this.height / 2f).roundToInt()
+                    placeRelativeWithLayer(left, topEdge) {
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = opacity
+                    }
+                }
+                if (iconAlpha < 1f) center(1f - travel, 1f - iconAlpha)
+                if (iconAlpha > 0f) icon.center(0.65f + 0.35f * travel, iconAlpha)
+            }
+            product.move(0, actionsY, 0, icons[0])
+            recipe.move(width - half, actionsY, touch, icons[1])
+            search.move(0, searchY, width - 2 * touch, icons[2])
+            filters.move(0, filtersY, width - touch, icons[3])
+        }
+    }
+}
+
 @Composable
 private fun CompactDictionaryHeader(
+    modifier: Modifier,
+    backgroundAlpha: () -> Float,
     onNew: (FoodKind) -> Unit,
     onSearch: () -> Unit,
     filter: DictionaryFilter,
@@ -227,9 +361,11 @@ private fun CompactDictionaryHeader(
     onSelect: (DictionaryFilter) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val capsule = Modifier.clip(CapsuleShape).background(colors.surfaceContainerHigh)
+    val capsule = Modifier.clip(CapsuleShape).drawBehind {
+        drawRect(colors.surfaceContainerHigh, alpha = backgroundAlpha())
+    }
     // Surface не пропускает касания между капсулами к скрытым строкам.
-    Surface(color = colors.surface) {
+    Surface(modifier = modifier, color = Color.Transparent, contentColor = colors.onSurface) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = AppSpacing.screen).padding(bottom = AppSpacing.pinnedHeaderGap),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -285,15 +421,20 @@ private fun DictionaryFilterMenu(
 @Composable
 private fun NewFoodButton(kind: FoodKind, label: String, onNew: (FoodKind) -> Unit) {
     IconButton(onClick = { onNew(kind) }, modifier = Modifier.size(TouchHeight)) {
-        Box(Modifier.size(32.dp)) {
-            Icon(AppIcons.forFood(kind), label, Modifier.align(Alignment.CenterStart), tint = foodIconTint(kind))
-            Icon(
-                AppIcons.Plus, contentDescription = null,
-                modifier = Modifier.align(Alignment.TopEnd).size(AppIcons.Small)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, CapsuleShape),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
+        NewFoodIcon(kind, label)
+    }
+}
+
+@Composable
+private fun NewFoodIcon(kind: FoodKind, label: String?) {
+    Box(Modifier.size(32.dp)) {
+        Icon(AppIcons.forFood(kind), label, Modifier.align(Alignment.CenterStart), tint = foodIconTint(kind))
+        Icon(
+            AppIcons.Plus, contentDescription = null,
+            modifier = Modifier.align(Alignment.TopEnd).size(AppIcons.Small)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh, CapsuleShape),
+            tint = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 
@@ -301,9 +442,13 @@ private val TouchHeight = 48.dp
 private val CapsuleInset = (TouchHeight - CapsuleButtonHeight) / 2
 
 @Composable
-private fun DictionarySearch(query: String, onQueryChange: (String) -> Unit, focus: FocusRequester) {
+private fun DictionarySearch(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    focus: FocusRequester,
+    interactions: MutableInteractionSource,
+) {
     val keyboard = LocalSoftwareKeyboardController.current
-    val interactions = remember { MutableInteractionSource() }
     val focused by interactions.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.bodyLarge

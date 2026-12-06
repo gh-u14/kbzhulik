@@ -79,13 +79,11 @@ import app.kbzhulik.ui.common.ErrorWithRetry
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.SummaryCellText
+import app.kbzhulik.ui.common.pinnedHeaderGlass
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
 import app.kbzhulik.ui.topLevelContentPadding
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
@@ -258,26 +256,13 @@ private fun PinnedDiaryHeader(
     header: @Composable () -> Unit,
     content: @Composable (Dp) -> Unit,
 ) {
-    val glass = MaterialTheme.colorScheme.surface.copy(alpha = HeaderGlassAlpha)
-    val hazeStyle = remember(glass) {
-        HazeStyle(
-            backgroundColor = Color.Transparent,
-            tints = listOf(HazeTint(glass)),
-            blurRadius = HeaderBlurRadius,
-            noiseFactor = 0f,
-            fallbackTint = HazeTint(glass),
-        )
-    }
     Scaffold(
         containerColor = containerColor,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Surface(
                 modifier = if (hazeState != null) {
-                    Modifier.hazeEffect(state = hazeState, style = hazeStyle) {
-                        alpha = blurIntensity
-                        blurEnabled = blurIntensity > 0f
-                    }
+                    Modifier.pinnedHeaderGlass(hazeState) { blurIntensity }
                 } else {
                     Modifier
                 },
@@ -472,12 +457,6 @@ private val PinnedSummaryGap = AppSpacing.pinnedHeaderGap
 
 /** Зазор между пятью плашками итогов и веса. */
 private val SummaryGap = AppSpacing.group
-
-/** Радиус размытия шапки — как у нижней капсулы. */
-private val HeaderBlurRadius = 20.dp
-
-/** Непрозрачность подложки `surface` при полной интенсивности (75–85 %). */
-private const val HeaderGlassAlpha = 0.80f
 
 /** Смещение списка, с которого интенсивность размытия достигает 100 %. */
 private const val HeaderBlurFullScrollDp = 32f
