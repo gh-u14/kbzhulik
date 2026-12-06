@@ -71,6 +71,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
@@ -128,13 +131,13 @@ fun NutrientTotals(
     nutrients: Nutrients?,
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
+    displayed: Nutrients? = nutrients,
 ) {
-    val empty = stringResource(R.string.value_unavailable)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-        NutrientTotalCell(NutrientAccent.Calories, R.string.total_kcal, nutrients?.let { Format.kcal(it.kcal) } ?: empty, containerColor)
-        NutrientTotalCell(NutrientAccent.Protein, R.string.total_protein, nutrients?.let { Format.macro(it.protein) } ?: empty, containerColor)
-        NutrientTotalCell(NutrientAccent.Fat, R.string.total_fat, nutrients?.let { Format.macro(it.fat) } ?: empty, containerColor)
-        NutrientTotalCell(NutrientAccent.Carbs, R.string.total_carbs, nutrients?.let { Format.macro(it.carbs) } ?: empty, containerColor)
+        NutrientTotalCell(NutrientAccent.Calories, R.string.total_kcal, displayed?.kcal, nutrients?.kcal, containerColor)
+        NutrientTotalCell(NutrientAccent.Protein, R.string.total_protein, displayed?.protein, nutrients?.protein, containerColor)
+        NutrientTotalCell(NutrientAccent.Fat, R.string.total_fat, displayed?.fat, nutrients?.fat, containerColor)
+        NutrientTotalCell(NutrientAccent.Carbs, R.string.total_carbs, displayed?.carbs, nutrients?.carbs, containerColor)
     }
 }
 
@@ -142,25 +145,38 @@ fun NutrientTotals(
 private fun RowScope.NutrientTotalCell(
     accent: NutrientAccent,
     @StringRes labelRes: Int,
-    value: String,
+    displayed: Double?,
+    target: Double?,
     containerColor: Color,
 ) {
+    val empty = stringResource(R.string.value_unavailable)
+    fun format(number: Double?) = when {
+        number == null -> empty
+        accent == NutrientAccent.Calories -> Format.kcal(number)
+        else -> Format.macro(number)
+    }
+    val value = format(displayed)
+    val accessibleValue = if (displayed == target) value else format(target)
     Card(
         modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.small,
         colors = CardDefaults.cardColors(containerColor = containerColor),
     ) {
-        SummaryCellText(labelRes, value, accent.color())
+        SummaryCellText(labelRes, value, accent.color(), accessibleValue)
     }
 }
 
 @Composable
-internal fun SummaryCellText(@StringRes labelRes: Int, value: String, accent: Color) {
+internal fun SummaryCellText(@StringRes labelRes: Int, value: String, accent: Color, accessibleValue: String = value) {
     val position = LocalAccentPosition.current
     // Все три места вместе занимают прежние 16 dp вертикальных отступов.
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         AccentSlot(position == AccentPosition.Top, accent)
-        FittingText(value, MaterialTheme.typography.totalValue, Modifier.padding(horizontal = AppSpacing.related))
+        FittingText(
+            value, MaterialTheme.typography.totalValue,
+            Modifier.padding(horizontal = AppSpacing.related)
+                .clearAndSetSemantics { text = AnnotatedString(accessibleValue) },
+        )
         AccentSlot(position == AccentPosition.Center, accent, middle = true)
         FittingText(stringResource(labelRes), MaterialTheme.typography.labelSmall, Modifier.padding(horizontal = AppSpacing.related))
         AccentSlot(position == AccentPosition.Bottom, accent)

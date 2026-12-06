@@ -3,6 +3,7 @@ package app.kbzhulik.ui
 import androidx.lifecycle.SavedStateHandle
 import kotlin.math.roundToInt
 
+internal const val DiaryTotalsMillis = 300
 internal const val OpenMillis = 320
 private const val BackMillis = 320
 private const val SavedPopMillis = 405

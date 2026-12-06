@@ -69,6 +69,8 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -469,6 +471,9 @@ private fun AppNavHost(
                         val vm: DiaryViewModel = viewModel(
                             factory = viewModelFactory { initializer { DiaryViewModel(service, createSavedStateHandle()) } },
                         )
+                        LifecycleEventEffect(Lifecycle.Event.ON_START) {
+                            vm.refresh(entry.savedStateHandle.remove<Boolean>(KEY_ENTRY_SAVED) == true)
+                        }
                         DiaryRoute(
                             viewModel = vm,
                             onAdd = { date -> controller.navigate(Routes.add(date)) },
@@ -558,7 +563,7 @@ private fun AppNavHost(
             PortionScreen(
                 viewModel = vm,
                 onBack = { controller.from(entry) { popBackStack() } },
-                onDone = { controller.from(entry, afterSave = true) { popBackStack(Routes.DIARY, inclusive = false) } },
+                onDone = { controller.from(entry, afterSave = true) { returnToDiary() } },
             )
         }
         screen(Routes.ENTRY, arguments = listOf(navArgument("entryId") { type = NavType.StringType })) { entry ->
@@ -568,7 +573,7 @@ private fun AppNavHost(
             EntryEditorScreen(
                 viewModel = vm,
                 onBack = { controller.from(entry) { popBackStack() } },
-                onDone = { controller.from(entry, afterSave = true) { popBackStack() } },
+                onDone = { controller.from(entry, afterSave = true) { returnToDiary() } },
                 onPickOther = { controller.from(entry) { navigate(Routes.PICK) } },
             )
         }
@@ -646,6 +651,13 @@ private inline fun NavController.from(
     // Признак принадлежит только уходящей форме, в том числе при пропуске экрана выбора.
     if (afterSave) source.savedStateHandle.markSavedPop()
     action()
+}
+
+private const val KEY_ENTRY_SAVED = "entrySaved"
+
+private fun NavController.returnToDiary() {
+    getBackStackEntry(Routes.DIARY).savedStateHandle[KEY_ENTRY_SAVED] = true
+    popBackStack(Routes.DIARY, inclusive = false)
 }
 
 private fun NavController.returnSelection(kind: FoodKind, id: String) {

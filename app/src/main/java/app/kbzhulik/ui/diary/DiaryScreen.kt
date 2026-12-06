@@ -1,5 +1,7 @@
 package app.kbzhulik.ui.diary
 
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,8 +59,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
 import app.kbzhulik.data.HapticEvent
@@ -69,6 +70,7 @@ import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
+import app.kbzhulik.ui.DiaryTotalsMillis
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.CapsuleButtonHeight
 import app.kbzhulik.ui.common.CenteredMessage
@@ -90,8 +92,6 @@ import kotlinx.coroutines.flow.Flow
 @Composable
 fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit: (entryId: String) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // Обновляем уже при появлении под уходящей формой, сохраняя прежние данные до ответа.
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refresh() }
     val view = LocalView.current
     val compactCards by LocalContext.current.appContainer.themePreferences.compactCards.collectAsStateWithLifecycle()
     DiaryScreen(
@@ -199,6 +199,7 @@ fun DiaryScreen(
                         if (page != null && !page.loadFailed) {
                             DayTotalsRow(
                                 nutrients = remember(page.entries) { Nutrition.summarize(page.entries) },
+                                animateTotals = page.animateTotals && date == state.date && slider.target == date,
                                 weightKg = page.storedWeightKg,
                                 weightErrorRes = page.weightError,
                                 onPickWeight = onPickWeight,
@@ -336,6 +337,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
  */
 @Composable
 private fun DayTotalsRow(
+    animateTotals: Boolean,
     nutrients: Nutrients,
     weightKg: Double?,
     weightErrorRes: Int?,
@@ -344,7 +346,10 @@ private fun DayTotalsRow(
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(bottom = PinnedSummaryGap)) {
-        DaySummary(nutrients, weightKg, onWeightClick = { open = true }, onNutrientsClick = onNutrientsClick)
+        DaySummary(
+            nutrients, weightKg, onWeightClick = { open = true }, onNutrientsClick = onNutrientsClick,
+            displayed = displayedTotals(nutrients, animateTotals),
+        )
         weightErrorRes?.let { error ->
             Text(
                 stringResource(error),
@@ -366,12 +371,38 @@ private fun DayTotalsRow(
     }
 }
 
+// DayPages задаёт ключ даты. Новая композиция сразу получает точный итог.
+@Composable
+private fun displayedTotals(target: Nutrients, enabled: Boolean): Nutrients {
+    var visible by remember { mutableStateOf(target) }
+    LaunchedEffect(target, enabled) {
+        if (enabled && visible != target) {
+            val start = visible
+            animate(0f, 1f, animationSpec = tween(DiaryTotalsMillis)) { fraction, _ ->
+                visible = interpolateTotals(start, target, fraction)
+            }
+        }
+        visible = target
+    }
+    return if (enabled) visible else target
+}
+
+internal fun interpolateTotals(start: Nutrients, end: Nutrients, fraction: Float): Nutrients {
+    if (fraction >= 1f) return end
+    fun between(a: Double, b: Double) = a + (b - a) * fraction
+    return Nutrients(
+        between(start.kcal, end.kcal), between(start.protein, end.protein),
+        between(start.fat, end.fat), between(start.carbs, end.carbs),
+    )
+}
+
 @Composable
 internal fun DaySummary(
     nutrients: Nutrients,
     weightKg: Double?,
     onWeightClick: (() -> Unit)? = null,
     onNutrientsClick: (() -> Unit)? = null,
+    displayed: Nutrients = nutrients,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val cellWidth = (maxWidth - SummaryGap * 4) / 5
@@ -383,6 +414,7 @@ internal fun DaySummary(
                 if (onNutrientsClick == null) totals else
                     totals.clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onNutrientsClick),
                 containerColor = chip,
+                displayed = displayed,
             )
             val shape = MaterialTheme.shapes.small
             val colors = CardDefaults.cardColors(containerColor = chip)

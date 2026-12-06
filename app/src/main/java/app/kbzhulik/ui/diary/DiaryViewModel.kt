@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 data class DayPage(
     val entries: List<DiaryEntry> = emptyList(),
     val storedWeightKg: Double? = null,
+    val animateTotals: Boolean = false,
     val loadFailed: Boolean = false,
     @StringRes val weightError: Int? = null,
     @StringRes val deleteError: Int? = null,
@@ -85,24 +86,24 @@ class DiaryViewModel(
         if (DateKeys.isValid(date) && date !in freshDates) readPage(date, generation)
     }
 
-    fun refresh() {
+    fun refresh(entryChanged: Boolean = false) {
         freshDates.clear()
         _state.update { it.copy(today = todayProvider()) }
-        load(dayWindow(_state.value.date))
+        load(dayWindow(_state.value.date), entryChanged)
     }
 
     fun retry() = refresh()
 
-    private fun load(dates: List<String>) {
+    private fun load(dates: List<String>, entryChanged: Boolean = false) {
         loadJob?.cancel()
         val request = ++generation
         loadJob = viewModelScope.launch {
             // Сначала открытый день, затем соседи. При сдвиге обычно нужен только один новый день.
-            for (date in dates) readPage(date, request)
+            for (date in dates) readPage(date, request, entryChanged && date == _state.value.date)
         }
     }
 
-    private suspend fun readPage(date: String, request: Long) {
+    private suspend fun readPage(date: String, request: Long, entryChanged: Boolean = false) {
         val epoch = weightEpoch(date)
         val result = attempt { service.loadDay(date) }
         if (request != generation) return
@@ -112,7 +113,11 @@ class DiaryViewModel(
             val page = result.fold(
                 onSuccess = { day ->
                     val kg = if (weightEpoch(date) == epoch) day.weight?.kg else old?.storedWeightKg
-                    DayPage(day.entries, kg, weightError = old?.weightError)
+                    DayPage(
+                        day.entries, kg,
+                        animateTotals = entryChanged && old != null && !old.loadFailed,
+                        weightError = old?.weightError,
+                    )
                 },
                 onFailure = { DayPage(loadFailed = true) },
             )
@@ -179,7 +184,7 @@ class DiaryViewModel(
             attempt { service.deleteEntry(entry.id) }
                 .onSuccess {
                     _state.update { it.copy(pendingDelete = null) }
-                    refresh()
+                    refresh(entryChanged = entry.date == _state.value.date)
                 }
                 .onFailure {
                     _state.update { it.copy(pendingDelete = null) }
