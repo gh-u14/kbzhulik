@@ -2,6 +2,7 @@ package app.kbzhulik.domain
 
 import java.time.Instant
 import java.time.YearMonth
+import java.time.ZoneId
 import java.util.Locale
 import java.util.UUID
 
@@ -26,8 +27,7 @@ data class RecipeInput(
 )
 
 /**
- * Операции над словарём, дневником, весом и резервной копией.
- * Формулы и файл версии 1 совпадают с `project_k`.
+ * Операции над словарём, дневником, весом, целями и резервной копией.
  * Пока позиция есть в базе, день считается по ней, а не по запасному снимку.
  */
 class DiaryService(
@@ -395,22 +395,40 @@ class DiaryService(
     // ---------- резервная копия ----------
 
     /** В файл пишется то, что день показывает сейчас: словарь, если позиция есть, иначе снимок. */
-    suspend fun exportBackup(at: Instant = Instant.ofEpochMilli(now())): BackupFile {
+    /** Последние изменения на указанную дату, включая явное отключение. */
+    suspend fun goalsOn(date: String): Map<NutrientMetric, GoalCondition> {
+        if (!DateKeys.isValid(date)) throw DomainException(DomainError.InvalidDate)
+        return store.goalsOn(date).associate { it.metric to it.condition }
+    }
+
+    /** Записывает условие с сегодняшней локальной даты. */
+    suspend fun setGoal(metric: NutrientMetric, condition: GoalCondition) {
+        if (!condition.isValid()) throw DomainException(DomainError.InvalidGoal)
+        val date = Instant.ofEpochMilli(now()).atZone(ZoneId.systemDefault()).toLocalDate()
+        store.putGoal(GoalChange(metric, DateKeys.format(date), condition))
+    }
+
+    suspend fun exportBackup(at: Instant = Instant.ofEpochMilli(now())): BackupFile = store.transaction {
         val products = store.products()
         val recipes = store.recipes()
         val current = Foods(products.associateBy { it.id }, recipes.associateBy { it.id })
-        return Backup.create(
+        Backup.create(
             products = products,
             recipes = recipes,
             entries = store.allEntries().map(current::present),
             weights = store.allWeights(),
             exportedAt = at,
+            goalHistory = store.goalHistory(),
         )
     }
 
     /** Заменяет все данные одной транзакцией. Ошибка внутри оставляет прежние строки. */
     suspend fun importBackup(data: BackupFile) {
-        if (data.formatVersion != Backup.FORMAT_VERSION) throw DomainException(DomainError.BackupInvalid)
+        if (!Backup.supportsVersion(data.formatVersion) ||
+            (data.formatVersion == 1 && data.goalHistory.isNotEmpty()) ||
+            data.goalHistory.any { !DateKeys.isValid(it.date) || !it.condition.isValid() } ||
+            data.goalHistory.distinctBy { it.metric to it.date }.size != data.goalHistory.size
+        ) throw DomainException(DomainError.BackupInvalid)
         store.transaction { store.replaceAll(data) }
     }
 }

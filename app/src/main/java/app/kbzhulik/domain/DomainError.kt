@@ -20,6 +20,7 @@ enum class DomainError {
     EntryNotFound,
     FoodNotFound,
     ProductInUse,
+    InvalidGoal,
     BackupInvalid,
 }
 

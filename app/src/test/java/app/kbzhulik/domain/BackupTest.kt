@@ -58,7 +58,7 @@ class BackupTest {
         assertEquals(original.recipes, again.recipes)
         assertEquals(original.entries, again.entries)
         assertEquals(original.weights, again.weights)
-        assertEquals(1, again.formatVersion)
+        assertEquals(2, again.formatVersion)
     }
 
     @Test
@@ -68,7 +68,7 @@ class BackupTest {
         assertTrue("\"kcal\": 370," in json, json)
         assertTrue("\"lastUsedAt\": null" in json)
         assertTrue(json.indexOf("\"id\": \"p1\"") < json.indexOf("\"id\": \"p2\""))
-        assertTrue("\"formatVersion\": 1" in json)
+        assertTrue("\"formatVersion\": 2" in json)
         assertTrue("\"exportedAt\": \"1970-01-01T00:00:00Z\"" in json)
     }
 
@@ -81,7 +81,7 @@ class BackupTest {
     @Test
     fun `корень не объект и чужая версия`() {
         assertEquals("Корень файла должен быть объектом", failure("[]"))
-        assertEquals("Неподдерживаемая версия формата", failure(pwaFile.replace("\"formatVersion\": 1", "\"formatVersion\": 2")))
+        assertEquals("Неподдерживаемая версия формата", failure(pwaFile.replace("\"formatVersion\": 1", "\"formatVersion\": 3")))
         assertEquals("Неподдерживаемая версия формата", failure(pwaFile.replace("\"formatVersion\": 1", "\"formatVersion\": \"1\"")))
     }
 
@@ -153,7 +153,7 @@ class BackupTest {
 
         val exported = service.exportBackup(Instant.parse("2026-12-02T00:00:00Z"))
         val again = parseOk(Backup.toJson(exported))
-        assertEquals(1, again.formatVersion)
+        assertEquals(2, again.formatVersion)
         assertEquals(128.0, again.entries.single().per100.kcal, 1e-9)
         assertEquals("Каша", again.entries.single().nameSnapshot)
         assertEquals(125.0, again.entries.single().portionGrams)
@@ -165,7 +165,7 @@ class BackupTest {
         assertEquals(null, original.products[0].packageGrams)
         val plain = Backup.toJson(Backup.create(original.products, original.recipes, original.entries, original.weights, Instant.EPOCH))
         assertTrue("packageGrams" !in plain)
-        assertEquals(1, parseOk(plain).formatVersion)
+        assertEquals(2, parseOk(plain).formatVersion)
 
         val withNull = pwaFile.replace("\"carbs\": 62", "\"carbs\": 62, \"packageGrams\": null")
         assertEquals(null, parseOk(withNull).products[0].packageGrams)
@@ -173,7 +173,7 @@ class BackupTest {
         val tagged = original.products.map { if (it.id == "p1") it.copy(packageGrams = 330.0) else it }
         val exported = Backup.toJson(Backup.create(tagged, original.recipes, original.entries, original.weights, Instant.EPOCH))
         assertTrue("\"packageGrams\": 330" in exported)
-        assertEquals(1, parseOk(exported).formatVersion)
+        assertEquals(2, parseOk(exported).formatVersion)
         val again = parseOk(exported)
         assertEquals(330.0, again.products.first { it.id == "p1" }.packageGrams)
         assertEquals(null, again.products.first { it.id == "p2" }.packageGrams)
@@ -190,7 +190,7 @@ class BackupTest {
         assertEquals(emptyList(), original.recipes[0].tags)
         val plain = Backup.toJson(Backup.create(original.products, original.recipes, original.entries, original.weights, Instant.EPOCH))
         assertTrue("\"tags\"" !in plain)
-        assertEquals(1, parseOk(plain).formatVersion)
+        assertEquals(2, parseOk(plain).formatVersion)
 
         val withTags = original.copy(
             products = original.products.map { if (it.id == "p1") it.copy(tags = listOf("хлопья", "каша")) else it },
@@ -198,7 +198,7 @@ class BackupTest {
         )
         val exported = Backup.toJson(Backup.create(withTags.products, withTags.recipes, withTags.entries, withTags.weights, Instant.EPOCH))
         assertTrue("\"tags\"" in exported)
-        assertEquals(1, parseOk(exported).formatVersion)
+        assertEquals(2, parseOk(exported).formatVersion)
         val again = parseOk(exported)
         assertEquals(listOf("хлопья", "каша"), again.products.first { it.id == "p1" }.tags)
         assertEquals(emptyList(), again.products.first { it.id == "p2" }.tags)

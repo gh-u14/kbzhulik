@@ -6,6 +6,10 @@ import app.kbzhulik.domain.BackupFile
 import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.DiaryStore
 import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.domain.GoalChange
+import app.kbzhulik.domain.GoalCondition
+import app.kbzhulik.domain.GoalMode
+import app.kbzhulik.domain.NutrientMetric
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Product
 import app.kbzhulik.domain.Recipe
@@ -19,6 +23,7 @@ class RoomDiaryStore(private val db: AppDatabase) : DiaryStore {
     private val recipes get() = db.recipes()
     private val diary get() = db.diary()
     private val weights get() = db.weights()
+    private val goals get() = db.goals()
 
     override suspend fun products(): List<Product> = products.all().map { it.toDomain() }
 
@@ -89,6 +94,12 @@ class RoomDiaryStore(private val db: AppDatabase) : DiaryStore {
 
     override suspend fun deleteWeight(date: String) = weights.delete(date)
 
+    override suspend fun goalHistory(): List<GoalChange> = goals.all().map { it.toDomain() }
+
+    override suspend fun goalsOn(date: String): List<GoalChange> = goals.on(date).map { it.toDomain() }
+
+    override suspend fun putGoal(change: GoalChange) = goals.upsert(change.toEntity())
+
     override suspend fun replaceAll(data: BackupFile) {
         // Порядок очистки: дочерние таблицы раньше родительских. Вызывается внутри transaction().
         diary.clear()
@@ -96,11 +107,13 @@ class RoomDiaryStore(private val db: AppDatabase) : DiaryStore {
         recipes.clear()
         products.clear()
         weights.clear()
+        goals.clear()
         products.upsertAll(data.products.map { it.toEntity() })
         recipes.upsertAll(data.recipes.map { it.toEntity() })
         recipes.upsertIngredients(data.recipes.flatMap { it.ingredientEntities() })
         diary.upsertAll(data.entries.map { it.toEntity() })
         weights.upsertAll(data.weights.map { it.toEntity() })
+        goals.upsertAll(data.goalHistory.map { it.toEntity() })
     }
 
     override suspend fun <T> transaction(block: suspend () -> T): T = db.withTransaction { block() }
@@ -159,3 +172,12 @@ private fun DiaryEntry.toEntity() = DiaryEntryEntity(
 private fun WeightEntity.toDomain() = WeightRecord(date, kg, updatedAt)
 
 private fun WeightRecord.toEntity() = WeightEntity(date, kg, updatedAt)
+
+private fun GoalChangeEntity.toDomain() = GoalChange(
+    metric = NutrientMetric.entries.first { it.key == metric },
+    date = date,
+    condition = GoalCondition(GoalMode.entries.first { it.key == mode }, lower, upper),
+)
+
+private fun GoalChange.toEntity() =
+    GoalChangeEntity(metric.key, date, condition.mode.key, condition.lower, condition.upper)

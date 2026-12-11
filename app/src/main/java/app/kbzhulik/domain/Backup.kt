@@ -15,14 +15,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/**
- * Резервная копия, формат версии 1. Совместима с `project_k/src/backup/backup.ts`:
- * `formatVersion`, `exportedAt`, `products`, `recipes`, `entries`, `weights`.
- * У продукта необязательное `packageGrams`: пишется только если масса задана.
- * Нет ключа и `null` равнозначны.
- * У продукта и блюда необязательный массив `tags`: пишется только если тэги есть.
- * Нет ключа — тэгов нет. Ключ не того типа файл не принимает. `formatVersion` остаётся 1.
- */
+/** Формат v2 добавляет историю целей. При чтении v1 история считается пустой. */
 data class BackupFile(
     val formatVersion: Int,
     val exportedAt: String,
@@ -30,6 +23,7 @@ data class BackupFile(
     val recipes: List<Recipe>,
     val entries: List<DiaryEntry>,
     val weights: List<WeightRecord>,
+    val goalHistory: List<GoalChange> = emptyList(),
 )
 
 data class BackupSummary(
@@ -38,6 +32,7 @@ data class BackupSummary(
     val entries: Int,
     val weights: Int,
     val archived: Int,
+    val goalChanges: Int = 0,
 )
 
 sealed interface BackupReadResult {
@@ -48,7 +43,10 @@ sealed interface BackupReadResult {
 }
 
 object Backup {
-    const val FORMAT_VERSION = 1
+    const val FORMAT_VERSION = 2
+
+    fun supportsVersion(version: Int): Boolean = version == 1 || version == FORMAT_VERSION
+
     const val MAX_FILE_BYTES = 15_000_000
     const val MAX_RECORDS = 200_000
 
@@ -70,6 +68,7 @@ object Backup {
         entries: List<DiaryEntry>,
         weights: List<WeightRecord>,
         exportedAt: Instant,
+        goalHistory: List<GoalChange> = emptyList(),
     ): BackupFile = BackupFile(
         formatVersion = FORMAT_VERSION,
         exportedAt = exportedAt.toString(),
@@ -77,6 +76,7 @@ object Backup {
         recipes = recipes.map { it.copy(ingredients = it.ingredients.map { ingredient -> ingredient.copy() }) }.sortedBy { it.id },
         entries = entries.map { it.copy(per100 = it.per100.copy()) }.sortedBy { it.id },
         weights = weights.map { it.copy() }.sortedBy { it.date },
+        goalHistory = goalHistory.sortedWith(compareBy({ it.metric.key }, { it.date })),
     )
 
     fun toJson(file: BackupFile): String = prettyJson.encodeToString(JsonElement.serializer(), toElement(file))
@@ -187,6 +187,19 @@ object Backup {
                 }
             },
         )
+        if (file.formatVersion == FORMAT_VERSION) {
+            put("goalHistory", buildJsonArray {
+                for (change in file.goalHistory) {
+                    add(buildJsonObject {
+                        put("metric", change.metric.key)
+                        put("date", change.date)
+                        put("mode", change.condition.mode.key)
+                        change.condition.lower?.let { put("lower", num(it)) }
+                        change.condition.upper?.let { put("upper", num(it)) }
+                    })
+                }
+            })
+        }
     }
 
     // ---------- чтение ----------
@@ -197,6 +210,7 @@ object Backup {
         entries = data.entries.size,
         weights = data.weights.size,
         archived = data.products.count { it.archived } + data.recipes.count { it.archived },
+        goalChanges = data.goalHistory.size,
     )
 
     /** Читает файл целиком и проверяет его. Базу не трогает. */
@@ -221,9 +235,16 @@ object Backup {
 
     private fun read(raw: JsonElement): BackupFile {
         val root = raw as? JsonObject ?: fail("Корень файла должен быть объектом")
-        val version = root["formatVersion"]
-        if (!isNumber(version) || number(version, "formatVersion") != FORMAT_VERSION.toDouble()) {
-            fail("Неподдерживаемая версия формата")
+        val version = when (root["formatVersion"]?.takeIf(::isNumber)?.let { number(it, "formatVersion") }) {
+            1.0 -> 1
+            FORMAT_VERSION.toDouble() -> FORMAT_VERSION
+            else -> fail("Неподдерживаемая версия формата")
+        }
+        val goalItems = if (version == FORMAT_VERSION) {
+            root["goalHistory"] as? JsonArray ?: fail("История целей: ожидается список")
+        } else {
+            if ("goalHistory" in root) fail("Для истории целей требуется формат версии 2")
+            JsonArray(emptyList())
         }
         val exportedAt = root["exportedAt"]
         if (!isString(exportedAt) || !isTimestampText(string(exportedAt, "exportedAt"))) {
@@ -236,12 +257,16 @@ object Backup {
         if (productItems == null || recipeItems == null || entryItems == null || weightItems == null) {
             fail("В файле нет списков продуктов, блюд, дневника или веса")
         }
-        if (productItems.size + recipeItems.size + entryItems.size + weightItems.size > MAX_RECORDS) fail("Файл слишком большой")
+        if (productItems.size + recipeItems.size + entryItems.size + weightItems.size + goalItems.size > MAX_RECORDS) {
+            fail("Файл слишком большой")
+        }
 
         val products = productItems.mapIndexed(::readProduct)
         val recipes = recipeItems.mapIndexed(::readRecipe)
         val entries = entryItems.mapIndexed(::readEntry)
         val weights = weightItems.mapIndexed(::readWeight)
+        val goalHistory = goalItems.mapIndexed(::readGoalChange)
+        assertUnique(goalHistory.map { "${it.metric.key}/${it.date}" }, "История целей")
 
         assertUnique(products.map { it.id }, "Продукты")
         assertUnique(recipes.map { it.id }, "Блюда")
@@ -261,12 +286,13 @@ object Backup {
             if (!known) fail("Запись «${entry.nameSnapshot}» ссылается на неизвестную позицию")
         }
         return BackupFile(
-            formatVersion = FORMAT_VERSION,
+            formatVersion = version,
             exportedAt = string(exportedAt, "exportedAt"),
             products = products,
             recipes = recipes,
             entries = entries,
             weights = weights,
+            goalHistory = goalHistory,
         )
     }
 
@@ -439,6 +465,25 @@ object Backup {
             kg = positive(obj["kg"], "$label, кг"),
             updatedAt = readTimestamp(obj["updatedAt"], "$label, updatedAt"),
         )
+    }
+
+    private fun readGoalChange(index: Int, value: JsonElement): GoalChange {
+        val label = "Изменение цели ${index + 1}"
+        val obj = value as? JsonObject ?: fail("$label: ожидается объект")
+        val key = string(obj["metric"], "$label, показатель")
+        val metric = NutrientMetric.entries.firstOrNull { it.key == key }
+            ?: fail("$label: неизвестный показатель")
+        val modeKey = string(obj["mode"], "$label, режим")
+        val mode = GoalMode.entries.firstOrNull { it.key == modeKey }
+            ?: fail("$label: неизвестный режим")
+        val date = readDate(obj["date"], label)
+        val condition = GoalCondition(
+            mode = mode,
+            lower = obj["lower"]?.let { positive(it, "$label, нижняя граница") },
+            upper = obj["upper"]?.let { positive(it, "$label, верхняя граница") },
+        )
+        if (!condition.isValid()) fail("$label: границы не соответствуют условию")
+        return GoalChange(metric, date, condition)
     }
 
     private fun assertUnique(ids: List<String>, label: String) {

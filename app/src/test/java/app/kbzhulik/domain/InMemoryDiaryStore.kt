@@ -7,12 +7,15 @@ class InMemoryDiaryStore : DiaryStore {
         val recipes: Map<String, Recipe>,
         val entries: Map<String, DiaryEntry>,
         val weights: Map<String, WeightRecord>,
+        val goals: Map<Pair<NutrientMetric, String>, GoalChange>,
     )
 
     private var products = LinkedHashMap<String, Product>()
     private var recipes = LinkedHashMap<String, Recipe>()
     private var entries = LinkedHashMap<String, DiaryEntry>()
     private var weights = LinkedHashMap<String, WeightRecord>()
+
+    private var goals = LinkedHashMap<Pair<NutrientMetric, String>, GoalChange>()
 
     /** Если задано, [replaceAll] бросает это исключение после очистки, но до вставки. */
     var failReplaceAfterClear: RuntimeException? = null
@@ -73,20 +76,31 @@ class InMemoryDiaryStore : DiaryStore {
         weights.remove(date)
     }
 
+    override suspend fun goalHistory() = goals.values.toList()
+
+    override suspend fun goalsOn(date: String) = goals.values.filter { it.date <= date }
+        .groupBy { it.metric }.values.map { changes -> changes.maxBy { it.date } }
+
+    override suspend fun putGoal(change: GoalChange) {
+        goals[change.metric to change.date] = change
+    }
+
     override suspend fun replaceAll(data: BackupFile) {
         products.clear()
         recipes.clear()
         entries.clear()
         weights.clear()
+        goals.clear()
         failReplaceAfterClear?.let { throw it }
         data.products.forEach { products[it.id] = it }
         data.recipes.forEach { recipes[it.id] = it }
         data.entries.forEach { entries[it.id] = it }
         data.weights.forEach { weights[it.date] = it }
+        data.goalHistory.forEach { putGoal(it) }
     }
 
     override suspend fun <T> transaction(block: suspend () -> T): T {
-        val before = State(products.toMap(), recipes.toMap(), entries.toMap(), weights.toMap())
+        val before = State(products.toMap(), recipes.toMap(), entries.toMap(), weights.toMap(), goals.toMap())
         try {
             return block()
         } catch (error: Throwable) {
@@ -94,6 +108,7 @@ class InMemoryDiaryStore : DiaryStore {
             recipes = LinkedHashMap(before.recipes)
             entries = LinkedHashMap(before.entries)
             weights = LinkedHashMap(before.weights)
+            goals = LinkedHashMap(before.goals)
             throw error
         }
     }

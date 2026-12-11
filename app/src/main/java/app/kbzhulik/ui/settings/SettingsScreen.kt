@@ -523,6 +523,7 @@ private fun SummaryLines(summary: BackupSummary) {
         Text(resources.getQuantityString(R.plurals.restore_recipes, summary.recipes, summary.recipes))
         Text(resources.getQuantityString(R.plurals.restore_entries, summary.entries, summary.entries))
         Text(resources.getQuantityString(R.plurals.restore_weights, summary.weights, summary.weights))
+        Text(resources.getQuantityString(R.plurals.restore_goal_changes, summary.goalChanges, summary.goalChanges))
         if (summary.archived > 0) Text(stringResource(R.string.restore_archived, summary.archived))
     }
 }

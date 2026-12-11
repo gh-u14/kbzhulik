@@ -114,3 +114,26 @@ interface WeightDao {
     @Query("DELETE FROM weights")
     suspend fun clear()
 }
+
+@Dao
+interface GoalDao {
+    @Query("SELECT * FROM goal_history ORDER BY metric, date")
+    suspend fun all(): List<GoalChangeEntity>
+
+    @Query("""
+        SELECT history.* FROM goal_history AS history
+        JOIN (
+            SELECT metric, MAX(date) AS date FROM goal_history WHERE date <= :date GROUP BY metric
+        ) AS latest ON history.metric = latest.metric AND history.date = latest.date
+    """)
+    suspend fun on(date: String): List<GoalChangeEntity>
+
+    @Upsert
+    suspend fun upsert(change: GoalChangeEntity)
+
+    @Upsert
+    suspend fun upsertAll(changes: List<GoalChangeEntity>)
+
+    @Query("DELETE FROM goal_history")
+    suspend fun clear()
+}

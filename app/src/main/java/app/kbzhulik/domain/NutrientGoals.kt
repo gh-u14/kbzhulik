@@ -1,0 +1,70 @@
+package app.kbzhulik.domain
+
+enum class NutrientMetric(val key: String) {
+    Calories("kcal"),
+    Protein("protein"),
+    Fat("fat"),
+    Carbs("carbs");
+
+    fun valueIn(totals: Nutrients): Double = when (this) {
+        Calories -> totals.kcal
+        Protein -> totals.protein
+        Fat -> totals.fat
+        Carbs -> totals.carbs
+    }
+}
+
+enum class GoalMode(val key: String) {
+    None("none"),
+    Minimum("minimum"),
+    Maximum("maximum"),
+    Range("range"),
+}
+
+data class GoalCondition(
+    val mode: GoalMode,
+    val lower: Double? = null,
+    val upper: Double? = null,
+) {
+    fun isValid(): Boolean {
+        val validLower = lower?.let { it.isFinite() && it > 0 } == true
+        val validUpper = upper?.let { it.isFinite() && it > 0 } == true
+        return when (mode) {
+            GoalMode.None -> lower == null && upper == null
+            GoalMode.Minimum -> validLower && upper == null
+            GoalMode.Maximum -> lower == null && validUpper
+            GoalMode.Range -> lower != null && upper != null && validLower && validUpper && lower <= upper
+        }
+    }
+}
+
+data class GoalChange(val metric: NutrientMetric, val date: String, val condition: GoalCondition)
+
+enum class GoalStatus { Unrated, Met, Above, FarAbove }
+
+object GoalAssessment {
+    private val farAboveMultiplier = "1.20".toBigDecimal()
+
+    /** Передавать исходный итог дня. [isCompletedDay] означает дату раньше сегодняшней. */
+    fun status(
+        condition: GoalCondition?,
+        value: Double,
+        hasFood: Boolean,
+        isCompletedDay: Boolean,
+    ): GoalStatus {
+        if (!hasFood || condition == null || !condition.isValid()) return GoalStatus.Unrated
+
+        val upper = condition.upper
+        if (upper != null && value > upper) {
+            val threshold = upper.toBigDecimal().multiply(farAboveMultiplier).toDouble()
+            return if (value >= threshold) GoalStatus.FarAbove else GoalStatus.Above
+        }
+
+        val met = when (condition.mode) {
+            GoalMode.None -> false
+            GoalMode.Minimum, GoalMode.Range -> value >= requireNotNull(condition.lower)
+            GoalMode.Maximum -> value == upper || (isCompletedDay && value < requireNotNull(upper))
+        }
+        return if (met) GoalStatus.Met else GoalStatus.Unrated
+    }
+}

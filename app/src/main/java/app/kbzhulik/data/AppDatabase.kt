@@ -8,7 +8,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * Версия 3 — колонка `tags` у продуктов и блюд. Версия 2 — `products.packageGrams`. Версия 1 — начальная схема.
+ * Версия 4 — история целей. Версия 3 — колонка `tags` у продуктов и блюд. Версия 2 — `products.packageGrams`. Версия 1 — начальная схема.
  * Не использовать `fallbackToDestructiveMigration`: обновление не должно стирать дневник.
  */
 @Database(
@@ -18,8 +18,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         RecipeIngredientEntity::class,
         DiaryEntryEntity::class,
         WeightEntity::class,
+        GoalChangeEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -27,6 +28,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recipes(): RecipeDao
     abstract fun diary(): DiaryDao
     abstract fun weights(): WeightDao
+    abstract fun goals(): GoalDao
 
     companion object {
         const val NAME = "kbzhulik.db"
@@ -44,9 +46,22 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `goal_history` (
+                        `metric` TEXT NOT NULL, `date` TEXT NOT NULL, `mode` TEXT NOT NULL,
+                        `lower` REAL, `upper` REAL, PRIMARY KEY(`metric`, `date`)
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
         fun open(context: Context): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }

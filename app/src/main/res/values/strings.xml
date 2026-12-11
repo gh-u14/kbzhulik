@@ -213,7 +213,7 @@
   <string name="restore_done">Данные восстановлены.</string>
   <string name="restore_apply_failed">Не удалось заменить данные. Текущие данные не изменены.</string>
   <string name="restore_confirm_title">Заменить текущие данные?</string>
-  <string name="restore_confirm_message">Восстановление заменит все данные на этом устройстве данными из файла. Это действие нельзя отменить.</string>
+  <string name="restore_confirm_message">Восстановление заменит словарь, дневник, измерения массы и историю целей данными из файла. Настройки устройства сохранятся. Если в копии нет истории целей, она будет очищена.</string>
   <string name="restore_replace">Заменить текущие данные</string>
   <string name="restore_replacing">Замена…</string>
   <plurals name="restore_products">
@@ -233,6 +233,13 @@
     <item quantity="few">%d записи дневника</item>
     <item quantity="many">%d записей дневника</item>
     <item quantity="other">%d записи дневника</item>
+  </plurals>
+  <string name="err_invalid_goal">Проверьте границы цели</string>
+  <plurals name="restore_goal_changes">
+    <item quantity="one">%d изменение целей</item>
+    <item quantity="few">%d изменения целей</item>
+    <item quantity="many">%d изменений целей</item>
+    <item quantity="other">%d изменений целей</item>
   </plurals>
   <plurals name="restore_weights">
     <item quantity="one">%d измерение веса</item>

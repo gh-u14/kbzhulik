@@ -30,6 +30,7 @@ fun DomainError.messageRes(): Int = when (this) {
     DomainError.InvalidIngredientWeight -> R.string.err_invalid_ingredient_weight
     DomainError.UnknownIngredientProduct -> R.string.err_unknown_ingredient
     DomainError.InvalidWeight -> R.string.err_invalid_weight
+    DomainError.InvalidGoal -> R.string.err_invalid_goal
     DomainError.ProductUnavailable -> R.string.err_product_unavailable
     DomainError.RecipeUnavailable -> R.string.err_recipe_unavailable
     DomainError.RecipeNotCalculable -> R.string.err_recipe_not_calculable

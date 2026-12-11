@@ -83,3 +83,12 @@ data class WeightEntity(
     val kg: Double,
     val updatedAt: Long,
 )
+
+@Entity(tableName = "goal_history", primaryKeys = ["metric", "date"])
+data class GoalChangeEntity(
+    val metric: String,
+    val date: String,
+    val mode: String,
+    val lower: Double?,
+    val upper: Double?,
+)

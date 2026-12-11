@@ -14,6 +14,10 @@ import app.kbzhulik.domain.DomainError
 import app.kbzhulik.domain.DomainException
 import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.domain.GoalChange
+import app.kbzhulik.domain.GoalCondition
+import app.kbzhulik.domain.GoalMode
+import app.kbzhulik.domain.NutrientMetric
 import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.domain.ProductInput
 import app.kbzhulik.domain.RecipeInput
@@ -238,7 +242,7 @@ class RoomDiaryStoreTest {
         helper.close()
 
         val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
             .build()
         try {
             val migratedStore = RoomDiaryStore(migrated)
@@ -259,14 +263,19 @@ class RoomDiaryStoreTest {
     }
 
     @Test
-    fun migrationFromVersion2KeepsRowsAndLeavesTagsEmpty() = runTest {
+    fun migrationFromVersion2KeepsRowsAndLeavesTagsEmpty() = checkMigration(2)
+
+    @Test
+    fun migrationFromVersion3KeepsRowsAndStartsWithNoGoals() = checkMigration(3)
+
+    private fun checkMigration(fromVersion: Int) = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val name = "kbzhulik-migration-v2.db"
+        val name = "kbzhulik-migration-v$fromVersion.db"
         context.deleteDatabase(name)
         val helper = FrameworkSQLiteOpenHelperFactory().create(
             SupportSQLiteOpenHelper.Configuration.builder(context)
                 .name(name)
-                .callback(object : SupportSQLiteOpenHelper.Callback(2) {
+                .callback(object : SupportSQLiteOpenHelper.Callback(fromVersion) {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         db.execSQL(
                             "CREATE TABLE IF NOT EXISTS `products` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `kcal` REAL NOT NULL, `protein` REAL NOT NULL, `fat` REAL NOT NULL, `carbs` REAL NOT NULL, `archived` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `lastUsedAt` INTEGER, `packageGrams` REAL, PRIMARY KEY(`id`))",
@@ -298,6 +307,10 @@ class RoomDiaryStoreTest {
                             "INSERT INTO diary_entries (id, date, foodKind, foodId, nameSnapshot, portionGrams, kcal100, protein100, fat100, carbs100, createdAt, updatedAt) VALUES ('e1', '2026-12-01', 'product', 'p1', 'Творог', 165, 100, 18, 5, 3, 1, 1)",
                         )
                         db.execSQL("INSERT INTO weights (date, kg, updatedAt) VALUES ('2026-12-01', 70.5, 1)")
+                        if (fromVersion == 3) {
+                            AppDatabase.MIGRATION_2_3.migrate(db)
+                            db.execSQL("UPDATE products SET tags = '[\"завтрак\"]' WHERE id = 'p1'")
+                        }
                     }
 
                     override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
@@ -308,14 +321,14 @@ class RoomDiaryStoreTest {
         helper.close()
 
         val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_2_3)
+            .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
             .build()
         try {
             val migratedStore = RoomDiaryStore(migrated)
             val product = assertNotNull(migratedStore.product("p1"))
             assertEquals("Творог", product.name)
             assertEquals(330.0, product.packageGrams)
-            assertEquals(emptyList(), product.tags)
+            assertEquals(if (fromVersion == 3) listOf("завтрак") else emptyList(), product.tags)
             assertEquals(100.0, product.kcal, 1e-9)
             val recipe = assertNotNull(migratedStore.recipe("r1"))
             assertEquals(80.0, recipe.ingredients.single().grams, 1e-9)
@@ -324,6 +337,34 @@ class RoomDiaryStoreTest {
             assertEquals("Творог", entry.nameSnapshot)
             assertEquals(165.0, entry.portionGrams, 1e-9)
             assertEquals(70.5, assertNotNull(migratedStore.weight("2026-12-01")).kg, 1e-9)
+            assertEquals(emptyList(), migratedStore.goalHistory())
+            val day = "2026-12-01"
+            val nextDay = "2026-12-02"
+            val minimum = GoalCondition(GoalMode.Minimum, lower = 80.0)
+            val maximum = GoalCondition(GoalMode.Maximum, upper = 110.0)
+            val off = GoalCondition(GoalMode.None)
+            migratedStore.putGoal(GoalChange(NutrientMetric.Protein, day, minimum))
+            migratedStore.putGoal(GoalChange(NutrientMetric.Protein, day, maximum))
+            migratedStore.putGoal(GoalChange(NutrientMetric.Protein, nextDay, off))
+            migratedStore.putGoal(GoalChange(NutrientMetric.Fat, nextDay, maximum))
+            assertEquals(emptyList(), migratedStore.goalsOn("2026-11-30"))
+            assertEquals(listOf(maximum), migratedStore.goalsOn(day).map { it.condition })
+            assertEquals(mapOf(NutrientMetric.Fat to maximum, NutrientMetric.Protein to off),
+                migratedStore.goalsOn(nextDay).associate { it.metric to it.condition })
+
+            val migratedService = DiaryService(migratedStore)
+            val original = migratedService.exportBackup(java.time.Instant.EPOCH)
+            val parsed = assertIs<BackupReadResult.Ok>(Backup.parse(Backup.toJson(original))).data
+            val sql = migrated.openHelper.writableDatabase
+            sql.execSQL("""
+                CREATE TRIGGER reject_goals BEFORE INSERT ON goal_history
+                BEGIN SELECT RAISE(ABORT, 'test import failure'); END
+            """.trimIndent())
+            assertFailsWith<android.database.sqlite.SQLiteException> { migratedService.importBackup(parsed) }
+            assertEquals(original, migratedService.exportBackup(java.time.Instant.EPOCH))
+            sql.execSQL("DROP TRIGGER reject_goals")
+            migratedService.importBackup(parsed)
+            assertEquals(original, migratedService.exportBackup(java.time.Instant.EPOCH))
         } finally {
             migrated.close()
             context.deleteDatabase(name)
