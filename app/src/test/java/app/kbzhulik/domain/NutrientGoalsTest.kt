@@ -52,6 +52,19 @@ class NutrientGoalsTest {
     }
 
     @Test
+    fun editorOpenedYesterdayCannotSaveAfterMidnight() = runTest {
+        val store = InMemoryDiaryStore()
+        val day = LocalDate.parse("2026-12-11")
+        val service = DiaryService(store, now = { day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() })
+        service.setGoal(NutrientMetric.Protein, minimum, day.toString())
+        val result = assertFailsWith<DomainException> {
+            service.setGoal(NutrientMetric.Protein, maximum, day.minusDays(1).toString())
+        }
+        assertEquals(DomainError.InvalidDate, result.error)
+        assertEquals(minimum, service.goalsOn(day.toString())[NutrientMetric.Protein])
+    }
+
+    @Test
     fun statusesUseInclusiveBoundsAndUnroundedValues() {
         fun status(condition: GoalCondition?, value: Double, completed: Boolean = false, food: Boolean = true) =
             GoalAssessment.status(condition, value, food, completed)

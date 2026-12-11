@@ -92,6 +92,7 @@ import app.kbzhulik.appContainer
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.bottomScrim
+import app.kbzhulik.ui.diary.GoalsScreen
 import app.kbzhulik.ui.diary.DiaryRoute
 import app.kbzhulik.ui.diary.DiaryViewModel
 import app.kbzhulik.ui.dictionary.ArchiveScreen
@@ -135,6 +136,8 @@ private object Routes {
     const val HAPTICS = "settings/haptics"
     const val BACKUP = "settings/backup"
     const val ARCHIVE = "archive"
+    const val GOALS = "goals/{date}"
+    fun goals(date: String) = "goals/$date"
     const val ADD = "add/{date}"
     const val PORTION = "portion/{date}/{kind}/{id}"
     const val ENTRY = "entry/{entryId}"
@@ -476,6 +479,7 @@ private fun AppNavHost(
                         }
                         DiaryRoute(
                             viewModel = vm,
+                            onGoals = { date -> controller.from(entry) { navigate(Routes.goals(date)) } },
                             onAdd = { date -> controller.navigate(Routes.add(date)) },
                             onEdit = { id -> controller.navigate(Routes.entry(id)) },
                         )
@@ -536,6 +540,14 @@ private fun AppNavHost(
         screen(Routes.ARCHIVE) { entry ->
             val vm: ArchiveViewModel = viewModel(factory = viewModelFactory { initializer { ArchiveViewModel(service) } })
             ArchiveScreen(viewModel = vm, onBack = { controller.from(entry) { popBackStack() } })
+        }
+        screen(Routes.GOALS, arguments = listOf(navArgument("date") { type = NavType.StringType })) { entry ->
+            GoalsScreen(
+                date = requireNotNull(entry.arguments?.getString("date")),
+                service = service,
+                onToday = { date -> controller.from(entry) { navigate(Routes.goals(date)) } },
+                onBack = { controller.from(entry) { popBackStack() } },
+            )
         }
         screen(Routes.ADD, arguments = listOf(navArgument("date") { type = NavType.StringType })) { entry ->
             val date = requireNotNull(entry.arguments?.getString("date"))

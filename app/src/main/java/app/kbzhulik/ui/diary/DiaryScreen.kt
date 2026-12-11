@@ -90,7 +90,7 @@ import java.time.YearMonth
 import kotlinx.coroutines.flow.Flow
 
 @Composable
-fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit: (entryId: String) -> Unit) {
+fun DiaryRoute(viewModel: DiaryViewModel, onGoals: (String) -> Unit, onAdd: (date: String) -> Unit, onEdit: (entryId: String) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val view = LocalView.current
     val compactCards by LocalContext.current.appContainer.themePreferences.compactCards.collectAsStateWithLifecycle()
@@ -101,6 +101,7 @@ fun DiaryRoute(viewModel: DiaryViewModel, onAdd: (date: String) -> Unit, onEdit:
         onPickDate = { if (viewModel.setDate(it)) view.haptic(HapticEvent.Day) },
         filledDates = viewModel::filledDates,
         onStatistics = {},
+        onGoals = onGoals,
         onAdd = { onAdd(state.date) },
         onEdit = onEdit,
         onRequestDelete = viewModel::requestDelete,
@@ -119,6 +120,7 @@ fun DiaryScreen(
     onPickDate: (String) -> Unit,
     filledDates: (YearMonth) -> Flow<Set<String>>,
     onStatistics: () -> Unit,
+    onGoals: (String) -> Unit,
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     onRequestDelete: (DiaryEntry) -> Unit,
@@ -203,6 +205,7 @@ fun DiaryScreen(
                                 weightKg = page.storedWeightKg,
                                 weightErrorRes = page.weightError,
                                 onPickWeight = onPickWeight,
+                                onNutrientsClick = { if (!slider.animating) onGoals(date) },
                             )
                         }
                     }
@@ -332,8 +335,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
 /**
  * Итоги дня и вес тела одним рядом.
  * [onNutrientsClick] — одна область на четырёх плашках КБЖУ.
- * Пока его нет, эти плашки не кнопка: без роли и без ripple.
- * Дневник параметр не задаёт.
  */
 @Composable
 private fun DayTotalsRow(
@@ -412,7 +413,7 @@ internal fun DaySummary(
             NutrientTotals(
                 nutrients,
                 if (onNutrientsClick == null) totals else
-                    totals.clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onNutrientsClick),
+                    totals.clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClickLabel = stringResource(R.string.goals), onClick = onNutrientsClick),
                 containerColor = chip,
                 displayed = displayed,
             )

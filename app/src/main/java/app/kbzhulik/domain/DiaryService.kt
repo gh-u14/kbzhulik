@@ -402,10 +402,12 @@ class DiaryService(
     }
 
     /** Записывает условие с сегодняшней локальной даты. */
-    suspend fun setGoal(metric: NutrientMetric, condition: GoalCondition) {
+    suspend fun setGoal(metric: NutrientMetric, condition: GoalCondition, expectedDate: String? = null) {
         if (!condition.isValid()) throw DomainException(DomainError.InvalidGoal)
         val date = Instant.ofEpochMilli(now()).atZone(ZoneId.systemDefault()).toLocalDate()
-        store.putGoal(GoalChange(metric, DateKeys.format(date), condition))
+        val today = DateKeys.format(date)
+        if (expectedDate != null && expectedDate != today) throw DomainException(DomainError.InvalidDate)
+        store.putGoal(GoalChange(metric, today, condition))
     }
 
     suspend fun exportBackup(at: Instant = Instant.ofEpochMilli(now())): BackupFile = store.transaction {

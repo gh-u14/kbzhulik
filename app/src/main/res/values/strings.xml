@@ -272,4 +272,22 @@
     <string name="haptics_weight">Шаг колеса массы</string>
     <string name="haptics_food">Добавление еды</string>
     <string name="haptics_hint">Отклик работает, если он включён в настройках устройства.</string>
+  <string name="goals">Цели</string>
+  <string name="goals_read_error">Не удалось загрузить цели</string>
+  <string name="goals_today">Изменить цели на сегодня</string>
+  <string name="goals_calories">Калории</string>
+  <string name="goals_protein">Белки</string>
+  <string name="goals_fat">Жиры</string>
+  <string name="goals_carbs">Углеводы</string>
+  <string name="goals_none">Без цели</string>
+  <string name="goals_min">Не менее</string>
+  <string name="goals_max">Не более</string>
+  <string name="goals_range">Диапазон</string>
+  <string name="goals_g">г</string>
+  <string name="goals_single">%1$s %2$s %3$s</string>
+  <string name="goals_interval">%1$s–%2$s %3$s</string>
+  <string name="goals_since">Изменения вступят в силу сегодня. %s</string>
+  <string name="goals_lower">Нижняя граница, %s</string>
+  <string name="goals_upper">Верхняя граница, %s</string>
+  <string name="goals_reversed">Верхняя граница должна быть не меньше нижней</string>
 </resources>
