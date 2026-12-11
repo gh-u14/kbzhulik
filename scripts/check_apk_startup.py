@@ -30,14 +30,17 @@ defined = {name.replace("/", ".") for name in re.findall(r"Class descriptor\s*: 
 missing = required - defined
 if missing:
     sys.exit("Missing from DEX: " + ", ".join(sorted(missing)))
-# EmojiCompat loads its embedded FlatBuffers library after application startup.
-# R8 can rename these classes, so check the package names that survive in the DEX.
-emoji_references = {
+# EmojiCompat and ProfileInstaller load dependencies after the first frame.
+# Obfuscated references use the renamed definitions and need no package-name check.
+deferred_references = {
     name.replace("/", ".")
-    for name in re.findall(r"L(androidx/emoji2/text/flatbuffer/[^;]+);", dex)
+    for name in re.findall(
+        r"L(androidx/(?:emoji2/text/flatbuffer/|concurrent/futures/)[^;]+);",
+        dex,
+    )
 }
-missing_emoji = emoji_references - defined
-if missing_emoji:
-    sys.exit("Missing EmojiCompat classes from DEX: " + ", ".join(sorted(missing_emoji)))
+missing_deferred = deferred_references - defined
+if missing_deferred:
+    sys.exit("Missing deferred startup classes from DEX: " + ", ".join(sorted(missing_deferred)))
 
 print(f"OK: {len(required)} classes including {len(initializers)} AndroidX initializers")
