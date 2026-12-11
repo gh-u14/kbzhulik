@@ -25,9 +25,19 @@ if not initializers or not required:
 required.update(initializers)
 required = {package + name if name.startswith(".") else name for name in required}
 # Only definitions count. A class name can also occur in a string or reference.
-dex = subprocess.check_output(["dexdump", apk], text=True, errors="replace")
+dex = subprocess.check_output(["dexdump", "-d", apk], text=True, errors="replace")
 defined = {name.replace("/", ".") for name in re.findall(r"Class descriptor\s*: 'L([^;]+);'", dex)}
 missing = required - defined
 if missing:
     sys.exit("Missing from DEX: " + ", ".join(sorted(missing)))
+# EmojiCompat loads its embedded FlatBuffers library after application startup.
+# R8 can rename these classes, so check the package names that survive in the DEX.
+emoji_references = {
+    name.replace("/", ".")
+    for name in re.findall(r"L(androidx/emoji2/text/flatbuffer/[^;]+);", dex)
+}
+missing_emoji = emoji_references - defined
+if missing_emoji:
+    sys.exit("Missing EmojiCompat classes from DEX: " + ", ".join(sorted(missing_emoji)))
+
 print(f"OK: {len(required)} classes including {len(initializers)} AndroidX initializers")
