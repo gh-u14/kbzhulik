@@ -2,8 +2,17 @@
 import re
 import subprocess
 import sys
+from zipfile import ZipFile
 
 apk = sys.argv[1]
+# Optional baseline for releases that should preserve packaged resources.
+if len(sys.argv) == 3:
+    with ZipFile(sys.argv[2]) as baseline, ZipFile(apk) as candidate:
+        expected = {name for name in baseline.namelist() if name.startswith("res/")}
+        missing_resources = expected.difference(candidate.namelist())
+    if missing_resources:
+        sys.exit("Missing baseline resources: " + ", ".join(sorted(missing_resources)))
+
 manifest = subprocess.check_output(
     ["aapt2", "dump", "xmltree", apk, "--file", "AndroidManifest.xml"], text=True
 )

@@ -2,7 +2,7 @@
 
 Дневник питания для Android 8.0 и новее. Работает без регистрации и интернета.
 
-**[Скачать КБЖУлик 3.12.2 для Android (APK)](https://raw.githubusercontent.com/gh-u14/kbzhulik/main/kbzhulik-latest.apk)**
+**[Скачать КБЖУлик 3.12.3 для Android (APK)](https://raw.githubusercontent.com/gh-u14/kbzhulik/main/kbzhulik-latest.apk)**
 
 ## Возможности
 
