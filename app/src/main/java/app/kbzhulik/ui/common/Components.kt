@@ -89,6 +89,8 @@ import app.kbzhulik.domain.AccentPosition
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.Format
+import app.kbzhulik.domain.GoalCondition
+import app.kbzhulik.domain.NutrientMetric
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.ui.ImeFadeInMillis
 import app.kbzhulik.ui.ImeFadeOutMillis
@@ -132,12 +134,13 @@ fun NutrientTotals(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     displayed: Nutrients? = nutrients,
+    goals: Map<NutrientMetric, GoalCondition> = emptyMap(),
 ) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-        NutrientTotalCell(NutrientAccent.Calories, R.string.total_kcal, displayed?.kcal, nutrients?.kcal, containerColor)
-        NutrientTotalCell(NutrientAccent.Protein, R.string.total_protein, displayed?.protein, nutrients?.protein, containerColor)
-        NutrientTotalCell(NutrientAccent.Fat, R.string.total_fat, displayed?.fat, nutrients?.fat, containerColor)
-        NutrientTotalCell(NutrientAccent.Carbs, R.string.total_carbs, displayed?.carbs, nutrients?.carbs, containerColor)
+        NutrientTotalCell(NutrientAccent.Calories, R.string.total_kcal, displayed?.kcal, nutrients?.kcal, containerColor, goals[NutrientMetric.Calories])
+        NutrientTotalCell(NutrientAccent.Protein, R.string.total_protein, displayed?.protein, nutrients?.protein, containerColor, goals[NutrientMetric.Protein])
+        NutrientTotalCell(NutrientAccent.Fat, R.string.total_fat, displayed?.fat, nutrients?.fat, containerColor, goals[NutrientMetric.Fat])
+        NutrientTotalCell(NutrientAccent.Carbs, R.string.total_carbs, displayed?.carbs, nutrients?.carbs, containerColor, goals[NutrientMetric.Carbs])
     }
 }
 
@@ -148,6 +151,7 @@ private fun RowScope.NutrientTotalCell(
     displayed: Double?,
     target: Double?,
     containerColor: Color,
+    goal: GoalCondition?,
 ) {
     val empty = stringResource(R.string.value_unavailable)
     fun format(number: Double?) = when {
@@ -156,37 +160,53 @@ private fun RowScope.NutrientTotalCell(
         else -> Format.macro(number)
     }
     val value = format(displayed)
-    val accessibleValue = if (displayed == target) value else format(target)
+    val activeGoal = goal.takeUnless { LocalAccentPosition.current == AccentPosition.None }
+    val targetFraction = activeGoal?.fraction(target)
+    val accessibleValue = if (targetFraction == null) format(target) else
+        stringResource(R.string.diary_goal_fill, format(target), (targetFraction * 100).toInt())
     Card(
         modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.small,
         colors = CardDefaults.cardColors(containerColor = containerColor),
     ) {
-        SummaryCellText(labelRes, value, accent.color(), accessibleValue)
+        SummaryCellText(labelRes, value, accent.color(), accessibleValue, activeGoal?.fraction(displayed))
     }
 }
 
 @Composable
-internal fun SummaryCellText(@StringRes labelRes: Int, value: String, accent: Color, accessibleValue: String = value) {
+internal fun SummaryCellText(
+    @StringRes labelRes: Int,
+    value: String,
+    accent: Color,
+    accessibleValue: String = value,
+    fraction: Float? = null,
+) {
     val position = LocalAccentPosition.current
     // Все три места вместе занимают прежние 16 dp вертикальных отступов.
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        AccentSlot(position == AccentPosition.Top, accent)
+        AccentSlot(position == AccentPosition.Top, accent, fraction)
         FittingText(
             value, MaterialTheme.typography.totalValue,
             Modifier.padding(horizontal = AppSpacing.related)
                 .clearAndSetSemantics { text = AnnotatedString(accessibleValue) },
         )
-        AccentSlot(position == AccentPosition.Center, accent, middle = true)
+        AccentSlot(position == AccentPosition.Center, accent, fraction, middle = true)
         FittingText(stringResource(labelRes), MaterialTheme.typography.labelSmall, Modifier.padding(horizontal = AppSpacing.related))
-        AccentSlot(position == AccentPosition.Bottom, accent)
+        AccentSlot(position == AccentPosition.Bottom, accent, fraction)
     }
 }
 
 @Composable
-private fun AccentSlot(visible: Boolean, color: Color, middle: Boolean = false) {
+private fun AccentSlot(visible: Boolean, color: Color, fraction: Float?, middle: Boolean = false) {
     Box(Modifier.fillMaxWidth(0.5f).height(if (middle) 4.dp else 6.dp), contentAlignment = Alignment.Center) {
-        if (visible) Spacer(Modifier.fillMaxWidth().height(2.dp).background(color, CapsuleShape))
+        if (visible) {
+            val track = if (fraction == null) color else color.copy(alpha = 0.2f)
+            Box(Modifier.fillMaxWidth().height(2.dp).background(track, CapsuleShape)) {
+                if (fraction != null && fraction > 0f) {
+                    Spacer(Modifier.fillMaxWidth(fraction).height(2.dp).background(color, CapsuleShape))
+                }
+            }
+        }
     }
 }
 

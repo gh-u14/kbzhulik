@@ -107,6 +107,9 @@ class SettingsViewModel(
 
     fun setAccentPosition(position: AccentPosition) = theme.setAccentPosition(position)
 
+    val goalLines = theme.goalLines
+    fun setGoalLines(enabled: Boolean) = theme.setGoalLines(enabled)
+
     val compactCards = theme.compactCards
     fun setCompactCards(compact: Boolean) = theme.setCompactCards(compact)
 

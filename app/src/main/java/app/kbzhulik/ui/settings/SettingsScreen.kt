@@ -77,7 +77,7 @@ import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.topLevelContentPadding
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, onAppearance: () -> Unit, onHaptics: () -> Unit, onBackup: () -> Unit) {
+fun SettingsScreen(viewModel: SettingsViewModel, onAppearance: () -> Unit, onDiarySettings: () -> Unit, onHaptics: () -> Unit, onBackup: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -121,6 +121,8 @@ fun SettingsScreen(viewModel: SettingsViewModel, onAppearance: () -> Unit, onHap
         )
         AppCard(Modifier.fillMaxWidth()) {
             SettingsRow(AppIcons.Palette, stringResource(R.string.appearance_title), onAppearance)
+            HorizontalDivider(Modifier.padding(horizontal = AppSpacing.cardPadding))
+            SettingsRow(AppIcons.NotebookPen, stringResource(R.string.nav_diary), onDiarySettings)
             HorizontalDivider(Modifier.padding(horizontal = AppSpacing.cardPadding))
             SettingsRow(AppIcons.Vibrate, stringResource(R.string.haptics_title), onHaptics)
             HorizontalDivider(Modifier.padding(horizontal = AppSpacing.cardPadding))
@@ -322,6 +324,31 @@ fun DiaryCardsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     }
 }
 
+@Composable
+fun DiarySettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+    val enabled by viewModel.goalLines.collectAsStateWithLifecycle()
+    FlowScreen(stringResource(R.string.nav_diary), onBack) {
+        AppCard(Modifier.fillMaxWidth()) {
+            SettingsSwitch(R.string.diary_goal_lines, enabled, viewModel::setGoalLines)
+        }
+    }
+}
+
+@Composable
+private fun SettingsSwitch(@androidx.annotation.StringRes label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth()
+            .toggleable(checked, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = AppSpacing.cardPadding, vertical = AppSpacing.group)
+            .heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
 private val hapticOptions = listOf(
     HapticEvent.Day to R.string.haptics_day,
     HapticEvent.Weight to R.string.haptics_weight,
@@ -336,17 +363,7 @@ fun HapticsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
             hapticOptions.forEachIndexed { index, (event, label) ->
                 if (index > 0) HorizontalDivider(Modifier.padding(horizontal = AppSpacing.cardPadding))
                 val checked = event in enabled
-                Row(
-                    Modifier.fillMaxWidth()
-                        .toggleable(checked, role = Role.Switch) { viewModel.setHaptic(event, it) }
-                        .padding(horizontal = AppSpacing.cardPadding, vertical = AppSpacing.group)
-                        .heightIn(min = 48.dp),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    Switch(checked = checked, onCheckedChange = null)
-                }
+                SettingsSwitch(label, checked) { viewModel.setHaptic(event, it) }
             }
         }
         Text(

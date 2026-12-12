@@ -8,6 +8,8 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.DiaryService
+import app.kbzhulik.domain.GoalCondition
+import app.kbzhulik.domain.NutrientMetric
 import app.kbzhulik.ui.common.SubmitLock
 import app.kbzhulik.ui.common.attempt
 import app.kbzhulik.ui.common.messageRes
@@ -22,6 +24,7 @@ import kotlinx.coroutines.launch
 data class DayPage(
     val entries: List<DiaryEntry> = emptyList(),
     val storedWeightKg: Double? = null,
+    val goals: Map<NutrientMetric, GoalCondition> = emptyMap(),
     val animateTotals: Boolean = false,
     val loadFailed: Boolean = false,
     @StringRes val weightError: Int? = null,
@@ -105,16 +108,16 @@ class DiaryViewModel(
 
     private suspend fun readPage(date: String, request: Long, entryChanged: Boolean = false) {
         val epoch = weightEpoch(date)
-        val result = attempt { service.loadDay(date) }
+        val result = attempt { service.loadDay(date) to service.goalsOn(date) }
         if (request != generation) return
         if (result.isSuccess) freshDates.add(date)
         _state.update { current ->
             val old = current.pages[date]
             val page = result.fold(
-                onSuccess = { day ->
+                onSuccess = { (day, goals) ->
                     val kg = if (weightEpoch(date) == epoch) day.weight?.kg else old?.storedWeightKg
                     DayPage(
-                        day.entries, kg,
+                        day.entries, kg, goals,
                         animateTotals = entryChanged && old != null && !old.loadFailed,
                         weightError = old?.weightError,
                     )

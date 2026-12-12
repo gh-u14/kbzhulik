@@ -16,7 +16,7 @@ internal data class GoalProgress(
 
 internal fun goalProgress(condition: GoalCondition, value: Double?, completed: Boolean): GoalProgress {
     val end = condition.upper ?: condition.lower ?: return GoalProgress(0f, null, R.string.goals_unset)
-    val fraction = ((value ?: 0.0) / end).coerceIn(0.0, 1.0).toFloat()
+    val fraction = requireNotNull(condition.fraction(value))
     val marker = if (condition.mode == GoalMode.Range) (requireNotNull(condition.lower) / end).toFloat() else null
     fun result(@StringRes message: Int, difference: Double? = null) =
         GoalProgress(fraction, marker, message, difference)

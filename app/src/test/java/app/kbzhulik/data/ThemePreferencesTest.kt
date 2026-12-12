@@ -1,29 +1,51 @@
 package app.kbzhulik.data
 
 import android.content.SharedPreferences
+import app.kbzhulik.domain.AccentPosition
 import java.lang.reflect.Proxy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ThemePreferencesTest {
-    @Test
-    fun hapticsDefaultToEnabledAndPersistIndependently() {
+    private fun preferences(): SharedPreferences {
         val values = mutableMapOf<String, Any>("compact_diary_cards" to true)
         val editor = proxy<SharedPreferences.Editor> { self, name, args ->
             when (name) {
-                "putBoolean" -> self.also { values[args[0] as String] = args[1] }
+                "putBoolean", "putString" -> self.also { values[args[0] as String] = args[1] }
                 "apply" -> null
                 else -> error(name)
             }
         }
-        val prefs = proxy<SharedPreferences> { _, name, args ->
+        return proxy<SharedPreferences> { _, name, args ->
             when (name) {
                 "getBoolean", "getString" -> values[args[0]] ?: args[1]
                 "edit" -> editor
                 else -> error(name)
             }
         }
+    }
+
+    @Test
+    fun goalLinesPersistIndependentlyOfAccentPosition() {
+        val prefs = preferences()
+        val settings = ThemePreferences(prefs)
+        assertTrue(settings.goalLines.value)
+        for (position in AccentPosition.entries) {
+            settings.setAccentPosition(position)
+            for (enabled in listOf(false, true)) {
+                settings.setGoalLines(enabled)
+                val restored = ThemePreferences(prefs)
+                assertEquals(enabled, restored.goalLines.value)
+                assertEquals(position, restored.accentPosition.value)
+                assertTrue(restored.coloredFoodIcons.value)
+            }
+        }
+    }
+
+    @Test
+    fun hapticsDefaultToEnabledAndPersistIndependently() {
+        val prefs = preferences()
         val all = HapticEvent.entries.toSet()
         val settings = ThemePreferences(prefs)
         assertEquals(5, all.size)

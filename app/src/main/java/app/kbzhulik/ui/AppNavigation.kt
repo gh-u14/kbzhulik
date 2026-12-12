@@ -113,6 +113,7 @@ import app.kbzhulik.ui.settings.BackupScreen
 import app.kbzhulik.ui.settings.ThemeScreen
 import app.kbzhulik.ui.settings.DiaryCardsScreen
 import app.kbzhulik.ui.settings.ColorAccentsScreen
+import app.kbzhulik.ui.settings.DiarySettingsScreen
 import app.kbzhulik.ui.settings.HapticsScreen
 import app.kbzhulik.ui.settings.SettingsScreen
 import app.kbzhulik.ui.settings.SettingsViewModel
@@ -133,6 +134,7 @@ private object Routes {
     const val CARDS = "$APPEARANCE/cards"
     const val APP_ICON = "$APPEARANCE/icon"
     const val ACCENTS = "$APPEARANCE/accents"
+    const val DIARY_SETTINGS = "settings/diary"
     const val HAPTICS = "settings/haptics"
     const val BACKUP = "settings/backup"
     const val ARCHIVE = "archive"
@@ -496,11 +498,16 @@ private fun AppNavHost(
                     SettingsSection -> SettingsScreen(
                         viewModel = settingsViewModel(entry),
                         onAppearance = { controller.from(entry) { navigate(Routes.APPEARANCE) } },
+                        onDiarySettings = { controller.from(entry) { navigate(Routes.DIARY_SETTINGS) } },
                         onHaptics = { controller.from(entry) { navigate(Routes.HAPTICS) } },
                         onBackup = { controller.from(entry) { navigate(Routes.BACKUP) } },
                     )
                 }
             }
+        }
+        screen(Routes.DIARY_SETTINGS) { entry ->
+            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
+            DiarySettingsScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
         }
         screen(Routes.HAPTICS) { entry ->
             val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }

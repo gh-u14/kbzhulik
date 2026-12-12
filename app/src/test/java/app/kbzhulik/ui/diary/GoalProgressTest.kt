@@ -11,6 +11,20 @@ class GoalProgressTest {
     private val range = GoalCondition(GoalMode.Range, lower = 75.0, upper = 100.0)
 
     @Test
+    fun diaryLinesUseTheSameScaleThroughoutAnimation() {
+        val start = Nutrients.Zero
+        val end = Nutrients(200.0, 0.0, 0.0, 0.0)
+        val frame = interpolateTotals(start, end, 0.25f)
+        for (condition in listOf(maximum, range, GoalCondition(GoalMode.Minimum, lower = 100.0))) {
+            assertEquals(0.5f, condition.fraction(frame.kcal))
+            assertEquals(goalProgress(condition, frame.kcal, false).fraction, condition.fraction(frame.kcal))
+            assertEquals(1f, condition.fraction(end.kcal))
+            assertEquals(0f, condition.fraction(null))
+        }
+        assertNull(GoalCondition(GoalMode.None).fraction(frame.kcal))
+    }
+
+    @Test
     fun minimumCapsFillAndKeepsSurplus() {
         val minimum = GoalCondition(GoalMode.Minimum, lower = 100.0)
         assertEquals(GoalProgress(0.5f, null, R.string.goals_to_min, 50.0), goalProgress(minimum, 50.0, false))

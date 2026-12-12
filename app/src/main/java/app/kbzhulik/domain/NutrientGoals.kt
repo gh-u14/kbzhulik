@@ -26,6 +26,12 @@ data class GoalCondition(
     val lower: Double? = null,
     val upper: Double? = null,
 ) {
+    /** Доля шкалы до верхней границы или минимума. Без цели шкалы нет. */
+    fun fraction(value: Double?): Float? {
+        val end = upper ?: lower ?: return null
+        return ((value ?: 0.0) / end).coerceIn(0.0, 1.0).toFloat()
+    }
+
     fun isValid(): Boolean {
         val validLower = lower?.let { it.isFinite() && it > 0 } == true
         val validUpper = upper?.let { it.isFinite() && it > 0 } == true
