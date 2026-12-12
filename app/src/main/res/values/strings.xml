@@ -344,6 +344,8 @@
   <string name="stats_days">%1$s по дням, %2$s</string>
   <string name="stats_months">%1$s · средние по месяцам, %2$s</string>
   <string name="stats_mass">Масса тела</string>
+  <string name="stats_trend">Линия тренда</string>
+  <string name="stats_trend_hint">Для тренда нужны хотя бы две точки на графике</string>
   <string name="stats_summary">Сводка · %1$s</string>
   <string name="stats_mean">Среднее за день</string>
   <string name="stats_min">Минимум за день</string>

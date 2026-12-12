@@ -2,11 +2,26 @@ package app.kbzhulik.ui.diary
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.dp
 
-internal fun List<ChartBar>.weightScale(): ChartScale? {
-    val values = mapNotNull { it.value }
+internal data class WeightTrend(val firstKg: Double, val lastKg: Double)
+
+// Линейная регрессия по позициям на оси времени. Пропуски сохраняют расстояние между точками.
+internal fun List<ChartBar>.weightTrend(): WeightTrend? {
+    val samples = mapIndexedNotNull { index, bar -> bar.value?.let { index to it } }
+    if (samples.size < 2) return null
+    val meanX = samples.map { it.first }.average()
+    val meanY = samples.map { it.second }.average()
+    val slope = samples.sumOf { (x, y) -> (x - meanX) * (y - meanY) } /
+        samples.sumOf { (x, _) -> (x - meanX) * (x - meanX) }
+    fun estimate(x: Int) = meanY + slope * (x - meanX)
+    return WeightTrend(estimate(samples.first().first), estimate(samples.last().first))
+}
+
+internal fun List<ChartBar>.weightScale(trend: WeightTrend? = null): ChartScale? {
+    val values = mapNotNull { it.value } + listOfNotNull(trend?.firstKg, trend?.lastKg)
     val low = values.minOrNull() ?: return null
     val high = values.max()
     // Оставляем поля у краёв и различимый шаг при изменении на 100 г.
@@ -16,15 +31,24 @@ internal fun List<ChartBar>.weightScale(): ChartScale? {
 
 internal fun DrawScope.drawWeight(
     bars: List<ChartBar>, selected: Int, slot: Float, top: Float, bottom: Float,
-    accent: Color, ink: Color, scale: ChartScale,
+    accent: Color, scale: ChartScale, trend: WeightTrend?, trendColor: Color,
 ) {
+    fun y(kg: Double) = bottom - (bottom - top) * scale.fraction(kg).toFloat()
     val points = bars.mapIndexedNotNull { index, bar ->
         val kg = bar.value ?: return@mapIndexedNotNull null
-        val y = bottom - (bottom - top) * scale.fraction(kg).toFloat()
-        index to Offset((index + 0.5f) * slot, y)
+        index to Offset((index + 0.5f) * slot, y(kg))
     }
     points.zipWithNext { (_, from), (_, to) ->
         drawLine(accent.copy(alpha = 0.7f), from, to, 2.dp.toPx())
+    }
+    if (trend != null) {
+        drawLine(
+            trendColor,
+            Offset(points.first().second.x, y(trend.firstKg)),
+            Offset(points.last().second.x, y(trend.lastKg)),
+            2.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 3.dp.toPx())),
+        )
     }
     for ((index, point) in points) {
         val radius = if (index == selected) 5.dp.toPx() else 3.dp.toPx()

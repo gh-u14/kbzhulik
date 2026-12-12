@@ -2,6 +2,7 @@ package app.kbzhulik.ui.diary
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
@@ -29,6 +30,9 @@ import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.theme.AppSpacing
 import java.time.LocalDate
 
+internal fun StatisticsMetric.axisLabel(value: Double) =
+    if (this == StatisticsMetric.Weight) Format.macro(value) else Format.kcal(value)
+
 internal data class ChartScale(val center: Double, val halfSpan: Double) {
     val ticks = listOf(center + halfSpan, center, center - halfSpan)
     fun fraction(value: Double) = 0.5 + (value - center) / (2 * halfSpan)
@@ -50,17 +54,40 @@ internal fun StatisticsChart(
     metric: StatisticsMetric,
     yearly: Boolean,
     selection: LocalDate,
+    showTrend: Boolean,
+    onTrendChange: (Boolean) -> Unit,
     pick: (LocalDate) -> Unit,
     open: (LocalDate) -> Unit,
 ) {
     val bars = remember(data, metric) { data.bars(metric) }
+    val trend = remember(metric, bars) {
+        if (metric == StatisticsMetric.Weight) bars.weightTrend() else null
+    }
     val index = data.points.indexOfFirst { selection in it.dates }.coerceAtLeast(0)
     val bar = bars[index]
     val unit = stringResource(metric.unit)
     val action = stringResource(if (yearly) R.string.stats_open_month else R.string.stats_open_day)
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AppSpacing.cardPadding)) {
-            Plot(bars, metric, index, yearly) { pick(bars[it].date) }
+            if (metric == StatisticsMetric.Weight) {
+                Row(
+                    Modifier.fillMaxWidth().toggleable(showTrend, role = Role.Switch, onValueChange = onTrendChange)
+                        .heightIn(min = 48.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.stats_trend), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Switch(checked = showTrend, onCheckedChange = null)
+                }
+                if (showTrend && trend == null) {
+                    Text(
+                        stringResource(R.string.stats_trend_hint), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.height(AppSpacing.group))
+            }
+            Plot(bars, metric, index, yearly, if (showTrend) trend else null) { pick(bars[it].date) }
             if (metric.nutrient != null && bars.any { it.value == 0.0 }) {
                 Text(
                     stringResource(R.string.stats_zero_hint), Modifier.padding(top = AppSpacing.group),
@@ -106,6 +133,7 @@ private fun Plot(
     metric: StatisticsMetric,
     selected: Int,
     yearly: Boolean,
+    trend: WeightTrend?,
     pick: (Int) -> Unit,
 ) {
     val accent = metric.accent?.color() ?: MaterialTheme.colorScheme.primary
@@ -115,12 +143,13 @@ private fun Plot(
     val labels = remember(bars, yearly, style, measurer) {
         bars.map { measurer.measure((if (yearly) it.date.monthValue else it.date.dayOfMonth).toString(), style) }
     }
-    val scale = remember(metric, bars) {
-        if (metric == StatisticsMetric.Weight) bars.weightScale() else bars.nutrientScale(metric)
+    val trendColor = MaterialTheme.colorScheme.error
+    val scale = remember(metric, bars, trend) {
+        if (metric == StatisticsMetric.Weight) bars.weightScale(trend) else bars.nutrientScale()
     }
     scale ?: return
     val ticks = remember(scale, metric, measurer, style) {
-        scale.ticks.map { measurer.measure(metric.format(it), style) }
+        scale.ticks.map { measurer.measure(metric.axisLabel(it), style) }
     }
     val gutter = with(LocalDensity.current) {
         ticks.maxOf { it.size.width }.toDp() + 6.dp
@@ -155,7 +184,7 @@ private fun Plot(
         if (metric.nutrient != null) {
             drawNutrients(bars, selected, slot, top, bottom, accent, ink, scale)
         } else {
-            drawWeight(bars, selected, slot, top, bottom, accent, ink, scale)
+            drawWeight(bars, selected, slot, top, bottom, accent, scale, trend, trendColor)
         }
         var next = 0f
         labels.forEachIndexed { i, label ->

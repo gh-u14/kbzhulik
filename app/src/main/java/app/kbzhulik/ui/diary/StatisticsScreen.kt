@@ -77,6 +77,7 @@ internal fun StatisticsScreen(date: String, service: DiaryService, onDay: (Strin
     var anchor by rememberSaveable(date) { mutableStateOf(LocalDate.parse(date)) }
     var period by rememberSaveable { mutableStateOf(StatisticsPeriod.Week) }
     var metric by rememberSaveable { mutableStateOf(StatisticsMetric.Calories) }
+    var showTrend by rememberSaveable { mutableStateOf(false) }
     var revision by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { revision++ }
     val view = LocalView.current
@@ -128,6 +129,8 @@ internal fun StatisticsScreen(date: String, service: DiaryService, onDay: (Strin
                 snapshot == null -> CenteredMessage(stringResource(R.string.stats_loading))
                 else -> StatisticsValues(
                     snapshot, period, metric, selection,
+                    showTrend = showTrend,
+                    onTrendChange = { showTrend = it },
                     select = { metric = it },
                     pick = { selection = it },
                     open = { day ->
@@ -188,6 +191,8 @@ private fun StatisticsValues(
     period: StatisticsPeriod,
     metric: StatisticsMetric,
     selection: LocalDate,
+    showTrend: Boolean,
+    onTrendChange: (Boolean) -> Unit,
     select: (StatisticsMetric) -> Unit,
     pick: (LocalDate) -> Unit,
     open: (LocalDate) -> Unit,
@@ -226,6 +231,6 @@ private fun StatisticsValues(
     val header = if (yearly) R.string.stats_months else R.string.stats_days
     val name = stringResource(metric.nutrient?.label ?: R.string.stats_mass)
     Text(stringResource(header, name, stringResource(metric.unit)), style = MaterialTheme.typography.titleMedium)
-    StatisticsChart(data, metric, yearly, selection, pick, open)
+    StatisticsChart(data, metric, yearly, selection, showTrend, onTrendChange, pick, open)
     StatisticsSummary(data, metric, name)
 }

@@ -34,11 +34,10 @@ internal fun List<ChartBar>.chartCeiling() = maxOf(1.0, maxOf {
     maxOf(it.value ?: 0.0, it.goal?.upper ?: it.goal?.lower ?: 0.0)
 })
 
-internal fun List<ChartBar>.nutrientScale(metric: StatisticsMetric): ChartScale {
+internal fun List<ChartBar>.nutrientScale(): ChartScale {
     val half = chartCeiling() / 2
     // Две значащие цифры шага, но не мельче единицы отображения.
-    val precision = if (metric == StatisticsMetric.Calories) 1.0 else 0.1
-    val unit = maxOf(precision, 10.0.pow(floor(log10(half)) - 1))
+    val unit = maxOf(1.0, 10.0.pow(floor(log10(half)) - 1))
     val step = ceil(half / unit) * unit
     return ChartScale(step, step)
 }

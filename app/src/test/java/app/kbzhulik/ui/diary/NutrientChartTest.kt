@@ -54,8 +54,8 @@ class NutrientChartTest {
     fun axisFitsGoalsAndUsesTheSamePositionsAsBars() {
         val goal = GoalCondition(GoalMode.Maximum, upper = 2141.0)
         val bars = listOf(ChartBar(date, 1100.0, goal, false))
-        val scale = bars.nutrientScale(StatisticsMetric.Calories)
-        assertEquals(listOf("2200", "1100", "0"), scale.ticks.map(StatisticsMetric.Calories::format))
+        val scale = bars.nutrientScale()
+        assertEquals(listOf("2200", "1100", "0"), scale.ticks.map(StatisticsMetric.Calories::axisLabel))
         assertEquals(listOf(1.0, 0.5, 0.0), scale.ticks.map(scale::fraction))
         assertTrue(scale.fraction(2141.0) < 1.0)
     }
@@ -64,13 +64,13 @@ class NutrientChartTest {
     fun zeroAndSmallValuesKeepThreeDistinctLabels() {
         for (metric in StatisticsMetric.entries.filter { it.nutrient != null }) {
             val bars = listOf(ChartBar(date, 0.0, null, false))
-            val ticks = bars.nutrientScale(metric).ticks.map(metric::format)
-            val expected = if (metric == StatisticsMetric.Calories) listOf("2", "1", "0")
-                else listOf("1,0", "0,5", "0,0")
-            assertEquals(expected, ticks)
+            val ticks = bars.nutrientScale().ticks.map(metric::axisLabel)
+            assertEquals(listOf("2", "1", "0"), ticks)
         }
-        val grams = listOf(ChartBar(date, 12.5, null, false)).nutrientScale(StatisticsMetric.Protein)
-        assertEquals(listOf("12,6", "6,3", "0,0"), grams.ticks.map(StatisticsMetric.Protein::format))
+        val grams = listOf(ChartBar(date, 12.5, null, false)).nutrientScale()
+        assertEquals(listOf("14", "7", "0"), grams.ticks.map(StatisticsMetric.Protein::axisLabel))
+        assertEquals("12,5", StatisticsMetric.Protein.format(12.5))
+        assertEquals("72,5", StatisticsMetric.Weight.axisLabel(72.5))
     }
 
     @Test

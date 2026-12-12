@@ -63,4 +63,30 @@ class WeightChartTest {
         val scale = requireNotNull(bars.weightScale())
         assertTrue(scale.fraction(70.05) > 0 && scale.fraction(73.0) < 1)
     }
+
+    @Test
+    fun trendRequiresTwoDistinctPlottedDates() {
+        assertNull(snapshot(StatisticsPeriod.Month).bars(metric).weightTrend())
+        assertNull(snapshot(StatisticsPeriod.Year, 0 to 70.0, 1 to 71.0).bars(metric).weightTrend())
+        val flat = snapshot(StatisticsPeriod.Week, 1 to 70.0, 3 to 70.0).bars(metric)
+        assertEquals(WeightTrend(70.0, 70.0), flat.weightTrend())
+    }
+
+    @Test
+    fun trendUsesCalendarSpacingAndMonthlyMeans() {
+        val bars = snapshot(StatisticsPeriod.Month, 2 to 75.0, 4 to 74.0, 12 to 70.0).bars(metric)
+        assertEquals(WeightTrend(75.0, 70.0), bars.weightTrend())
+        val year = snapshot(StatisticsPeriod.Year, 0 to 70.0, 1 to 72.0, 60 to 73.0).bars(metric)
+        assertEquals(WeightTrend(71.0, 73.0), year.weightTrend())
+    }
+
+    @Test
+    fun regressionUsesIntermediateValuesAndFitsInsideScale() {
+        val bars = snapshot(StatisticsPeriod.Week, 1 to 70.0, 2 to 70.0, 3 to 76.0).bars(metric)
+        val trend = requireNotNull(bars.weightTrend())
+        assertEquals(WeightTrend(69.0, 75.0), trend)
+        val scale = requireNotNull(bars.weightScale(trend))
+        assertTrue(scale.fraction(trend.firstKg) > 0.0)
+        assertTrue(scale.fraction(76.0) < 1.0)
+    }
 }
