@@ -202,7 +202,7 @@ private fun GoalLine(metric: NutrientMetric, progress: GoalProgress) {
     }
 }
 
-private val NutrientMetric.label get() = when (this) {
+internal val NutrientMetric.label get() = when (this) {
     NutrientMetric.Calories -> R.string.goals_calories
     NutrientMetric.Protein -> R.string.goals_protein
     NutrientMetric.Fat -> R.string.goals_fat

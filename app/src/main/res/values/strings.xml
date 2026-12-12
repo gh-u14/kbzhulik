@@ -318,4 +318,22 @@
   <string name="goals_lower">Нижняя граница, %s</string>
   <string name="goals_upper">Верхняя граница, %s</string>
   <string name="goals_reversed">Верхняя граница должна быть не меньше нижней</string>
+
+  <!-- Статистика -->
+  <string name="haptics_period">Смена периода статистики</string>
+  <string name="stats_week">Неделя</string>
+  <string name="stats_month">Месяц</string>
+  <string name="stats_year">Год</string>
+  <string name="stats_previous">Предыдущий период</string>
+  <string name="stats_next">Следующий период</string>
+  <string name="stats_loading">Загружаем записи за период…</string>
+  <string name="stats_error">Не удалось загрузить статистику</string>
+  <string name="stats_empty">За этот период нет записей о еде и массе тела</string>
+  <string name="stats_no_food">За этот период есть только измерения массы. Выберите «масса», чтобы посмотреть их.</string>
+  <string name="stats_no_weight">За этот период нет измерений массы тела</string>
+  <string name="stats_averages">Средние за период</string>
+  <string name="stats_days">%1$s по дням, %2$s</string>
+  <string name="stats_months">%1$s · средние по месяцам, %2$s</string>
+  <string name="stats_mass">Масса тела</string>
+  <string name="stats_kg">кг</string>
 </resources>

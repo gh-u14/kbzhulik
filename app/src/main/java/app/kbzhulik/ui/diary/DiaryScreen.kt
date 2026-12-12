@@ -95,7 +95,7 @@ import java.time.YearMonth
 import kotlinx.coroutines.flow.Flow
 
 @Composable
-fun DiaryRoute(viewModel: DiaryViewModel, onGoals: (String) -> Unit, onAdd: (date: String) -> Unit, onEdit: (entryId: String) -> Unit) {
+fun DiaryRoute(viewModel: DiaryViewModel, onStatistics: (String) -> Unit, onGoals: (String) -> Unit, onAdd: (date: String) -> Unit, onEdit: (entryId: String) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val view = LocalView.current
     val preferences = LocalContext.current.appContainer.themePreferences
@@ -117,7 +117,7 @@ fun DiaryRoute(viewModel: DiaryViewModel, onGoals: (String) -> Unit, onAdd: (dat
         onPrepare = viewModel::prepare,
         onPickDate = { if (viewModel.setDate(it)) view.haptic(HapticEvent.Day) },
         filledDates = viewModel::filledDates,
-        onStatistics = {},
+        onStatistics = { onStatistics(state.date) },
         onGoals = onGoals,
         onAdd = { onAdd(state.date) },
         onEdit = onEdit,
@@ -163,7 +163,7 @@ fun DiaryScreen(
                     .padding(start = AppSpacing.screen, end = AppSpacing.screen, top = AppSpacing.screen, bottom = DiaryItemGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onStatistics) {
+                IconButton(onClick = { if (!slider.animating) onStatistics() }) {
                     Icon(AppIcons.ChartColumn, contentDescription = stringResource(R.string.diary_statistics))
                 }
                 IconButton(onClick = { slider.go(DateKeys.shift(state.date, -1)) }) {

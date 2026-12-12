@@ -358,6 +358,7 @@ private val hapticOptions = listOf(
     HapticEvent.Weight to R.string.haptics_weight,
     HapticEvent.Food to R.string.haptics_food,
     HapticEvent.Goal to R.string.haptics_goal,
+    HapticEvent.Period to R.string.haptics_period,
 )
 
 @Composable
