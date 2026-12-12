@@ -20,6 +20,7 @@ interface DiaryStore {
     fun filledDates(first: String, last: String): Flow<Set<String>>
     suspend fun entriesOn(date: String): List<DiaryEntry>
     suspend fun entry(id: String): DiaryEntry?
+    suspend fun entriesBetween(first: String, last: String): List<DiaryEntry>
     suspend fun allEntries(): List<DiaryEntry>
 
     /** Записи, которые ссылаются на позицию [foodId] вида [kind]. */
@@ -28,6 +29,7 @@ interface DiaryStore {
     suspend fun deleteEntry(id: String)
 
     suspend fun weight(date: String): WeightRecord?
+    suspend fun weightsBetween(first: String, last: String): List<WeightRecord>
     suspend fun allWeights(): List<WeightRecord>
     suspend fun putWeight(weight: WeightRecord)
     suspend fun deleteWeight(date: String)

@@ -1,0 +1,133 @@
+package app.kbzhulik.domain
+
+import java.time.LocalDate
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+
+class DiaryStatisticsTest {
+    private val store = InMemoryDiaryStore()
+    private val service = DiaryService(store)
+    private val product = ProductInput(name = "Тест", kcal = 100.0, protein = 10.0, fat = 0.0, carbs = 5.0)
+    private val calories = NutrientMetric.Calories
+    private val DiaryStatistics.kcal get() = nutrients.getValue(calories)
+
+    @Test
+    fun weekSpansYearsAndDistinguishesZeroFromGaps() = runTest {
+        val id = service.saveProduct(product)
+        service.addEntry("2025-12-29", FoodKind.Product, id, 100.0)
+        service.addEntry("2026-01-04", FoodKind.Product, id, 200.0)
+        service.setWeight("2026-01-01", 70.0)
+        val stats = service.loadStatistics("2026-01-01", StatisticsPeriod.Week, "2026-01-05")
+        assertEquals(7, stats.points.size)
+        assertEquals(100.0, stats.points.first().nutrients?.kcal)
+        assertEquals(200.0, stats.points.last().nutrients?.kcal)
+        assertNull(stats.points[3].nutrients)
+        assertEquals(70.0, stats.points[3].weightKg)
+        assertEquals(2, stats.foodDays)
+        assertEquals(150.0, stats.kcal.average)
+        assertEquals(100.0, stats.kcal.minimum)
+        assertEquals(200.0, stats.kcal.maximum)
+        assertEquals(0.0, stats.nutrients.getValue(NutrientMetric.Fat).average)
+        assertNull(stats.kcal.change)
+        assertNull(stats.kcal.goals.fraction)
+        assertNull(stats.weight.change)
+    }
+
+    @Test
+    fun leapYearUsesDailyValuesAndIndependentWeighings() = runTest {
+        val id = service.saveProduct(product)
+        service.addEntry("2024-01-01", FoodKind.Product, id, 100.0)
+        service.addEntry("2024-02-01", FoodKind.Product, id, 200.0)
+        service.addEntry("2024-02-29", FoodKind.Product, id, 300.0)
+        service.setWeight("2024-02-29", 69.0)
+        service.setWeight("2024-01-01", 72.0)
+        service.setWeight("2024-01-02", 72.0)
+        val stats = service.loadStatistics("2024-02-29", StatisticsPeriod.Year, "2025-01-01")
+        assertEquals(12, stats.points.size)
+        assertEquals(250.0, stats.points[1].nutrients?.kcal)
+        assertEquals(2, stats.points[1].foodDays)
+        assertEquals(200.0, stats.kcal.average)
+        assertEquals(71.0, stats.weight.average)
+        assertEquals(3, stats.weight.count)
+        assertEquals(-3.0, stats.weight.change)
+        assertEquals("2024-02-29", stats.weight.last?.date)
+        assertNull(stats.points[2].weightKg)
+    }
+
+    @Test
+    fun currentMonthCutsOffBothSidesAndSkipsFutureRecords() = runTest {
+        val id = service.saveProduct(product)
+        for ((date, grams) in listOf("2024-01-02" to 50.0, "2024-01-03" to 75.0,
+            "2024-02-02" to 150.0, "2024-02-03" to 250.0)) {
+            service.addEntry(date, FoodKind.Product, id, grams)
+        }
+        service.setWeight("2024-02-03", 70.0)
+        val stats = service.loadStatistics("2024-02-01", StatisticsPeriod.Month, "2024-02-02")
+        assertEquals(29, stats.points.size)
+        assertEquals(LocalDate.parse("2024-01-02"), stats.previous?.endInclusive)
+        assertEquals(100.0, stats.kcal.change)
+        assertEquals(1, stats.foodDays)
+        assertNull(stats.points[2].nutrients)
+        assertNull(stats.weight.average)
+        val full = service.loadStatistics("2024-02-01", StatisticsPeriod.Month, "2024-03-01")
+        assertEquals(LocalDate.parse("2024-01-31"), full.previous?.endInclusive)
+        assertEquals(62.5, full.kcal.previousAverage)
+    }
+
+    @Test
+    fun weightOnlyAndShortPreviousMonth() = runTest {
+        service.setWeight("2024-03-25", 67.5)
+        val stats = service.loadStatistics("2024-03-01", StatisticsPeriod.Month, "2024-03-30")
+        assertEquals(LocalDate.parse("2024-02-29"), stats.previous?.endInclusive)
+        assertEquals(67.5, stats.weight.average)
+        assertNull(stats.weight.change)
+        assertTrue(stats.nutrients.values.all { it.average == null })
+        val future = service.loadStatistics("2024-03-01", StatisticsPeriod.Month, "2024-02-01")
+        assertNull(future.included)
+        assertNull(future.previous)
+        assertEquals(0, future.weight.count)
+    }
+
+    @Test
+    fun historyIncludesEarlierConditionsAndSeparatesToday() = runTest {
+        val id = service.saveProduct(product)
+        for (day in 1..6) service.addEntry("2026-06-0$day", FoodKind.Product, id, 100.0)
+        service.setGoal(calories, GoalCondition(GoalMode.Minimum, lower = 100.0), "2026-05-01")
+        service.setGoal(calories, GoalCondition(GoalMode.None), "2026-06-03")
+        service.setGoal(calories, GoalCondition(GoalMode.Maximum, upper = 99.99), "2026-06-04")
+        service.setGoal(calories, GoalCondition(GoalMode.Range, 90.0, 100.0), "2026-06-05")
+        val stats = service.loadStatistics("2026-06-01", StatisticsPeriod.Week, "2026-06-06")
+        assertEquals(GoalResults(3, 4), stats.kcal.goals)
+        assertEquals(0.75, stats.kcal.goals.fraction)
+        assertEquals(GoalStatus.Met, stats.today?.status(calories, completed = false))
+        assertNull(stats.nutrients.getValue(NutrientMetric.Protein).goals.fraction)
+        for (day in stats.days) assertEquals(service.goalsOn(day.date.toString()), day.goals)
+    }
+
+    @Test
+    fun reloadFollowsDiarySnapshotsDeletionAndImport() = runTest {
+        val date = "2026-06-01"
+        suspend fun load() = service.loadStatistics(date, StatisticsPeriod.Week, "2026-06-08")
+        val id = service.saveProduct(product)
+        val entry = service.addEntry(date, FoodKind.Product, id, 50.0)
+        assertEquals(50.0, load().kcal.average)
+        service.saveProduct(product.copy(id = id, kcal = 200.0))
+        store.putEntry(entry) // Устаревший снимок при наличии позиции.
+        assertEquals(100.0, load().kcal.average)
+        assertEquals(Nutrition.summarize(service.loadDay(date).entries), load().points.first().nutrients)
+        service.setGoal(calories, GoalCondition(GoalMode.Maximum, upper = 75.0), date)
+        assertEquals(GoalResults(0, 1), load().kcal.goals)
+        store.deleteProduct(id)
+        assertEquals(50.0, load().kcal.average)
+        assertEquals(GoalResults(1, 1), load().kcal.goals)
+        val backup = service.exportBackup()
+        service.deleteEntry(entry.id)
+        assertNull(load().kcal.average)
+        service.importBackup(backup)
+        assertEquals(50.0, load().kcal.average)
+        assertEquals(GoalResults(1, 1), load().kcal.goals)
+    }
+}

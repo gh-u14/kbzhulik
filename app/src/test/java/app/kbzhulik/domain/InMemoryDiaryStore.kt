@@ -53,6 +53,9 @@ class InMemoryDiaryStore : DiaryStore {
         entries.values.filter { it.date == date }.sortedWith(compareBy({ it.createdAt }, { it.id }))
 
     override suspend fun entry(id: String) = entries[id]
+    override suspend fun entriesBetween(first: String, last: String) =
+        entries.values.filter { it.date in first..last }.sortedWith(compareBy({ it.date }, { it.createdAt }, { it.id }))
+
     override suspend fun allEntries() = entries.values.toList()
 
     override suspend fun entriesOf(kind: FoodKind, foodId: String) =
@@ -67,6 +70,9 @@ class InMemoryDiaryStore : DiaryStore {
     }
 
     override suspend fun weight(date: String) = weights[date]
+    override suspend fun weightsBetween(first: String, last: String) =
+        weights.values.filter { it.date in first..last }.sortedBy { it.date }
+
     override suspend fun allWeights() = weights.values.toList()
     override suspend fun putWeight(weight: WeightRecord) {
         weights[weight.date] = weight

@@ -75,6 +75,9 @@ interface DiaryDao {
     @Query("SELECT * FROM diary_entries WHERE id = :id")
     suspend fun get(id: String): DiaryEntryEntity?
 
+    @Query("SELECT * FROM diary_entries WHERE date BETWEEN :first AND :last ORDER BY date, createdAt, id")
+    suspend fun between(first: String, last: String): List<DiaryEntryEntity>
+
     @Query("SELECT * FROM diary_entries")
     suspend fun all(): List<DiaryEntryEntity>
 
@@ -98,6 +101,9 @@ interface DiaryDao {
 interface WeightDao {
     @Query("SELECT * FROM weights WHERE date = :date")
     suspend fun get(date: String): WeightEntity?
+
+    @Query("SELECT * FROM weights WHERE date BETWEEN :first AND :last ORDER BY date")
+    suspend fun between(first: String, last: String): List<WeightEntity>
 
     @Query("SELECT * FROM weights")
     suspend fun all(): List<WeightEntity>

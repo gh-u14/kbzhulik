@@ -22,6 +22,7 @@ import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.domain.ProductInput
 import app.kbzhulik.domain.RecipeInput
 import app.kbzhulik.domain.RecipeIngredient
+import app.kbzhulik.domain.StatisticsPeriod
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
@@ -60,6 +61,29 @@ class RoomDiaryStoreTest {
             RecipeInput(name = "Каша", ingredients = listOf(RecipeIngredient(oatmeal, 80.0), RecipeIngredient(water, 220.0)), cookedWeightGrams = 250.0),
         )
         return oatmeal to recipe
+    }
+
+    @Test
+    fun statisticsIncludesBothBoundariesAndReloadsAfterRestore() = runTest {
+        val (_, recipe) = porridge()
+        val first = "2024-02-01"
+        val last = "2024-02-29"
+        for (day in listOf("2024-01-31", first, last, "2024-03-01")) {
+            service.addEntry(day, FoodKind.Recipe, recipe, 100.0)
+            service.setWeight(day, 70.0)
+        }
+        suspend fun load() = service.loadStatistics(first, StatisticsPeriod.Month, "2024-03-01")
+        val stats = load()
+        assertEquals(2, stats.foodDays)
+        assertEquals(2, stats.weight.count)
+        assertEquals(first, stats.weight.first?.date)
+        assertEquals(last, stats.weight.last?.date)
+        assertEquals(Nutrition.summarize(service.loadDay(last).entries), stats.points.last().nutrients)
+        val backup = service.exportBackup()
+        service.deleteEntry(service.loadDay(first).entries.single().id)
+        assertEquals(1, load().foodDays)
+        service.importBackup(backup)
+        assertEquals(stats, load())
     }
 
     @Test

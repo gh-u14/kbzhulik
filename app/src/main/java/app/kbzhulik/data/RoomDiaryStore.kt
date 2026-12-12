@@ -77,6 +77,9 @@ class RoomDiaryStore(private val db: AppDatabase) : DiaryStore {
 
     override suspend fun entry(id: String): DiaryEntry? = diary.get(id)?.toDomain()
 
+    override suspend fun entriesBetween(first: String, last: String) =
+        diary.between(first, last).map { it.toDomain() }
+
     override suspend fun allEntries(): List<DiaryEntry> = diary.all().map { it.toDomain() }
 
     override suspend fun entriesOf(kind: FoodKind, foodId: String): List<DiaryEntry> =
@@ -87,6 +90,9 @@ class RoomDiaryStore(private val db: AppDatabase) : DiaryStore {
     override suspend fun deleteEntry(id: String) = diary.delete(id)
 
     override suspend fun weight(date: String): WeightRecord? = weights.get(date)?.toDomain()
+
+    override suspend fun weightsBetween(first: String, last: String) =
+        weights.between(first, last).map { it.toDomain() }
 
     override suspend fun allWeights(): List<WeightRecord> = weights.all().map { it.toDomain() }
 
