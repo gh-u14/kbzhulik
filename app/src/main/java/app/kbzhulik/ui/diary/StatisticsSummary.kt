@@ -1,0 +1,103 @@
+package app.kbzhulik.ui.diary
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import app.kbzhulik.R
+import app.kbzhulik.domain.*
+import app.kbzhulik.ui.common.AppCard
+import app.kbzhulik.ui.theme.AppSpacing
+import java.time.LocalDate
+import kotlin.math.abs
+
+internal fun ClosedRange<LocalDate>.summaryDates(): String {
+    val first = start.format(statisticsDate)
+    return if (start == endInclusive) first else "$first – ${endInclusive.format(statisticsDate)}"
+}
+
+internal fun StatisticsMetric.signedChange(change: Double): String {
+    val magnitude = format(abs(change))
+    return when {
+        magnitude == format(0.0) -> magnitude
+        change < 0 -> "−$magnitude"
+        else -> "+$magnitude"
+    }
+}
+
+@Composable
+internal fun StatisticsSummary(data: DiaryStatistics, metric: StatisticsMetric, name: String) {
+    val dates = data.included ?: return
+    val unit = stringResource(metric.unit)
+    val missing = stringResource(R.string.value_unavailable)
+    @Composable
+    fun value(number: Double?, signed: Boolean = false): String {
+        if (number == null) return missing
+        val text = if (signed) metric.signedChange(number) else metric.format(number)
+        return stringResource(R.string.stats_value, text, unit)
+    }
+
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+            Text(
+                stringResource(R.string.stats_summary, name), Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(dates.summaryDates(), style = MaterialTheme.typography.bodyMedium)
+            val nutrient = metric.nutrient
+            if (nutrient == null) {
+                val weight = data.weight
+                SummaryRow(stringResource(R.string.stats_weight_mean), value(weight.average))
+                SummaryRow(stringResource(R.string.stats_count), weight.count.toString())
+                weight.first?.let {
+                    val label = if (weight.count == 1) R.string.stats_single else R.string.stats_first
+                    SummaryRow(stringResource(label, LocalDate.parse(it.date).format(statisticsDate)), value(it.kg))
+                }
+                weight.change?.let { change ->
+                    val last = requireNotNull(weight.last)
+                    SummaryRow(stringResource(R.string.stats_last, LocalDate.parse(last.date).format(statisticsDate)), value(last.kg))
+                    SummaryRow(stringResource(R.string.stats_weight_change), value(change, signed = true))
+                }
+            } else {
+                val stats = data.nutrients.getValue(nutrient)
+                SummaryRow(stringResource(R.string.stats_mean), value(stats.average))
+                SummaryRow(stringResource(R.string.stats_min), value(stats.minimum))
+                SummaryRow(stringResource(R.string.stats_max), value(stats.maximum))
+                SummaryRow(stringResource(R.string.stats_food_count), data.foodDays.toString())
+                HorizontalDivider()
+                data.previous?.let {
+                    SummaryRow(stringResource(R.string.stats_previous_mean, it.summaryDates()), value(stats.previousAverage))
+                }
+                SummaryRow(stringResource(R.string.stats_delta), value(stats.change, signed = true))
+                HorizontalDivider()
+                val goals = stats.goals
+                val rate = goals.fraction?.let {
+                    stringResource(R.string.stats_rate, goals.met, goals.eligible, Format.macro(it * 100).removeSuffix(",0"))
+                } ?: stringResource(R.string.stats_no_eligible)
+                SummaryRow(stringResource(R.string.stats_goal_rate), rate)
+                data.today?.let { today ->
+                    val actual = today.nutrients?.let(nutrient::valueIn)
+                    SummaryRow(
+                        stringResource(R.string.stats_today, goalCaption(today.goals[nutrient], unit)),
+                        if (actual == null) stringResource(R.string.stats_no_value) else value(actual),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SummaryRow(label: String, value: String) {
+    FlowRow(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(label, Modifier.padding(end = AppSpacing.group), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleSmall)
+    }
+}

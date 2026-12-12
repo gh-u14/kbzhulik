@@ -43,10 +43,10 @@ internal fun StatisticsPeriod.shift(date: LocalDate, step: Long): LocalDate = wh
 
 private val russian = Locale.forLanguageTag("ru")
 private val monthLabel = DateTimeFormatter.ofPattern("LLLL", russian)
-private val weekDate = DateTimeFormatter.ofPattern("dd.MM.yyyy", russian)
+internal val statisticsDate = DateTimeFormatter.ofPattern("dd.MM.yyyy", russian)
 
 internal fun StatisticsPeriod.caption(date: LocalDate): String = when (this) {
-    StatisticsPeriod.Week -> dates(date).run { "${start.format(weekDate)} – ${endInclusive.format(weekDate)}" }
+    StatisticsPeriod.Week -> dates(date).run { "${start.format(statisticsDate)} – ${endInclusive.format(statisticsDate)}" }
     StatisticsPeriod.Month -> "${date.format(monthLabel).replaceFirstChar { it.titlecase(russian) }} ${date.year}"
     StatisticsPeriod.Year -> date.year.toString()
 }
@@ -227,4 +227,5 @@ private fun StatisticsValues(
     val name = stringResource(metric.nutrient?.label ?: R.string.stats_mass)
     Text(stringResource(header, name, stringResource(metric.unit)), style = MaterialTheme.typography.titleMedium)
     StatisticsChart(data, metric, yearly, selection, pick, open)
+    StatisticsSummary(data, metric, name)
 }

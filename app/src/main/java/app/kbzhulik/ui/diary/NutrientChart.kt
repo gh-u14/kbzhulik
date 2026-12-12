@@ -33,7 +33,12 @@ internal fun List<ChartBar>.chartCeiling() = maxOf(1.0, maxOf {
 @Composable
 internal fun goalCaption(bar: ChartBar, unit: String): String {
     if (bar.mixed) return stringResource(R.string.stats_mixed_goal)
-    val goal = bar.goal ?: return stringResource(R.string.goals_none)
+    return goalCaption(bar.goal, unit)
+}
+
+@Composable
+internal fun goalCaption(goal: GoalCondition?, unit: String): String {
+    if (goal == null) return stringResource(R.string.goals_none)
     val mode = when (goal.mode) {
         GoalMode.Minimum -> R.string.goals_min
         GoalMode.Maximum -> R.string.goals_max

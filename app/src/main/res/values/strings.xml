@@ -344,5 +344,22 @@
   <string name="stats_days">%1$s по дням, %2$s</string>
   <string name="stats_months">%1$s · средние по месяцам, %2$s</string>
   <string name="stats_mass">Масса тела</string>
+  <string name="stats_summary">Сводка · %1$s</string>
+  <string name="stats_mean">Среднее за день</string>
+  <string name="stats_min">Минимум за день</string>
+  <string name="stats_max">Максимум за день</string>
+  <string name="stats_food_count">Дней с едой</string>
+  <string name="stats_previous_mean">Среднее за %1$s</string>
+  <string name="stats_delta">Изменение среднего</string>
+  <string name="stats_goal_rate">Выполнение цели за завершённые дни</string>
+  <string name="stats_rate">%1$d из %2$d (%3$s %%)</string>
+  <string name="stats_no_eligible">Нет завершённых дней с едой и заданной целью</string>
+  <string name="stats_today">Сегодня · %1$s</string>
+  <string name="stats_weight_mean">Средняя масса</string>
+  <string name="stats_count">Измерений</string>
+  <string name="stats_first">Первое · %1$s</string>
+  <string name="stats_last">Последнее · %1$s</string>
+  <string name="stats_single">Измерение · %1$s</string>
+  <string name="stats_weight_change">Изменение массы</string>
   <string name="stats_kg">кг</string>
 </resources>
