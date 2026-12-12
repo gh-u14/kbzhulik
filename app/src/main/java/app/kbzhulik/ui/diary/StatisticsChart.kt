@@ -1,0 +1,161 @@
+package app.kbzhulik.ui.diary
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import app.kbzhulik.R
+import app.kbzhulik.domain.*
+import app.kbzhulik.ui.common.AppCard
+import app.kbzhulik.ui.common.AppIcons
+import app.kbzhulik.ui.theme.AppSpacing
+import java.time.LocalDate
+
+internal data class ChartBar(
+    val date: LocalDate,
+    val value: Double?,
+    val goal: GoalCondition?,
+    val mixed: Boolean,
+)
+
+internal fun chartIndex(x: Float, width: Int, count: Int) =
+    (x / width.coerceAtLeast(1) * count).toInt().coerceIn(0, count - 1)
+
+@Composable
+internal fun StatisticsChart(
+    data: DiaryStatistics,
+    metric: StatisticsMetric,
+    yearly: Boolean,
+    selection: LocalDate,
+    pick: (LocalDate) -> Unit,
+    open: (LocalDate) -> Unit,
+) {
+    val bars = remember(data, metric) { data.bars(metric) }
+    val index = data.points.indexOfFirst { selection in it.dates }.coerceAtLeast(0)
+    val bar = bars[index]
+    val unit = stringResource(metric.unit)
+    val action = stringResource(if (yearly) R.string.stats_open_month else R.string.stats_open_day)
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(AppSpacing.cardPadding)) {
+            Plot(bars, metric, index, yearly) { pick(bars[it].date) }
+            if (metric.nutrient != null && bars.any { it.value == 0.0 }) {
+                Text(
+                    stringResource(R.string.stats_zero_hint), Modifier.padding(top = AppSpacing.group),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(enabled = index > 0, onClick = { pick(bars[index - 1].date) }) {
+                    Icon(AppIcons.ChevronLeft, stringResource(R.string.stats_prev_point))
+                }
+                Column(
+                    Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }.clickable(
+                        enabled = bar.date.year in 0..9999, role = Role.Button, onClickLabel = action,
+                    ) { open(bar.date) }.padding(vertical = AppSpacing.group),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        if (yearly) StatisticsPeriod.Month.caption(bar.date) else DateKeys.formatLong(bar.date.toString()),
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        bar.value?.let { stringResource(R.string.stats_value, metric.format(it), unit) }
+                            ?: stringResource(R.string.stats_no_value),
+                        style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
+                    )
+                    if (metric.nutrient != null) Text(
+                        goalCaption(bar, unit), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                    )
+                }
+                IconButton(enabled = index < bars.lastIndex, onClick = { pick(bars[index + 1].date) }) {
+                    Icon(AppIcons.ChevronRight, stringResource(R.string.stats_next_point))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Plot(
+    bars: List<ChartBar>,
+    metric: StatisticsMetric,
+    selected: Int,
+    yearly: Boolean,
+    pick: (Int) -> Unit,
+) {
+    val accent = metric.accent?.color() ?: MaterialTheme.colorScheme.primary
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val style = MaterialTheme.typography.labelSmall.copy(color = ink)
+    val measurer = rememberTextMeasurer()
+    val labels = remember(bars, yearly, style, measurer) {
+        bars.map { measurer.measure((if (yearly) it.date.monthValue else it.date.dayOfMonth).toString(), style) }
+    }
+    val scale = remember(metric, bars) {
+        if (metric == StatisticsMetric.Weight) bars.weightScale() else null
+    }
+    val ticks = remember(scale, measurer, style) {
+        scale?.ticks.orEmpty().map { measurer.measure(Format.macro(it), style) }
+    }
+    val gutter = with(LocalDensity.current) {
+        if (ticks.isEmpty()) 0.dp else ticks.maxOf { it.size.width }.toDp() + 6.dp
+    }
+    val onPick by rememberUpdatedState(pick)
+    Canvas(
+        Modifier.fillMaxWidth().height(192.dp).padding(start = gutter).pointerInput(bars.size) {
+            awaitEachGesture {
+                var change = awaitFirstDown()
+                // Захватываем жест с первого касания, до порога перелистывания периода.
+                while (change.pressed) {
+                    change.consume()
+                    onPick(chartIndex(change.position.x, size.width, bars.size))
+                    val id = change.id
+                    change = awaitPointerEvent().changes.firstOrNull { it.id == id } ?: break
+                }
+            }
+        },
+    ) {
+        val slot = size.width / bars.size
+        val bottom = size.height - labels.maxOf { it.size.height } - 8.dp.toPx()
+        val top = maxOf(8.dp.toPx(), (ticks.firstOrNull()?.size?.height ?: 0) / 2f)
+        ticks.forEachIndexed { i, label ->
+            val y = top + (bottom - top) * i / 2f
+            drawText(label, topLeft = Offset(-label.size.width - 6.dp.toPx(), y - label.size.height / 2f))
+        }
+        drawRect(accent.copy(alpha = 0.14f), Offset(selected * slot, 0f), Size(slot, bottom))
+        drawLine(ink.copy(alpha = 0.28f), Offset(0f, bottom), Offset(size.width, bottom))
+        if (scale == null) {
+            drawNutrients(bars, selected, slot, top, bottom, accent, ink)
+        } else {
+            drawWeight(bars, selected, slot, top, bottom, accent, ink, scale)
+        }
+        var next = 0f
+        labels.forEachIndexed { i, label ->
+            val x = ((i + 0.5f) * slot - label.size.width / 2f)
+                .coerceIn(0f, (size.width - label.size.width).coerceAtLeast(0f))
+            if (x >= next) {
+                drawText(label, topLeft = Offset(x, bottom + 8.dp.toPx()))
+                next = x + label.size.width + 6.dp.toPx()
+            }
+        }
+    }
+}

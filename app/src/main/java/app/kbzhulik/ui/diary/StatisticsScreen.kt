@@ -42,7 +42,6 @@ internal fun StatisticsPeriod.shift(date: LocalDate, step: Long): LocalDate = wh
 }
 
 private val russian = Locale.forLanguageTag("ru")
-private val dayLabel = DateTimeFormatter.ofPattern("d MMMM", russian)
 private val monthLabel = DateTimeFormatter.ofPattern("LLLL", russian)
 private val weekDate = DateTimeFormatter.ofPattern("dd.MM.yyyy", russian)
 
@@ -227,22 +226,5 @@ private fun StatisticsValues(
     val header = if (yearly) R.string.stats_months else R.string.stats_days
     val name = stringResource(metric.nutrient?.label ?: R.string.stats_mass)
     Text(stringResource(header, name, stringResource(metric.unit)), style = MaterialTheme.typography.titleMedium)
-    if (metric.nutrient != null) {
-        NutrientChart(data, metric, yearly, selection, pick, open)
-        return
-    }
-    AppCard(Modifier.fillMaxWidth()) {
-        data.points.forEachIndexed { index, point ->
-            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = AppSpacing.cardPadding))
-            Row(
-                Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
-                    .padding(horizontal = AppSpacing.cardPadding, vertical = AppSpacing.group),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val label = point.dates.start.format(if (yearly) monthLabel else dayLabel)
-                Text(label.replaceFirstChar { it.titlecase(russian) }, Modifier.weight(1f))
-                Text(metric.value(point)?.let(metric::format) ?: stringResource(R.string.value_unavailable))
-            }
-        }
-    }
+    StatisticsChart(data, metric, yearly, selection, pick, open)
 }
