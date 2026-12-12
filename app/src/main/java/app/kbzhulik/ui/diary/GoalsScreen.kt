@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -134,7 +136,17 @@ private fun GoalCard(
     ) {
         Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(metric.label), Modifier.padding(end = AppSpacing.group), style = MaterialTheme.typography.titleMedium)
+                Row(
+                    Modifier.padding(end = AppSpacing.group),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.related),
+                ) {
+                    Text(stringResource(metric.label), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium)
+                    progress.status.descriptionRes?.let { label ->
+                        val description = stringResource(label)
+                        GoalSign(progress.status, Modifier.size(16.dp).semantics { contentDescription = description })
+                    }
+                }
                 Text(
                     stringResource(if (hasGoal) R.string.edit else R.string.goals_set),
                     style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,

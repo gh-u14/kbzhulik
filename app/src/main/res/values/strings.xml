@@ -269,7 +269,7 @@
 
     <string name="diary_goal_signs">Показывать обозначения достижения целей</string>
     <string name="haptics_goal">Достижение цели</string>
-    <string name="goals_legend">Обозначения в дневнике</string>
+    <string name="goals_legend">Обозначения целей</string>
     <string name="goal_met">Цель достигнута</string>
     <string name="goal_above">Превышение менее чем на 20 %</string>
     <string name="goal_far_above">Превышение на 20 % или больше</string>

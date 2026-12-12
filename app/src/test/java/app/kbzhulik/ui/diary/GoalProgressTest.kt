@@ -25,11 +25,23 @@ class GoalProgressTest {
     }
 
     @Test
+    fun cardSignsMatchDiaryForSelectedDate() {
+        for (condition in listOf(maximum, range, GoalCondition(GoalMode.Minimum, lower = 100.0), GoalCondition(GoalMode.None))) {
+            for (completed in listOf(true, false)) {
+                for (value in listOf(null, 0.0, 95.0, 100.0, 105.0, 119.9, 120.0, 150.0)) {
+                    val expected = GoalAssessment.status(condition, value ?: 0.0, value != null, completed)
+                    assertEquals(expected, goalProgress(condition, value, completed).status)
+                }
+            }
+        }
+    }
+
+    @Test
     fun minimumCapsFillAndKeepsSurplus() {
         val minimum = GoalCondition(GoalMode.Minimum, lower = 100.0)
         assertEquals(GoalProgress(0.5f, null, R.string.goals_to_min, 50.0), goalProgress(minimum, 50.0, false))
         assertEquals(R.string.goals_min_met, goalProgress(minimum, 100.0, false).message)
-        assertEquals(GoalProgress(1f, null, R.string.goals_over_min, 7.0), goalProgress(minimum, 107.0, false))
+        assertEquals(GoalProgress(1f, null, R.string.goals_over_min, 7.0, GoalStatus.Met), goalProgress(minimum, 107.0, false))
     }
 
     @Test
@@ -38,7 +50,7 @@ class GoalProgressTest {
         for (value in listOf(75.0, 100.0)) {
             assertEquals(R.string.goals_in_range, goalProgress(range, value, false).message)
         }
-        assertEquals(GoalProgress(1f, 0.75f, R.string.goals_over_range, 20.0), goalProgress(range, 120.0, true))
+        assertEquals(GoalProgress(1f, 0.75f, R.string.goals_over_range, 20.0, GoalStatus.FarAbove), goalProgress(range, 120.0, true))
         assertEquals(1f, goalProgress(range.copy(lower = 100.0), 100.0, false).marker)
     }
 
