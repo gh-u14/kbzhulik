@@ -31,14 +31,19 @@ class ThemePreferencesTest {
         val prefs = preferences()
         val settings = ThemePreferences(prefs)
         assertTrue(settings.goalLines.value)
+        assertTrue(settings.goalSigns.value)
         for (position in AccentPosition.entries) {
             settings.setAccentPosition(position)
             for (enabled in listOf(false, true)) {
                 settings.setGoalLines(enabled)
-                val restored = ThemePreferences(prefs)
-                assertEquals(enabled, restored.goalLines.value)
-                assertEquals(position, restored.accentPosition.value)
-                assertTrue(restored.coloredFoodIcons.value)
+                for (signs in listOf(false, true)) {
+                    settings.setGoalSigns(signs)
+                    val restored = ThemePreferences(prefs)
+                    assertEquals(signs, restored.goalSigns.value)
+                    assertEquals(enabled, restored.goalLines.value)
+                    assertEquals(position, restored.accentPosition.value)
+                    assertTrue(restored.coloredFoodIcons.value)
+                }
             }
         }
     }

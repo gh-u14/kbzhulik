@@ -18,8 +18,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
-import app.kbzhulik.data.HapticEvent
-import app.kbzhulik.ui.common.haptic
+import app.kbzhulik.ui.common.addFeedback
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.Format
@@ -36,7 +35,7 @@ fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () ->
     val view = LocalView.current
     LaunchedEffect(state.done) {
         if (state.done) {
-            if (viewModel.consumeAddFeedback()) view.haptic(HapticEvent.Food)
+            if (viewModel.consumeAddFeedback()) view.addFeedback(state.goalReached)
             onDone()
         }
     }

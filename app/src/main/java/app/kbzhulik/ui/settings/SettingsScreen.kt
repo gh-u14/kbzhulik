@@ -326,10 +326,12 @@ fun DiaryCardsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
 @Composable
 fun DiarySettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+    val signs by viewModel.goalSigns.collectAsStateWithLifecycle()
     val enabled by viewModel.goalLines.collectAsStateWithLifecycle()
     FlowScreen(stringResource(R.string.nav_diary), onBack) {
         AppCard(Modifier.fillMaxWidth()) {
             SettingsSwitch(R.string.diary_goal_lines, enabled, viewModel::setGoalLines)
+            SettingsSwitch(R.string.diary_goal_signs, signs, viewModel::setGoalSigns)
         }
     }
 }
@@ -353,6 +355,7 @@ private val hapticOptions = listOf(
     HapticEvent.Day to R.string.haptics_day,
     HapticEvent.Weight to R.string.haptics_weight,
     HapticEvent.Food to R.string.haptics_food,
+    HapticEvent.Goal to R.string.haptics_goal,
 )
 
 @Composable

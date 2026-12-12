@@ -7,6 +7,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.LocalView
+import app.kbzhulik.data.HapticEvent
+import app.kbzhulik.ui.common.haptic
 import app.kbzhulik.R
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.ui.common.CenteredMessage
@@ -24,7 +27,13 @@ fun EntryEditorScreen(
     onPickOther: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.done) { if (state.done) onDone() }
+    val view = LocalView.current
+    LaunchedEffect(state.done) {
+        if (state.done) {
+            if (viewModel.consumeGoalFeedback()) view.haptic(HapticEvent.Goal)
+            onDone()
+        }
+    }
 
     val entry = state.entry
     FlowScreen(

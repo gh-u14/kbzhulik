@@ -98,8 +98,26 @@ internal fun GoalsScreen(date: String, service: DiaryService, onToday: (String) 
                         onEdit = { editing = nutrient },
                     )
                 }
+                GoalLegend()
                 if (date != today) SecondaryButton(stringResource(R.string.goals_today), { onToday(DateKeys.today()) })
             }
+        }
+    }
+}
+
+@Composable
+private fun GoalLegend() {
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+            Text(stringResource(R.string.goals_legend), style = MaterialTheme.typography.titleMedium)
+            GoalStatus.entries.forEach { status ->
+                val label = status.descriptionRes ?: return@forEach
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+                    GoalSign(status, Modifier.size(16.dp))
+                    Text(stringResource(label), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Text(stringResource(R.string.goal_limit_hint), style = MaterialTheme.typography.bodySmall)
         }
     }
 }

@@ -68,6 +68,9 @@ import app.kbzhulik.domain.BodyWeight
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.Format
+import androidx.compose.ui.platform.LocalWindowInfo
+import app.kbzhulik.domain.GoalAssessment
+import app.kbzhulik.domain.GoalStatus
 import app.kbzhulik.domain.GoalCondition
 import app.kbzhulik.domain.NutrientMetric
 import app.kbzhulik.domain.Nutrients
@@ -96,11 +99,20 @@ fun DiaryRoute(viewModel: DiaryViewModel, onGoals: (String) -> Unit, onAdd: (dat
     val state by viewModel.state.collectAsStateWithLifecycle()
     val view = LocalView.current
     val preferences = LocalContext.current.appContainer.themePreferences
+    var deleteFeedback by remember { mutableStateOf(false) }
+    if (deleteFeedback && state.pendingDelete == null && LocalWindowInfo.current.isWindowFocused) {
+        LaunchedEffect(view) {
+            deleteFeedback = false
+            view.haptic(HapticEvent.Goal)
+        }
+    }
+    val goalSigns by preferences.goalSigns.collectAsStateWithLifecycle()
     val goalLines by preferences.goalLines.collectAsStateWithLifecycle()
     val compactCards by preferences.compactCards.collectAsStateWithLifecycle()
     DiaryScreen(
         compactCards = compactCards,
         goalLines = goalLines,
+        goalSigns = goalSigns,
         state = state,
         onPrepare = viewModel::prepare,
         onPickDate = { if (viewModel.setDate(it)) view.haptic(HapticEvent.Day) },
@@ -111,7 +123,7 @@ fun DiaryRoute(viewModel: DiaryViewModel, onGoals: (String) -> Unit, onAdd: (dat
         onEdit = onEdit,
         onRequestDelete = viewModel::requestDelete,
         onCancelDelete = viewModel::cancelDelete,
-        onConfirmDelete = viewModel::confirmDelete,
+        onConfirmDelete = { viewModel.confirmDelete { deleteFeedback = true } },
         onPickWeight = viewModel::pickWeight,
         onRetry = viewModel::retry,
     )
@@ -134,6 +146,7 @@ fun DiaryScreen(
     onPickWeight: (Double) -> Unit,
     onRetry: () -> Unit,
     goalLines: Boolean = true,
+    goalSigns: Boolean = true,
 ) {
     var showPicker by rememberSaveable { mutableStateOf(false) }
     val slider = rememberDaySlider(state.date, onPrepare, onPickDate)
@@ -205,8 +218,15 @@ fun DiaryScreen(
                 header = {
                     Box(Modifier.fillMaxWidth().padding(top = dateHeight).padding(horizontal = AppSpacing.screen)) {
                         if (page != null && !page.loadFailed) {
+                            val totals = remember(page.entries) { Nutrition.summarize(page.entries) }
+                            val statuses = remember(page.entries, page.goals, state.today, date, goalSigns) {
+                                if (!goalSigns) null else page.goals.mapValues { (metric, condition) ->
+                                    GoalAssessment.status(condition, metric.valueIn(totals), page.entries.isNotEmpty(), date < state.today)
+                                }
+                            }
                             DayTotalsRow(
-                                nutrients = remember(page.entries) { Nutrition.summarize(page.entries) },
+                                nutrients = totals,
+                                statuses = statuses,
                                 goals = if (goalLines) page.goals else emptyMap(),
                                 animateTotals = page.animateTotals && date == state.date && slider.target == date,
                                 weightKg = page.storedWeightKg,
@@ -345,6 +365,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
  */
 @Composable
 private fun DayTotalsRow(
+    statuses: Map<NutrientMetric, GoalStatus>?,
     goals: Map<NutrientMetric, GoalCondition>,
     animateTotals: Boolean,
     nutrients: Nutrients,
@@ -358,6 +379,7 @@ private fun DayTotalsRow(
         DaySummary(
             nutrients, weightKg, onWeightClick = { open = true }, onNutrientsClick = onNutrientsClick,
             goals = goals,
+            statuses = statuses,
             displayed = displayedTotals(nutrients, animateTotals),
         )
         weightErrorRes?.let { error ->
@@ -414,6 +436,7 @@ internal fun DaySummary(
     onNutrientsClick: (() -> Unit)? = null,
     displayed: Nutrients = nutrients,
     goals: Map<NutrientMetric, GoalCondition> = emptyMap(),
+    statuses: Map<NutrientMetric, GoalStatus>? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val cellWidth = (maxWidth - SummaryGap * 4) / 5
@@ -427,6 +450,7 @@ internal fun DaySummary(
                 containerColor = chip,
                 displayed = displayed,
                 goals = goals,
+                statuses = statuses,
             )
             val shape = MaterialTheme.shapes.small
             val colors = CardDefaults.cardColors(containerColor = chip)

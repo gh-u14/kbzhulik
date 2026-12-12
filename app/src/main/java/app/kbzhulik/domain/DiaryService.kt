@@ -315,6 +315,31 @@ class DiaryService(
 
     // ---------- дневник ----------
 
+    private fun localToday() = DateKeys.format(Instant.ofEpochMilli(now()).atZone(ZoneId.systemDefault()).toLocalDate())
+
+    /** Сравниваем только два фактических состояния одной правки, включая возврат из превышения. */
+    internal suspend fun changeEntryAndCheckGoals(date: String, change: suspend () -> Unit): Boolean {
+        if (date != localToday()) {
+            change()
+            return false
+        }
+        return store.transaction {
+            val goals = goalsOn(date).filterValues { it.mode != GoalMode.None }
+            suspend fun met(): Set<NutrientMetric> {
+                if (goals.isEmpty()) return emptySet()
+                val entries = loadDay(date).entries
+                if (entries.isEmpty()) return emptySet()
+                val totals = Nutrition.summarize(entries)
+                return goals.filter { (metric, condition) ->
+                    GoalAssessment.status(condition, metric.valueIn(totals), hasFood = true, isCompletedDay = false) == GoalStatus.Met
+                }.keys
+            }
+            val before = met()
+            change()
+            date == localToday() && met().any { it !in before }
+        }
+    }
+
     suspend fun loadDay(date: String): DayData {
         val current = foods()
         return DayData(
@@ -404,7 +429,7 @@ class DiaryService(
     suspend fun setGoal(
         metric: NutrientMetric,
         condition: GoalCondition,
-        date: String = DateKeys.format(Instant.ofEpochMilli(now()).atZone(ZoneId.systemDefault()).toLocalDate()),
+        date: String = localToday(),
     ) {
         if (!DateKeys.isValid(date)) throw DomainException(DomainError.InvalidDate)
         if (!condition.isValid()) throw DomainException(DomainError.InvalidGoal)

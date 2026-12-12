@@ -16,6 +16,35 @@ class NutrientGoalsTest {
     private val noGoal = GoalCondition(GoalMode.None)
 
     @Test
+    fun onlyNewlyMetGoalsAfterTodaysChangeTriggerFeedback() = runTest {
+        val today = "2026-12-12"
+        val yesterday = "2026-12-11"
+        val noon = LocalDate.parse(today).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant()
+        val service = DiaryService(InMemoryDiaryStore(), now = { noon.toEpochMilli() })
+        val id = service.saveProduct(ProductInput(name = "Тест", kcal = 100.0, protein = 10.0, fat = 0.0, carbs = 0.0))
+        service.setGoal(NutrientMetric.Calories, maximum, yesterday)
+        service.setGoal(NutrientMetric.Protein, GoalCondition(GoalMode.Minimum, lower = 10.0), yesterday)
+        suspend fun add(date: String, grams: Double) = service.changeEntryAndCheckGoals(date) {
+            service.addEntry(date, FoodKind.Product, id, grams)
+        }
+        assertEquals(false, add(yesterday, 100.0))
+        assertEquals(true, add(today, 100.0))
+        val entry = service.loadDay(today).entries.single()
+        suspend fun edit(grams: Double) = service.changeEntryAndCheckGoals(today) {
+            service.updateEntry(entry.id, grams)
+        }
+        assertEquals(false, edit(100.0))
+        assertEquals(false, edit(95.0))
+        service.setGoal(NutrientMetric.Protein, noGoal)
+        assertEquals(false, edit(125.0))
+        assertEquals(true, edit(100.0))
+        assertEquals(false, add(today, 25.0))
+        val extra = service.loadDay(today).entries.single { it.id != entry.id }
+        assertEquals(true, service.changeEntryAndCheckGoals(today) { service.deleteEntry(extra.id) })
+        assertEquals(false, service.changeEntryAndCheckGoals(today) { service.deleteEntry(entry.id) })
+    }
+
+    @Test
     fun changesAreIndependentAndOnlyApplyFromTheirLocalDate() = runTest {
         val store = InMemoryDiaryStore()
         val zone = ZoneId.systemDefault()
@@ -118,6 +147,11 @@ class NutrientGoalsTest {
         fun status(condition: GoalCondition?, value: Double, completed: Boolean = false, food: Boolean = true) =
             GoalAssessment.status(condition, value, food, completed)
 
+        assertEquals(GoalStatus.Unrated, status(maximum, 95.0))
+        assertEquals(GoalStatus.Met, status(maximum, 95.0, completed = true))
+        assertEquals(GoalStatus.Above, status(maximum, 105.0))
+        assertEquals(GoalStatus.Above, status(maximum, 119.9))
+        assertEquals(GoalStatus.Met, status(minimum, 150.0))
         assertEquals(GoalStatus.Unrated, status(null, 100.0))
         assertEquals(GoalStatus.Unrated, status(noGoal, 100.0))
         assertEquals(GoalStatus.Unrated, status(maximum, 0.0, completed = true, food = false))

@@ -21,6 +21,10 @@ internal object AppIcons {
         FoodKind.Recipe -> ChefHat
     }
 
+    val GoalMet by lazy { icon("GoalMet", "M3 12l6 6L21 5", strokeWidth = 3.5f) }
+    val GoalAbove by lazy { icon("GoalAbove", "M12 3v11 M12 20v0.1", strokeWidth = 4f) }
+    val GoalFarAbove by lazy { icon("GoalFarAbove", "M7 3v11 M7 20v0.1 M17 3v11 M17 20v0.1", strokeWidth = 4f) }
+
     val Notebook by lazy {
         icon(
             "Notebook",
@@ -204,6 +208,7 @@ internal object AppIcons {
         name: String,
         vararg paths: String,
         autoMirror: Boolean = false,
+        strokeWidth: Float = 2f,
     ): ImageVector = ImageVector.Builder(
         name = name,
         defaultWidth = Standard,
@@ -215,7 +220,7 @@ internal object AppIcons {
         addPath(
             pathData = PathParser().parsePathString(paths.joinToString(" ")).toNodes(),
             stroke = SolidColor(Color.Black),
-            strokeLineWidth = 2f,
+            strokeLineWidth = strokeWidth,
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round,
         )

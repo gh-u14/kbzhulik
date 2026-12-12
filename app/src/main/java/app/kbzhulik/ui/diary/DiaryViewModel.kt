@@ -181,13 +181,14 @@ class DiaryViewModel(
 
     fun cancelDelete() = _state.update { it.copy(pendingDelete = null) }
 
-    fun confirmDelete() {
+    fun confirmDelete(onGoalReached: () -> Unit = {}) {
         val entry = _state.value.pendingDelete ?: return
         lock.run {
-            attempt { service.deleteEntry(entry.id) }
-                .onSuccess {
+            attempt { service.changeEntryAndCheckGoals(entry.date) { service.deleteEntry(entry.id) } }
+                .onSuccess { reached ->
                     _state.update { it.copy(pendingDelete = null) }
                     refresh(entryChanged = entry.date == _state.value.date)
+                    if (reached) onGoalReached()
                 }
                 .onFailure {
                     _state.update { it.copy(pendingDelete = null) }

@@ -107,6 +107,9 @@ class SettingsViewModel(
 
     fun setAccentPosition(position: AccentPosition) = theme.setAccentPosition(position)
 
+    val goalSigns = theme.goalSigns
+    fun setGoalSigns(enabled: Boolean) = theme.setGoalSigns(enabled)
+
     val goalLines = theme.goalLines
     fun setGoalLines(enabled: Boolean) = theme.setGoalLines(enabled)
 

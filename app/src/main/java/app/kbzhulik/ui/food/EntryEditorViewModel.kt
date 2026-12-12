@@ -49,6 +49,7 @@ data class EntryEditorUiState(
     @StringRes val formError: Int? = null,
     val busy: Boolean = false,
     val done: Boolean = false,
+    val goalReached: Boolean = false,
 ) {
     val activeUnit: Double?
         get() = selection?.shareGrams ?: unitGrams
@@ -172,6 +173,14 @@ class EntryEditorViewModel(
         )
     }
 
+    private var feedbackSent = false
+
+    fun consumeGoalFeedback(): Boolean {
+        if (!_state.value.goalReached || feedbackSent) return false
+        feedbackSent = true
+        return true
+    }
+
     fun submit() {
         if (_state.value.done) return
         lock.run {
@@ -191,8 +200,9 @@ class EntryEditorViewModel(
                 }
                 is ValidationResult.Valid -> {
                     val food = if (current.foodChanged) current.selection?.let { FoodRef(it.kind, it.id) } else null
-                    attempt { service.updateEntry(entry.id, parsed.value, food) }
-                        .onSuccess { _state.update { it.copy(done = true) } }
+                    attempt {
+                        service.changeEntryAndCheckGoals(entry.date) { service.updateEntry(entry.id, parsed.value, food) }
+                    }.onSuccess { reached -> _state.update { it.copy(done = true, goalReached = reached) } }
                         .onFailure { error -> _state.update { it.copy(formError = error.messageRes(R.string.entry_save_failed)) } }
                 }
             }

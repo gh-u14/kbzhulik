@@ -35,6 +35,7 @@ data class PortionUiState(
     @StringRes val formError: Int? = null,
     val busy: Boolean = false,
     val done: Boolean = false,
+    val goalReached: Boolean = false,
 ) {
     val preview: Nutrients?
         get() {
@@ -120,8 +121,9 @@ class PortionViewModel(
                     )
                 }
                 is ValidationResult.Valid -> {
-                    attempt { service.addEntry(date, food.kind, food.id, parsed.value) }
-                        .onSuccess { _state.update { it.copy(done = true) } }
+                    attempt {
+                        service.changeEntryAndCheckGoals(date) { service.addEntry(date, food.kind, food.id, parsed.value) }
+                    }.onSuccess { reached -> _state.update { it.copy(done = true, goalReached = reached) } }
                         .onFailure { error -> _state.update { it.copy(formError = error.messageRes(R.string.entry_save_failed)) } }
                 }
             }
