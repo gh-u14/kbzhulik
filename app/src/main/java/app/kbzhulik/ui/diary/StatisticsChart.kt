@@ -29,6 +29,11 @@ import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.theme.AppSpacing
 import java.time.LocalDate
 
+internal data class ChartScale(val center: Double, val halfSpan: Double) {
+    val ticks = listOf(center + halfSpan, center, center - halfSpan)
+    fun fraction(value: Double) = 0.5 + (value - center) / (2 * halfSpan)
+}
+
 internal data class ChartBar(
     val date: LocalDate,
     val value: Double?,
@@ -111,13 +116,14 @@ private fun Plot(
         bars.map { measurer.measure((if (yearly) it.date.monthValue else it.date.dayOfMonth).toString(), style) }
     }
     val scale = remember(metric, bars) {
-        if (metric == StatisticsMetric.Weight) bars.weightScale() else null
+        if (metric == StatisticsMetric.Weight) bars.weightScale() else bars.nutrientScale(metric)
     }
-    val ticks = remember(scale, measurer, style) {
-        scale?.ticks.orEmpty().map { measurer.measure(Format.macro(it), style) }
+    scale ?: return
+    val ticks = remember(scale, metric, measurer, style) {
+        scale.ticks.map { measurer.measure(metric.format(it), style) }
     }
     val gutter = with(LocalDensity.current) {
-        if (ticks.isEmpty()) 0.dp else ticks.maxOf { it.size.width }.toDp() + 6.dp
+        ticks.maxOf { it.size.width }.toDp() + 6.dp
     }
     val onPick by rememberUpdatedState(pick)
     Canvas(
@@ -136,15 +142,18 @@ private fun Plot(
     ) {
         val slot = size.width / bars.size
         val bottom = size.height - labels.maxOf { it.size.height } - 8.dp.toPx()
-        val top = maxOf(8.dp.toPx(), (ticks.firstOrNull()?.size?.height ?: 0) / 2f)
+        val top = maxOf(8.dp.toPx(), ticks.first().size.height / 2f)
         ticks.forEachIndexed { i, label ->
             val y = top + (bottom - top) * i / 2f
+            if (i < ticks.lastIndex) {
+                drawLine(ink.copy(alpha = 0.2f), Offset(0f, y), Offset(size.width, y))
+            }
             drawText(label, topLeft = Offset(-label.size.width - 6.dp.toPx(), y - label.size.height / 2f))
         }
         drawRect(accent.copy(alpha = 0.14f), Offset(selected * slot, 0f), Size(slot, bottom))
         drawLine(ink.copy(alpha = 0.28f), Offset(0f, bottom), Offset(size.width, bottom))
-        if (scale == null) {
-            drawNutrients(bars, selected, slot, top, bottom, accent, ink)
+        if (metric.nutrient != null) {
+            drawNutrients(bars, selected, slot, top, bottom, accent, ink, scale)
         } else {
             drawWeight(bars, selected, slot, top, bottom, accent, ink, scale)
         }

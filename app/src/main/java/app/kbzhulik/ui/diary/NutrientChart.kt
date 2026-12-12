@@ -11,6 +11,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.kbzhulik.R
 import app.kbzhulik.domain.*
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
 
 internal fun DiaryStatistics.bars(metric: StatisticsMetric): List<ChartBar> {
     val nutrient = metric.nutrient ?: return points.map {
@@ -29,6 +33,15 @@ internal fun DiaryStatistics.bars(metric: StatisticsMetric): List<ChartBar> {
 internal fun List<ChartBar>.chartCeiling() = maxOf(1.0, maxOf {
     maxOf(it.value ?: 0.0, it.goal?.upper ?: it.goal?.lower ?: 0.0)
 })
+
+internal fun List<ChartBar>.nutrientScale(metric: StatisticsMetric): ChartScale {
+    val half = chartCeiling() / 2
+    // Две значащие цифры шага, но не мельче единицы отображения.
+    val precision = if (metric == StatisticsMetric.Calories) 1.0 else 0.1
+    val unit = maxOf(precision, 10.0.pow(floor(log10(half)) - 1))
+    val step = ceil(half / unit) * unit
+    return ChartScale(step, step)
+}
 
 @Composable
 internal fun goalCaption(bar: ChartBar, unit: String): String {
@@ -51,10 +64,10 @@ internal fun goalCaption(goal: GoalCondition?, unit: String): String {
 
 internal fun DrawScope.drawNutrients(
     bars: List<ChartBar>, selected: Int, slot: Float, top: Float, bottom: Float, accent: Color, ink: Color,
+    scale: ChartScale,
 ) {
-    val ceiling = bars.chartCeiling()
     val width = minOf(slot * 0.72f, 32.dp.toPx())
-    fun y(value: Double) = bottom - (bottom - top) * (value / ceiling).toFloat()
+    fun y(value: Double) = bottom - (bottom - top) * scale.fraction(value).toFloat()
     bars.forEachIndexed { i, bar ->
         val x = (i + 0.5f) * slot
         when (bar.value) {

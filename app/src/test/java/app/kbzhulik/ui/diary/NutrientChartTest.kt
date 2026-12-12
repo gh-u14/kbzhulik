@@ -51,6 +51,29 @@ class NutrientChartTest {
     }
 
     @Test
+    fun axisFitsGoalsAndUsesTheSamePositionsAsBars() {
+        val goal = GoalCondition(GoalMode.Maximum, upper = 2141.0)
+        val bars = listOf(ChartBar(date, 1100.0, goal, false))
+        val scale = bars.nutrientScale(StatisticsMetric.Calories)
+        assertEquals(listOf("2200", "1100", "0"), scale.ticks.map(StatisticsMetric.Calories::format))
+        assertEquals(listOf(1.0, 0.5, 0.0), scale.ticks.map(scale::fraction))
+        assertTrue(scale.fraction(2141.0) < 1.0)
+    }
+
+    @Test
+    fun zeroAndSmallValuesKeepThreeDistinctLabels() {
+        for (metric in StatisticsMetric.entries.filter { it.nutrient != null }) {
+            val bars = listOf(ChartBar(date, 0.0, null, false))
+            val ticks = bars.nutrientScale(metric).ticks.map(metric::format)
+            val expected = if (metric == StatisticsMetric.Calories) listOf("2", "1", "0")
+                else listOf("1,0", "0,5", "0,0")
+            assertEquals(expected, ticks)
+        }
+        val grams = listOf(ChartBar(date, 12.5, null, false)).nutrientScale(StatisticsMetric.Protein)
+        assertEquals(listOf("12,6", "6,3", "0,0"), grams.ticks.map(StatisticsMetric.Protein::format))
+    }
+
+    @Test
     fun yearlyBarsUseDailyMeanAndOnlyUniformGoals() {
         val bars = snapshot(StatisticsPeriod.Year).bars(StatisticsMetric.Calories)
         assertEquals(12, bars.size)
