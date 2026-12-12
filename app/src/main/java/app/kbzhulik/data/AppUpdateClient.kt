@@ -13,6 +13,7 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
+import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -45,6 +46,7 @@ class AppUpdateClient(
         val target = File(directory, APK_NAME)
         if (part.exists() && !part.delete()) throw IOException("Не удалось очистить временный файл")
         try {
+            val digest = MessageDigest.getInstance("SHA-256")
             openStream(release.apkUrl, "application/vnd.android.package-archive, application/octet-stream, */*") { connection ->
                 val length = connection.contentLengthLong
                 if (length > AppUpdate.MAX_APK_BYTES) throw IOException("APK слишком большой")
@@ -61,6 +63,7 @@ class AppUpdateClient(
                             readTotal += count
                             if (readTotal > AppUpdate.MAX_APK_BYTES) throw IOException("APK слишком большой")
                             output.write(buffer, 0, count)
+                            digest.update(buffer, 0, count)
                             if (length > 0) {
                                 val percent = ((readTotal * 100) / length).toInt().coerceIn(0, 100)
                                 if (percent != lastPercent) {
@@ -72,7 +75,9 @@ class AppUpdateClient(
                     }
                 }
             }
-            if (!verifyApk(part, release)) throw InvalidUpdateException()
+            if (!AppUpdate.matchesDigest(release, digest.digest()) || !verifyApk(part, release)) {
+                throw InvalidUpdateException()
+            }
             if (target.exists() && !target.delete()) throw IOException("Не удалось заменить APK")
             if (!part.renameTo(target)) throw IOException("Не удалось сохранить APK")
         } catch (error: Exception) {

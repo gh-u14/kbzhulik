@@ -14,7 +14,7 @@ class AppUpdateTest {
         val parsed = AppUpdate.parse(
             """{"versionCode":8,"versionName":"1.7.0","apkUrl":"$apkUrl","note":"лишнее"}""",
         )
-        assertEquals(ManifestRead.Ok(RemoteRelease(8, "1.7.0", apkUrl)), parsed)
+        assertEquals(ManifestRead.Ok(RemoteRelease(8, "1.7.0", apkUrl, null)), parsed)
     }
 
     @Test
@@ -47,7 +47,7 @@ class AppUpdateTest {
 
     private val installed = ApkIdentity("app.kbzhulik", 7, "1.6.0", setOf("release"))
     private val candidate = installed.copy(versionCode = 8, versionName = "1.7.0")
-    private val expected = RemoteRelease(8, "1.7.0", apkUrl)
+    private val expected = RemoteRelease(8, "1.7.0", apkUrl, null)
 
     @Test
     fun `только свой пакет и ожидаемая новая версия`() {
@@ -71,9 +71,32 @@ class AppUpdateTest {
 
     @Test
     fun `обновление есть только при большем versionCode`() {
-        val release = RemoteRelease(8, "1.7.0", apkUrl)
+        val release = RemoteRelease(8, "1.7.0", apkUrl, null)
         assertEquals(UpdateDecision.Available(release), AppUpdate.decide(7, release))
         assertEquals(UpdateDecision.UpToDate, AppUpdate.decide(8, release))
         assertEquals(UpdateDecision.UpToDate, AppUpdate.decide(9, release))
+    }
+
+    @Test
+    fun newReleasesRequireFullSha256() {
+        for (field in listOf("", ""","sha256":null""", ""","sha256":123""",
+            ""","sha256":"${"a".repeat(63)}"""", ""","sha256":"${"z".repeat(64)}"""")) {
+            assertIs<ManifestRead.Invalid>(AppUpdate.parse(
+                """{"versionCode":106,"versionName":"3.25.0","apkUrl":"$apkUrl"$field}""",
+            ))
+        }
+    }
+
+    @Test
+    fun onlyExactBytesMatchPublishedDigest() {
+        val hash = "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"
+        val parsed = AppUpdate.parse(
+            """{"versionCode":106,"versionName":"3.25.0","apkUrl":"$apkUrl","sha256":"$hash"}""",
+        )
+        val release = assertIs<ManifestRead.Ok>(parsed).release
+        fun digest(text: String) = java.security.MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
+        assertTrue(AppUpdate.matchesDigest(release, digest("abc")))
+        assertFalse(AppUpdate.matchesDigest(release, digest("abd")))
+        assertFalse(AppUpdate.matchesDigest(expected, digest("abc")))
     }
 }

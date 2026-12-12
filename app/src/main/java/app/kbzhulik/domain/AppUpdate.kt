@@ -12,6 +12,7 @@ data class RemoteRelease(
     val versionCode: Int,
     val versionName: String,
     val apkUrl: String,
+    val sha256: String?,
 )
 
 sealed interface ManifestRead {
@@ -42,12 +43,23 @@ object AppUpdate {
         if (versionName.length > 40 || versionName.any { it.isISOControl() }) return ManifestRead.Invalid
         val apkUrl = stringField(root["apkUrl"]) ?: return ManifestRead.Invalid
         if (apkUrl != APK_URL) return ManifestRead.Invalid
-        return ManifestRead.Ok(RemoteRelease(versionCode, versionName, apkUrl))
+        // Старый манифест может оставаться в кеше GitHub после публикации.
+        val hash = root["sha256"]
+        val sha256 = when {
+            hash == null && versionCode < 106 -> null
+            hash is JsonPrimitive && hash.isString && hash.content.matches(Regex("[0-9a-fA-F]{64}")) ->
+                hash.content.lowercase()
+            else -> return ManifestRead.Invalid
+        }
+        return ManifestRead.Ok(RemoteRelease(versionCode, versionName, apkUrl, sha256))
     }
 
     /** Новее только строго больший `versionCode`. Имя версии для решения не используется. */
     fun decide(currentVersionCode: Int, release: RemoteRelease): UpdateDecision =
         if (release.versionCode > currentVersionCode) UpdateDecision.Available(release) else UpdateDecision.UpToDate
+
+    fun matchesDigest(release: RemoteRelease, digest: ByteArray): Boolean =
+        digest.size == 32 && digest.toHexString() == release.sha256
 
     fun matchesRelease(
         release: RemoteRelease,
