@@ -577,7 +577,7 @@ private fun AppNavHost(
             ),
         ) { entry ->
             val vm: PortionViewModel = viewModel(
-                factory = viewModelFactory { initializer { PortionViewModel(service, createSavedStateHandle()) } },
+                factory = viewModelFactory { initializer { PortionViewModel(service, createSavedStateHandle(), container.themePreferences.portionTotals.value) } },
             )
             PortionScreen(
                 viewModel = vm,
@@ -587,7 +587,7 @@ private fun AppNavHost(
         }
         screen(Routes.ENTRY, arguments = listOf(navArgument("entryId") { type = NavType.StringType })) { entry ->
             val vm: EntryEditorViewModel = viewModel(
-                factory = viewModelFactory { initializer { EntryEditorViewModel(service, createSavedStateHandle()) } },
+                factory = viewModelFactory { initializer { EntryEditorViewModel(service, createSavedStateHandle(), container.themePreferences.portionTotals.value) } },
             )
             EntryEditorScreen(
                 viewModel = vm,

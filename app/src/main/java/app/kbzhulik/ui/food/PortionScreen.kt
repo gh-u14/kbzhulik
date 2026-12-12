@@ -62,7 +62,7 @@ fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () ->
             food == null -> CenteredMessage(stringResource(R.string.portion_not_found), isError = true)
             else -> {
                 Text(stringResource(R.string.date_line, DateKeys.formatLong(viewModel.dateKey)))
-                NutrientTotals(state.preview)
+                NutrientTotals(state.preview, dayBase = state.dayBase)
                 FoodRow(food.kind, food.name)
                 PortionAmountFields(
                     grams = state.grams,

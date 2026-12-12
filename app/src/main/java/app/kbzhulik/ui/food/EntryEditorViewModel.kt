@@ -34,6 +34,7 @@ data class FoodSelection(
 )
 
 data class EntryEditorUiState(
+    val dayBase: Nutrients? = null,
     val loading: Boolean = true,
     val missing: Boolean = false,
     val entry: DiaryEntry? = null,
@@ -69,7 +70,7 @@ data class EntryEditorUiState(
     val preview: Nutrients?
         get() {
             val current = entry ?: return null
-            val unit = activeUnit ?: return null
+            val unit = activeUnit ?: if (edited == PortionField.Grams) 1.0 else return null
             val gramsValue = (resolvePortion(edited, grams, share, unit) as? ValidationResult.Valid)?.value ?: return null
             val per100 = if (foodChanged) selection?.per100 ?: return null else current.per100
             return Nutrition.portion(per100, gramsValue)
@@ -83,6 +84,7 @@ data class EntryEditorUiState(
 class EntryEditorViewModel(
     private val service: DiaryService,
     private val saved: SavedStateHandle,
+    showDayTotals: Boolean = true,
 ) : ViewModel() {
     private val entryId: String = requireNotNull(saved["entryId"])
 
@@ -98,11 +100,13 @@ class EntryEditorViewModel(
                 entry to entry?.let { shareUnit(it) }
             }
                 .onSuccess { (entry, unit) ->
+                    val base = if (showDayTotals && entry != null) service.portionBase(entry.date, entry.id) else null
                     _state.update {
                         if (entry == null) it.copy(loading = false, missing = true)
                         else it.copy(
                             loading = false,
                             entry = entry,
+                            dayBase = base,
                             grams = Format.inputNumber(entry.portionGrams),
                             share = if (unit != null) Format.inputNumber(Nutrition.percentForGrams(entry.portionGrams, unit)) else "",
                             unitGrams = unit,

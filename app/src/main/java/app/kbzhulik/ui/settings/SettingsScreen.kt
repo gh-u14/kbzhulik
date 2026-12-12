@@ -326,12 +326,14 @@ fun DiaryCardsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
 
 @Composable
 fun DiarySettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+    val totals by viewModel.portionTotals.collectAsStateWithLifecycle()
     val signs by viewModel.goalSigns.collectAsStateWithLifecycle()
     val enabled by viewModel.goalLines.collectAsStateWithLifecycle()
     FlowScreen(stringResource(R.string.nav_diary), onBack) {
         AppCard(Modifier.fillMaxWidth()) {
             SettingsSwitch(R.string.diary_goal_lines, enabled, viewModel::setGoalLines)
             SettingsSwitch(R.string.diary_goal_signs, signs, viewModel::setGoalSigns)
+            SettingsSwitch(R.string.diary_portion_totals, totals, viewModel::setPortionTotals)
         }
     }
 }

@@ -94,6 +94,7 @@ import app.kbzhulik.domain.GoalStatus
 import app.kbzhulik.domain.GoalCondition
 import app.kbzhulik.domain.NutrientMetric
 import app.kbzhulik.domain.Nutrients
+import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.ui.ImeFadeInMillis
 import app.kbzhulik.ui.ImeFadeOutMillis
 import app.kbzhulik.ui.theme.AppSpacing
@@ -129,7 +130,14 @@ fun foodDisplayName(food: FoodSummary): String = when {
     else -> food.name
 }
 
-/** Четыре плашки КБЖУ, как итоги дня. `null` показывает «—» в каждой. */
+/** Без базы показываем только порцию, без порции — только базу. */
+internal fun forecastTotal(base: Nutrients?, portion: Nutrients?): Nutrients? = when {
+    base == null -> portion
+    portion == null -> base
+    else -> Nutrition.sum(listOf(base, portion))
+}
+
+/** При наличии [dayBase] показываем итог дня и вклад [nutrients] в тех же четырёх плашках. */
 @Composable
 fun NutrientTotals(
     nutrients: Nutrients?,
@@ -138,13 +146,17 @@ fun NutrientTotals(
     displayed: Nutrients? = nutrients,
     goals: Map<NutrientMetric, GoalCondition> = emptyMap(),
     statuses: Map<NutrientMetric, GoalStatus>? = null,
+    dayBase: Nutrients? = null,
 ) {
+    val total = forecastTotal(dayBase, nutrients)
+    val shown = if (dayBase == null) displayed else total
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
         @Composable
         fun Cell(metric: NutrientMetric, accent: NutrientAccent, @StringRes label: Int) {
             NutrientTotalCell(
-                accent, label, displayed?.let(metric::valueIn), nutrients?.let(metric::valueIn),
+                accent, label, shown?.let(metric::valueIn), total?.let(metric::valueIn),
                 containerColor, goals[metric], statuses?.getOrDefault(metric, GoalStatus.Unrated),
+                showPortion = dayBase != null, portion = nutrients?.let(metric::valueIn),
             )
         }
         Cell(NutrientMetric.Calories, NutrientAccent.Calories, R.string.total_kcal)
@@ -163,6 +175,8 @@ private fun RowScope.NutrientTotalCell(
     containerColor: Color,
     goal: GoalCondition?,
     status: GoalStatus?,
+    showPortion: Boolean,
+    portion: Double?,
 ) {
     val empty = stringResource(R.string.value_unavailable)
     fun format(number: Double?) = when {
@@ -173,14 +187,22 @@ private fun RowScope.NutrientTotalCell(
     val value = format(displayed)
     val activeGoal = goal.takeUnless { LocalAccentPosition.current == AccentPosition.None }
     val targetFraction = activeGoal?.fraction(target)
-    val accessibleValue = if (targetFraction == null) format(target) else
-        stringResource(R.string.diary_goal_fill, format(target), (targetFraction * 100).toInt())
+    val contribution = when {
+        !showPortion -> null
+        portion == null -> empty
+        else -> stringResource(R.string.portion_contribution, format(portion))
+    }
+    val accessibleValue = when {
+        showPortion -> stringResource(R.string.portion_forecast_description, format(target), format(portion))
+        targetFraction != null -> stringResource(R.string.diary_goal_fill, format(target), (targetFraction * 100).toInt())
+        else -> format(target)
+    }
     Card(
         modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.small,
         colors = CardDefaults.cardColors(containerColor = containerColor),
     ) {
-        SummaryCellText(labelRes, value, accent.color(), accessibleValue, activeGoal?.fraction(displayed), status)
+        SummaryCellText(labelRes, value, accent.color(), accessibleValue, activeGoal?.fraction(displayed), status, contribution)
     }
 }
 
@@ -192,6 +214,7 @@ internal fun SummaryCellText(
     accessibleValue: String = value,
     fraction: Float? = null,
     status: GoalStatus? = null,
+    contribution: String? = null,
 ) {
     val position = LocalAccentPosition.current
     // Все три места вместе занимают прежние 16 dp вертикальных отступов.
@@ -202,6 +225,12 @@ internal fun SummaryCellText(
             Modifier.padding(horizontal = AppSpacing.related)
                 .clearAndSetSemantics { text = AnnotatedString(accessibleValue) },
         )
+        if (contribution != null) {
+            FittingText(
+                contribution, MaterialTheme.typography.labelMedium,
+                Modifier.padding(horizontal = AppSpacing.related).clearAndSetSemantics {},
+            )
+        }
         AccentSlot(position == AccentPosition.Center, accent, fraction, middle = true)
         val label = stringResource(labelRes)
         if (status == null) {

@@ -3,11 +3,15 @@ package app.kbzhulik.ui
 import androidx.compose.runtime.MonotonicFrameClock
 import androidx.lifecycle.SavedStateHandle
 import app.kbzhulik.domain.DiaryService
+import app.kbzhulik.domain.DiaryStore
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.InMemoryDiaryStore
+import app.kbzhulik.domain.Nutrients
+import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.domain.ProductInput
 import app.kbzhulik.domain.RecipeIngredient
 import app.kbzhulik.domain.RecipeInput
+import app.kbzhulik.ui.common.forecastTotal
 import app.kbzhulik.ui.diary.DaySlider
 import app.kbzhulik.ui.dictionary.FoodEditorViewModel
 import app.kbzhulik.ui.food.EntryEditorViewModel
@@ -125,6 +129,89 @@ class ReturnFlowTest {
                 assertFalse(edit.state.value.done)
                 assertEquals(10.0, store.entriesOn(date).single().portionGrams)
                 service.deleteEntry(entry.id)
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun forecastExcludesOnlyEditedEntryAndMatchesSavedDay() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val service = DiaryService(InMemoryDiaryStore())
+            val food = ProductInput(name = "Сыр", kcal = 300.0, protein = 20.0, fat = 24.0, carbs = 1.0)
+            val id = service.saveProduct(food)
+            service.addEntry("2026-12-05", FoodKind.Product, id, 100.0)
+            service.addEntry(date, FoodKind.Product, id, 550.0)
+            val add = PortionViewModel(service, SavedStateHandle(mapOf("date" to date, "kind" to "product", "id" to id)))
+            advanceUntilIdle()
+            val base = add.state.value.dayBase
+            assertEquals(1650.0, base?.kcal)
+            assertNull(add.state.value.preview)
+            add.onShare("80")
+            val initial = forecastTotal(base, add.state.value.preview)
+            assertEquals(1890.0, initial?.kcal)
+            add.submit()
+            advanceUntilIdle()
+            val day = service.loadDay(date).entries
+            assertEquals(initial, Nutrition.summarize(day))
+            val entry = day.single { it.portionGrams == 80.0 }
+            val saved = SavedStateHandle(mapOf("entryId" to entry.id))
+            val edit = EntryEditorViewModel(service, saved)
+            advanceUntilIdle()
+            fun total() = edit.state.value.run { forecastTotal(dayBase, preview) }
+            assertEquals(initial, total())
+            edit.onGrams("")
+            assertEquals(base, total())
+            edit.onShare("0")
+            assertNull(edit.state.value.preview)
+            assertEquals(base, total())
+            edit.onShare("100")
+            assertEquals(300.0, edit.state.value.preview?.kcal)
+            assertEquals(1950.0, total()?.kcal)
+            assertEquals(initial, Nutrition.summarize(service.loadDay(date).entries))
+            val other = service.saveProduct(food.copy(name = "Другой сыр", kcal = 240.0))
+            saved[EntryEditorViewModel.KEY_PICKED] = "product:$other"
+            advanceUntilIdle()
+            assertEquals(240.0, edit.state.value.preview?.kcal)
+            edit.onGrams("125")
+            val expected = total()
+            assertEquals(1950.0, expected?.kcal)
+            edit.submit()
+            advanceUntilIdle()
+            assertEquals(expected, Nutrition.summarize(service.loadDay(date).entries))
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun emptyDayDiffersFromDisabledOrFailedForecast() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val store = InMemoryDiaryStore()
+            var reads = 0
+            val service = DiaryService(object : DiaryStore by store {
+                override suspend fun entriesOn(date: String) = store.entriesOn(date).also {
+                    if (++reads > 1) error("Day unavailable")
+                }
+            })
+            val id = service.saveProduct(ProductInput(name = "Сыр", kcal = 300.0, protein = 20.0, fat = 24.0, carbs = 1.0))
+            fun open(enabled: Boolean) = PortionViewModel(
+                service, SavedStateHandle(mapOf("date" to date, "kind" to "product", "id" to id)), enabled,
+            )
+            val empty = open(true)
+            advanceUntilIdle()
+            assertEquals(Nutrients.Zero, empty.state.value.dayBase)
+            for (enabled in listOf(false, true)) {
+                val vm = open(enabled)
+                advanceUntilIdle()
+                assertEquals(if (enabled) 2 else 1, reads)
+                vm.onGrams("50")
+                val state = vm.state.value
+                assertNull(state.dayBase)
+                assertEquals(150.0, forecastTotal(state.dayBase, state.preview)?.kcal)
             }
         } finally {
             Dispatchers.resetMain()

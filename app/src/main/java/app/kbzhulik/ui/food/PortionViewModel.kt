@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class PortionUiState(
+    val dayBase: Nutrients? = null,
     val loading: Boolean = true,
     val missing: Boolean = false,
     val food: FoodSummary? = null,
@@ -50,6 +51,7 @@ data class PortionUiState(
 class PortionViewModel(
     private val service: DiaryService,
     saved: SavedStateHandle,
+    showDayTotals: Boolean = true,
 ) : ViewModel() {
     private val date: String = requireNotNull(saved["date"])
     private val kind: FoodKind = requireNotNull(FoodKind.fromJson(requireNotNull(saved["kind"])))
@@ -63,7 +65,10 @@ class PortionViewModel(
     init {
         viewModelScope.launch {
             attempt { service.getFoodSummary(kind, foodId) }
-                .onSuccess { food -> _state.update { it.copy(loading = false, food = food, missing = food == null) } }
+                .onSuccess { food ->
+                    val base = if (showDayTotals && food != null) service.portionBase(date) else null
+                    _state.update { it.copy(loading = false, food = food, missing = food == null, dayBase = base) }
+                }
                 .onFailure { _state.update { it.copy(loading = false, missing = true) } }
         }
     }
@@ -146,3 +151,9 @@ internal fun resolvePortion(
 
 private fun portionGrams(edited: PortionField, grams: String, share: String, unitGrams: Double): Double? =
     (resolvePortion(edited, grams, share, unitGrams) as? ValidationResult.Valid)?.value
+
+// Не подменяем ошибку чтения пустым днём. Без базы показываем только порцию.
+internal suspend fun DiaryService.portionBase(date: String, excludeId: String? = null): Nutrients? =
+    attempt {
+        Nutrition.summarize(loadDay(date).entries.filterNot { it.id == excludeId })
+    }.getOrNull()

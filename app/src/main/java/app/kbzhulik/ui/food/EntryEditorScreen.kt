@@ -58,7 +58,7 @@ fun EntryEditorScreen(
             entry == null || chosen == null -> CenteredMessage(stringResource(R.string.entry_not_found), isError = true)
             else -> {
                 Text(stringResource(R.string.date_line, DateKeys.formatLong(entry.date)))
-                NutrientTotals(state.preview)
+                NutrientTotals(state.preview, dayBase = state.dayBase)
                 FoodRow(chosen.kind, chosen.name)
                 SecondaryButton(stringResource(R.string.entry_pick_other), onPickOther)
                 PortionAmountFields(

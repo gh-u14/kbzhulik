@@ -107,6 +107,9 @@ class SettingsViewModel(
 
     fun setAccentPosition(position: AccentPosition) = theme.setAccentPosition(position)
 
+    val portionTotals = theme.portionTotals
+    fun setPortionTotals(enabled: Boolean) = theme.setPortionTotals(enabled)
+
     val goalSigns = theme.goalSigns
     fun setGoalSigns(enabled: Boolean) = theme.setGoalSigns(enabled)
 

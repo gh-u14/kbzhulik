@@ -267,6 +267,9 @@
   <string name="update_download_failed">Не удалось скачать обновление.</string>
   <string name="update_install_failed">Не удалось открыть установку обновления.</string>
 
+    <string name="diary_portion_totals">Показывать суточные итоги при добавлении еды</string>
+    <string name="portion_contribution">+%1$s</string>
+    <string name="portion_forecast_description">За день %1$s, порция %2$s</string>
     <string name="diary_goal_signs">Показывать обозначения достижения целей</string>
     <string name="haptics_goal">Достижение цели</string>
     <string name="goals_legend">Обозначения целей</string>

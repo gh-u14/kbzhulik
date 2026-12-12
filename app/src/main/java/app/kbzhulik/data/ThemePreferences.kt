@@ -32,6 +32,14 @@ class ThemePreferences(private val prefs: SharedPreferences) {
     private val _mode = MutableStateFlow(ThemeMode.fromKey(prefs.getString(KEY, null)))
     val mode: StateFlow<ThemeMode> = _mode.asStateFlow()
 
+    private val _portionTotals = MutableStateFlow(prefs.getBoolean(PORTION_TOTALS, true))
+    val portionTotals = _portionTotals.asStateFlow()
+
+    fun setPortionTotals(enabled: Boolean) {
+        _portionTotals.value = enabled
+        prefs.edit().putBoolean(PORTION_TOTALS, enabled).apply()
+    }
+
     private val _goalSigns = MutableStateFlow(prefs.getBoolean(GOAL_SIGNS, true))
     val goalSigns = _goalSigns.asStateFlow()
 
@@ -81,6 +89,7 @@ class ThemePreferences(private val prefs: SharedPreferences) {
         const val FILE = "settings"
         private const val COLORED_FOOD_ICONS = "colored_food_icons"
         private const val ACCENT_POSITION = "total_accent_position"
+        private const val PORTION_TOTALS = "diary_portion_totals"
         private const val GOAL_SIGNS = "diary_goal_signs"
         private const val GOAL_LINES = "diary_goal_lines"
         private const val COMPACT_CARDS = "compact_diary_cards"

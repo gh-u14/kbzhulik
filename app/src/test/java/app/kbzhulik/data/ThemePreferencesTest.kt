@@ -27,6 +27,18 @@ class ThemePreferencesTest {
     }
 
     @Test
+    fun portionTotalsDefaultToOnAndPersistSeparately() {
+        val prefs = preferences()
+        val settings = ThemePreferences(prefs)
+        assertTrue(settings.portionTotals.value)
+        settings.setPortionTotals(false)
+        val restored = ThemePreferences(prefs)
+        assertEquals(false, restored.portionTotals.value)
+        assertTrue(restored.goalLines.value)
+        assertTrue(restored.goalSigns.value)
+    }
+
+    @Test
     fun goalLinesPersistIndependentlyOfAccentPosition() {
         val prefs = preferences()
         val settings = ThemePreferences(prefs)
