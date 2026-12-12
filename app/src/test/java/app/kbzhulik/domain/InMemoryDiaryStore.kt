@@ -85,6 +85,10 @@ class InMemoryDiaryStore : DiaryStore {
         goals[change.metric to change.date] = change
     }
 
+    override suspend fun deleteGoal(metric: NutrientMetric, date: String) {
+        goals.remove(metric to date)
+    }
+
     override suspend fun replaceAll(data: BackupFile) {
         products.clear()
         recipes.clear()

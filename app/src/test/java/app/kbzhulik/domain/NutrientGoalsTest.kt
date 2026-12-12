@@ -52,16 +52,65 @@ class NutrientGoalsTest {
     }
 
     @Test
-    fun editorOpenedYesterdayCannotSaveAfterMidnight() = runTest {
-        val store = InMemoryDiaryStore()
-        val day = LocalDate.parse("2026-12-11")
-        val service = DiaryService(store, now = { day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() })
-        service.setGoal(NutrientMetric.Protein, minimum, day.toString())
-        val result = assertFailsWith<DomainException> {
-            service.setGoal(NutrientMetric.Protein, maximum, day.minusDays(1).toString())
+    fun backdatedGoalEndsAtNextChangeOfSameMetric() = runTest {
+        val service = DiaryService(InMemoryDiaryStore())
+        val protein = NutrientMetric.Protein
+        service.setGoal(protein, maximum, "2026-12-11")
+        service.setGoal(NutrientMetric.Fat, range, "2026-12-05")
+        service.setGoal(protein, minimum, "2026-12-01")
+        assertEquals(emptyMap(), service.goalsOn("2026-11-30"))
+        for (day in 1..10) {
+            val goals = service.goalsOn(DateKeys.shift("2026-12-01", day - 1))
+            assertEquals(minimum, goals[protein])
+            assertEquals(if (day < 5) null else range, goals[NutrientMetric.Fat])
         }
-        assertEquals(DomainError.InvalidDate, result.error)
-        assertEquals(minimum, service.goalsOn(day.toString())[NutrientMetric.Protein])
+        assertEquals(maximum, service.goalsOn("2026-12-11")[protein])
+        assertEquals(maximum, service.goalsOn("2027-01-01")[protein])
+        val invalid = assertFailsWith<DomainException> { service.setGoal(protein, range, "2026-02-29") }
+        assertEquals(DomainError.InvalidDate, invalid.error)
+    }
+
+    @Test
+    fun matchingConditionsMergeInBothDirectionsAndDoNotSplitLaterEdits() = runTest {
+        val store = InMemoryDiaryStore()
+        val service = DiaryService(store)
+        val metric = NutrientMetric.Calories
+        service.setGoal(metric, range, "2026-12-11")
+        service.setGoal(metric, range.copy(), "2026-12-01")
+        service.setGoal(metric, range, "2026-12-05")
+        assertEquals(listOf(GoalChange(metric, "2026-12-01", range)), store.goalHistory())
+        service.setGoal(metric, maximum, "2026-12-03")
+        assertEquals(maximum, service.goalsOn("2026-12-11")[metric])
+        service.setGoal(metric, range, "2026-12-12")
+        service.setGoal(metric, range, "2026-12-03")
+        assertEquals(listOf(GoalChange(metric, "2026-12-01", range)), store.goalHistory())
+    }
+
+    @Test
+    fun disablingAndFutureChangesSurviveBackup() = runTest {
+        val service = DiaryService(InMemoryDiaryStore())
+        val metric = NutrientMetric.Carbs
+        service.setGoal(metric, minimum, "2099-01-01")
+        service.setGoal(metric, noGoal, "2026-12-10")
+        service.setGoal(metric, minimum, "2026-12-01")
+        val restored = DiaryService(InMemoryDiaryStore())
+        restored.importBackup(assertIs<BackupReadResult.Ok>(Backup.parse(Backup.toJson(service.exportBackup()))).data)
+        assertEquals(minimum, restored.goalsOn("2026-12-09")[metric])
+        assertEquals(noGoal, restored.goalsOn("2026-12-10")[metric])
+        assertEquals(minimum, restored.goalsOn("2099-01-01")[metric])
+    }
+
+    @Test
+    fun legacyDuplicatesDoNotStopAnEdit() = runTest {
+        val store = InMemoryDiaryStore()
+        val service = DiaryService(store)
+        val metric = NutrientMetric.Protein
+        store.putGoal(GoalChange(metric, "2026-12-01", minimum))
+        store.putGoal(GoalChange(metric, "2026-12-11", minimum))
+        assertEquals(1, service.exportBackup().goalHistory.size)
+        service.setGoal(metric, minimum.copy(lower = 100.1), "2026-12-05")
+        assertEquals(100.1, service.goalsOn("2026-12-11")[metric]?.lower)
+        assertEquals(2, store.goalHistory().size)
     }
 
     @Test

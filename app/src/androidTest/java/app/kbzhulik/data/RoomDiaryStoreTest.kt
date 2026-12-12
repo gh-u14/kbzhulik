@@ -353,6 +353,12 @@ class RoomDiaryStoreTest {
                 migratedStore.goalsOn(nextDay).associate { it.metric to it.condition })
 
             val migratedService = DiaryService(migratedStore)
+            migratedService.setGoal(NutrientMetric.Protein, maximum, "2026-11-30")
+            assertEquals(listOf("2026-11-30", nextDay), migratedStore.goalHistory()
+                .filter { it.metric == NutrientMetric.Protein }.map { it.date })
+            assertEquals(maximum, migratedService.goalsOn(day)[NutrientMetric.Protein])
+            assertEquals(off, migratedService.goalsOn(nextDay)[NutrientMetric.Protein])
+            assertEquals(maximum, migratedService.goalsOn(nextDay)[NutrientMetric.Fat])
             val original = migratedService.exportBackup(java.time.Instant.EPOCH)
             val parsed = assertIs<BackupReadResult.Ok>(Backup.parse(Backup.toJson(original))).data
             val sql = migrated.openHelper.writableDatabase

@@ -35,6 +35,7 @@ interface DiaryStore {
     suspend fun goalHistory(): List<GoalChange>
     suspend fun goalsOn(date: String): List<GoalChange>
     suspend fun putGoal(change: GoalChange)
+    suspend fun deleteGoal(metric: NutrientMetric, date: String)
 
     /** Заменяет все данные. Вызывается внутри [transaction]. */
     suspend fun replaceAll(data: BackupFile)

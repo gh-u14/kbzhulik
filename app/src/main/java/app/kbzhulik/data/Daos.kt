@@ -134,6 +134,9 @@ interface GoalDao {
     @Upsert
     suspend fun upsertAll(changes: List<GoalChangeEntity>)
 
+    @Query("DELETE FROM goal_history WHERE metric = :metric AND date = :date")
+    suspend fun delete(metric: String, date: String)
+
     @Query("DELETE FROM goal_history")
     suspend fun clear()
 }

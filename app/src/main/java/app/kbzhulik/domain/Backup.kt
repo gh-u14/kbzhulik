@@ -292,7 +292,7 @@ object Backup {
             recipes = recipes,
             entries = entries,
             weights = weights,
-            goalHistory = goalHistory,
+            goalHistory = goalHistory.mergeGoalPeriods(),
         )
     }
 

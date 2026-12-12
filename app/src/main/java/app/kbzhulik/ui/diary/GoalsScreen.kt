@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
@@ -60,7 +59,7 @@ internal fun GoalsScreen(date: String, service: DiaryService, onToday: (String) 
     val metric = editing
     val current = goals
     val cancel = { if (!saving) { editing = null; saveError = null } }
-    if (metric != null && date == today && current != null) {
+    if (metric != null && current != null) {
         BackHandler(onBack = cancel)
         GoalEditor(metric, date, current.conditions[metric] ?: GoalCondition(GoalMode.None), saving, saveError, cancel) { condition ->
             if (!saving) {
@@ -68,7 +67,7 @@ internal fun GoalsScreen(date: String, service: DiaryService, onToday: (String) 
                 saveError = null
                 scope.launch {
                     try {
-                        service.setGoal(metric, condition, expectedDate = date)
+                        service.setGoal(metric, condition, date = date)
                         editing = null
                         revision++
                         goals = null
@@ -96,9 +95,7 @@ internal fun GoalsScreen(date: String, service: DiaryService, onToday: (String) 
                     GoalCard(
                         nutrient, current.conditions[nutrient] ?: GoalCondition(GoalMode.None),
                         current.totals?.let(nutrient::valueIn), completed = date < today,
-                        onEdit = if (date == today) {
-                            { today = DateKeys.today(); editing = nutrient }
-                        } else null,
+                        onEdit = { editing = nutrient },
                     )
                 }
                 if (date != today) SecondaryButton(stringResource(R.string.goals_today), { onToday(DateKeys.today()) })
@@ -109,15 +106,18 @@ internal fun GoalsScreen(date: String, service: DiaryService, onToday: (String) 
 
 @Composable
 private fun GoalCard(
-    metric: NutrientMetric, condition: GoalCondition, value: Double?, completed: Boolean, onEdit: (() -> Unit)?,
+    metric: NutrientMetric, condition: GoalCondition, value: Double?, completed: Boolean, onEdit: () -> Unit,
 ) {
     val progress = goalProgress(condition, value, completed)
     val hasGoal = condition.mode != GoalMode.None
-    val content: @Composable ColumnScope.() -> Unit = {
+    Card(
+        onClick = onEdit, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+    ) {
         Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(stringResource(metric.label), Modifier.padding(end = AppSpacing.group), style = MaterialTheme.typography.titleMedium)
-                if (onEdit != null) Text(
+                Text(
                     stringResource(if (hasGoal) R.string.edit else R.string.goals_set),
                     style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
                 )
@@ -136,12 +136,6 @@ private fun GoalCard(
             )
         }
     }
-    if (onEdit == null) AppCard(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, content)
-    else Card(
-        onClick = onEdit, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        content = content,
-    )
 }
 
 @Composable
@@ -223,7 +217,8 @@ private fun GoalEditor(
     val condition = GoalCondition(mode, (low as? ParseResult.Ok)?.value, (high as? ParseResult.Ok)?.value)
     val reversed = condition.lower != null && condition.upper != null && condition.lower > condition.upper
     FlowScreen(stringResource(metric.label), onCancel, formError = saveError) {
-        Text(stringResource(R.string.goals_since, DateKeys.formatLong(date)))
+        Text(DateKeys.formatLong(date), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.goals_since), style = MaterialTheme.typography.bodyMedium)
         Column(Modifier.selectableGroup()) {
             GoalMode.entries.forEach { option ->
                 Row(

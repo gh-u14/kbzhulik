@@ -100,6 +100,8 @@ class RoomDiaryStore(private val db: AppDatabase) : DiaryStore {
 
     override suspend fun putGoal(change: GoalChange) = goals.upsert(change.toEntity())
 
+    override suspend fun deleteGoal(metric: NutrientMetric, date: String) = goals.delete(metric.key, date)
+
     override suspend fun replaceAll(data: BackupFile) {
         // Порядок очистки: дочерние таблицы раньше родительских. Вызывается внутри transaction().
         diary.clear()

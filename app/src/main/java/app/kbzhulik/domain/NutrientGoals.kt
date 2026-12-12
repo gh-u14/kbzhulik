@@ -40,6 +40,14 @@ data class GoalCondition(
 
 data class GoalChange(val metric: NutrientMetric, val date: String, val condition: GoalCondition)
 
+/** Оставляет начало каждого непрерывного периода, включая явное отключение. */
+internal fun List<GoalChange>.mergeGoalPeriods(): List<GoalChange> {
+    val last = mutableMapOf<NutrientMetric, GoalCondition>()
+    return sortedWith(compareBy({ it.metric.key }, { it.date })).filter {
+        last.put(it.metric, it.condition) != it.condition
+    }
+}
+
 enum class GoalStatus { Unrated, Met, Above, FarAbove }
 
 object GoalAssessment {

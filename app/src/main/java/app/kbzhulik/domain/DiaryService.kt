@@ -392,24 +392,38 @@ class DiaryService(
         store.putWeight(WeightRecord(date, kg, now()))
     }
 
-    // ---------- резервная копия ----------
+    // ---------- цели ----------
 
-    /** В файл пишется то, что день показывает сейчас: словарь, если позиция есть, иначе снимок. */
     /** Последние изменения на указанную дату, включая явное отключение. */
     suspend fun goalsOn(date: String): Map<NutrientMetric, GoalCondition> {
         if (!DateKeys.isValid(date)) throw DomainException(DomainError.InvalidDate)
         return store.goalsOn(date).associate { it.metric to it.condition }
     }
 
-    /** Записывает условие с сегодняшней локальной даты. */
-    suspend fun setGoal(metric: NutrientMetric, condition: GoalCondition, expectedDate: String? = null) {
+    /** Условие действует с выбранной даты до следующего изменения этого показателя. */
+    suspend fun setGoal(
+        metric: NutrientMetric,
+        condition: GoalCondition,
+        date: String = DateKeys.format(Instant.ofEpochMilli(now()).atZone(ZoneId.systemDefault()).toLocalDate()),
+    ) {
+        if (!DateKeys.isValid(date)) throw DomainException(DomainError.InvalidDate)
         if (!condition.isValid()) throw DomainException(DomainError.InvalidGoal)
-        val date = Instant.ofEpochMilli(now()).atZone(ZoneId.systemDefault()).toLocalDate()
-        val today = DateKeys.format(date)
-        if (expectedDate != null && expectedDate != today) throw DomainException(DomainError.InvalidDate)
-        store.putGoal(GoalChange(metric, today, condition))
+        store.transaction {
+            val existing = store.goalHistory().filter { it.metric == metric }
+            // Старые версии могли записывать одинаковые условия несколько дней подряд.
+            val periods = existing.mergeGoalPeriods().filterNot { it.date == date }
+            val change = GoalChange(metric, date, condition)
+            val updated = (periods + change).mergeGoalPeriods().associateBy { it.date }
+            for (row in existing) {
+                if (row.date !in updated) store.deleteGoal(metric, row.date)
+            }
+            if (updated[date] == change && change !in existing) store.putGoal(change)
+        }
     }
 
+    // ---------- резервная копия ----------
+
+    /** В файл пишется то, что день показывает сейчас: словарь, если позиция есть, иначе снимок. */
     suspend fun exportBackup(at: Instant = Instant.ofEpochMilli(now())): BackupFile = store.transaction {
         val products = store.products()
         val recipes = store.recipes()
@@ -420,7 +434,7 @@ class DiaryService(
             entries = store.allEntries().map(current::present),
             weights = store.allWeights(),
             exportedAt = at,
-            goalHistory = store.goalHistory(),
+            goalHistory = store.goalHistory().mergeGoalPeriods(),
         )
     }
 
@@ -431,6 +445,6 @@ class DiaryService(
             data.goalHistory.any { !DateKeys.isValid(it.date) || !it.condition.isValid() } ||
             data.goalHistory.distinctBy { it.metric to it.date }.size != data.goalHistory.size
         ) throw DomainException(DomainError.BackupInvalid)
-        store.transaction { store.replaceAll(data) }
+        store.transaction { store.replaceAll(data.copy(goalHistory = data.goalHistory.mergeGoalPeriods())) }
     }
 }
