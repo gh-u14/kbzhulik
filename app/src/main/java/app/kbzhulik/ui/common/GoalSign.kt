@@ -12,6 +12,7 @@ internal val GoalStatus.descriptionRes: Int?
     get() = when (this) {
         GoalStatus.Unrated -> null
         GoalStatus.Met -> R.string.goal_met
+        GoalStatus.Below -> R.string.goal_below
         GoalStatus.Above -> R.string.goal_above
         GoalStatus.FarAbove -> R.string.goal_far_above
     }
@@ -20,10 +21,12 @@ internal val GoalStatus.descriptionRes: Int?
 @Composable
 internal fun GoalSign(status: GoalStatus, modifier: Modifier) {
     val dark = LocalKbzhulikDarkTheme.current
+    val amber = if (dark) Color(0xFFFFCA70) else Color(0xFF935800)
     val (icon, tint) = when (status) {
         GoalStatus.Unrated -> return
         GoalStatus.Met -> AppIcons.GoalMet to if (dark) Color(0xFF85DDA5) else Color(0xFF196B42)
-        GoalStatus.Above -> AppIcons.GoalAbove to if (dark) Color(0xFFFFCA70) else Color(0xFF935800)
+        GoalStatus.Below -> AppIcons.GoalBelow to amber
+        GoalStatus.Above -> AppIcons.GoalAbove to amber
         GoalStatus.FarAbove -> AppIcons.GoalFarAbove to if (dark) Color(0xFFF6A3A3) else Color(0xFFA13F46)
     }
     Icon(icon, contentDescription = null, modifier = modifier, tint = tint)

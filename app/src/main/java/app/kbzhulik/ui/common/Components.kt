@@ -236,17 +236,23 @@ internal fun SummaryCellText(
         if (status == null) {
             FittingText(label, MaterialTheme.typography.labelSmall, Modifier.padding(horizontal = AppSpacing.related))
         } else {
-            // Резервируем край даже без оценки. Наложение не участвует в измерении строки.
             val description = status.descriptionRes?.let { stringResource(it) }
-            Box {
-                FittingText(
-                    label, MaterialTheme.typography.labelSmall,
-                    Modifier.padding(start = 4.dp, end = 16.dp).clearAndSetSemantics {
-                        text = AnnotatedString(if (description == null) label else "$label, $description")
-                    },
-                )
-                Box(Modifier.matchParentSize().padding(end = 3.dp), contentAlignment = Alignment.CenterEnd) {
-                    Crossfade(status, Modifier.size(12.dp), label = "GoalSign") { GoalSign(it, Modifier.size(12.dp)) }
+            Crossfade(
+                targetState = status,
+                modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
+                    text = AnnotatedString(if (description == null) label else "$label, $description")
+                },
+                label = "GoalSign",
+            ) { visibleStatus ->
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = AppSpacing.related),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FittingText(label, MaterialTheme.typography.labelSmall, Modifier.weight(1f, fill = false), fillWidth = false)
+                    if (visibleStatus != GoalStatus.Unrated) {
+                        GoalSign(visibleStatus, Modifier.padding(start = 2.dp).size(12.dp))
+                    }
                 }
             }
         }
@@ -299,10 +305,15 @@ private fun RowScope.EntryNutrientsCell(@StringRes labelRes: Int, value: String)
 
 /** Текст по центру ячейки: длинная строка сжимается и не раздвигает соседние квадратики. */
 @Composable
-private fun FittingText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
+private fun FittingText(
+    text: String,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    fillWidth: Boolean = true,
+) {
     Text(
         text,
-        modifier = modifier.fillMaxWidth(),
+        modifier = if (fillWidth) modifier.fillMaxWidth() else modifier,
         style = style,
         textAlign = TextAlign.Center,
         maxLines = 1,

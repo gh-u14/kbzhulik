@@ -54,7 +54,7 @@ internal fun List<GoalChange>.mergeGoalPeriods(): List<GoalChange> {
     }
 }
 
-enum class GoalStatus { Unrated, Met, Above, FarAbove }
+enum class GoalStatus { Unrated, Met, Below, Above, FarAbove }
 
 object GoalAssessment {
     private val farAboveMultiplier = "1.20".toBigDecimal()
@@ -73,6 +73,9 @@ object GoalAssessment {
             val threshold = upper.toBigDecimal().multiply(farAboveMultiplier).toDouble()
             return if (value >= threshold) GoalStatus.FarAbove else GoalStatus.Above
         }
+
+        val lower = condition.lower
+        if (isCompletedDay && lower != null && value < lower) return GoalStatus.Below
 
         val met = when (condition.mode) {
             GoalMode.None -> false

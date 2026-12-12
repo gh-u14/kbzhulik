@@ -274,6 +274,7 @@
     <string name="haptics_goal">Достижение цели</string>
     <string name="goals_legend">Обозначения целей</string>
     <string name="goal_met">Цель достигнута</string>
+    <string name="goal_below">За прошедший день нижняя граница не достигнута</string>
     <string name="goal_above">Превышение менее чем на 20 %</string>
     <string name="goal_far_above">Превышение на 20 % или больше</string>
     <string name="goal_limit_hint">Для цели «Не более» галочка появляется при точном совпадении с лимитом или после завершения дня, если лимит не превышен.</string>
