@@ -480,6 +480,7 @@ private fun AppNavHost(
                             factory = viewModelFactory { initializer { DiaryViewModel(service, createSavedStateHandle()) } },
                         )
                         LifecycleEventEffect(Lifecycle.Event.ON_START) {
+                            entry.savedStateHandle.remove<String>(KEY_CHART_DATE)?.let(vm::setDate)
                             vm.refresh(entry.savedStateHandle.remove<Boolean>(KEY_ENTRY_SAVED) == true)
                         }
                         DiaryRoute(
@@ -556,6 +557,12 @@ private fun AppNavHost(
             StatisticsScreen(
                 date = requireNotNull(entry.arguments?.getString("date")),
                 service = service,
+                onDay = { date ->
+                    controller.from(entry) {
+                        navigate(Routes.DIARY)
+                        currentBackStackEntry?.savedStateHandle?.set(KEY_CHART_DATE, date)
+                    }
+                },
                 onBack = { controller.from(entry) { popBackStack() } },
             )
         }
@@ -683,6 +690,7 @@ private inline fun NavController.from(
     action()
 }
 
+private const val KEY_CHART_DATE = "chartDate"
 private const val KEY_ENTRY_SAVED = "entrySaved"
 
 private fun NavController.returnToDiary() {

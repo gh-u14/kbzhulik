@@ -74,7 +74,7 @@ internal enum class StatisticsMetric(
 }
 
 @Composable
-internal fun StatisticsScreen(date: String, service: DiaryService, onBack: () -> Unit) {
+internal fun StatisticsScreen(date: String, service: DiaryService, onDay: (String) -> Unit, onBack: () -> Unit) {
     var anchor by rememberSaveable(date) { mutableStateOf(LocalDate.parse(date)) }
     var period by rememberSaveable { mutableStateOf(StatisticsPeriod.Week) }
     var metric by rememberSaveable { mutableStateOf(StatisticsMetric.Calories) }
@@ -91,6 +91,7 @@ internal fun StatisticsScreen(date: String, service: DiaryService, onBack: () ->
     fun move(step: Long) = select(period, period.shift(anchor, step))
 
     key(period, anchor) {
+        var selection by rememberSaveable { mutableStateOf(anchor) }
         var data by remember(revision) { mutableStateOf<DiaryStatistics?>(null) }
         var failed by remember(revision) { mutableStateOf(false) }
         LaunchedEffect(revision) {
@@ -126,7 +127,15 @@ internal fun StatisticsScreen(date: String, service: DiaryService, onBack: () ->
             when {
                 failed -> ErrorWithRetry(R.string.stats_error) { revision++ }
                 snapshot == null -> CenteredMessage(stringResource(R.string.stats_loading))
-                else -> StatisticsValues(snapshot, period, metric) { metric = it }
+                else -> StatisticsValues(
+                    snapshot, period, metric, selection,
+                    select = { metric = it },
+                    pick = { selection = it },
+                    open = { day ->
+                        if (period == StatisticsPeriod.Year) select(StatisticsPeriod.Month, day)
+                        else onDay(DateKeys.format(day))
+                    },
+                )
             }
         }
     }
@@ -179,7 +188,10 @@ private fun StatisticsValues(
     data: DiaryStatistics,
     period: StatisticsPeriod,
     metric: StatisticsMetric,
+    selection: LocalDate,
     select: (StatisticsMetric) -> Unit,
+    pick: (LocalDate) -> Unit,
+    open: (LocalDate) -> Unit,
 ) {
     Text(stringResource(R.string.stats_averages), style = MaterialTheme.typography.titleMedium)
     val colors = MaterialTheme.colorScheme
@@ -215,6 +227,10 @@ private fun StatisticsValues(
     val header = if (yearly) R.string.stats_months else R.string.stats_days
     val name = stringResource(metric.nutrient?.label ?: R.string.stats_mass)
     Text(stringResource(header, name, stringResource(metric.unit)), style = MaterialTheme.typography.titleMedium)
+    if (metric.nutrient != null) {
+        NutrientChart(data, metric, yearly, selection, pick, open)
+        return
+    }
     AppCard(Modifier.fillMaxWidth()) {
         data.points.forEachIndexed { index, point ->
             if (index > 0) HorizontalDivider(Modifier.padding(horizontal = AppSpacing.cardPadding))

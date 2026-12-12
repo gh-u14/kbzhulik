@@ -321,6 +321,15 @@
 
   <!-- Статистика -->
   <string name="haptics_period">Смена периода статистики</string>
+  <string name="stats_zero_hint">Точка означает ноль, пустое место — нет записей.</string>
+  <string name="stats_open_day">Открыть день в дневнике</string>
+  <string name="stats_open_month">Открыть месяц</string>
+  <string name="stats_prev_point">Предыдущая точка</string>
+  <string name="stats_next_point">Следующая точка</string>
+  <string name="stats_no_value">Нет записей</string>
+  <string name="stats_mixed_goal">Цель менялась в течение месяца</string>
+  <string name="stats_value">%1$s %2$s</string>
+  <string name="stats_goal">%1$s · %2$s %3$s</string>
   <string name="stats_week">Неделя</string>
   <string name="stats_month">Месяц</string>
   <string name="stats_year">Год</string>
