@@ -27,6 +27,19 @@ class ThemePreferencesTest {
     }
 
     @Test
+    fun nutrientAverageDefaultsOffAndRestoresBothChoices() {
+        val prefs = preferences()
+        val initial = ThemePreferences(prefs)
+        assertEquals(false, initial.nutrientAverage.value)
+        initial.setNutrientAverage(true)
+        assertTrue(initial.nutrientAverage.value)
+        val restored = ThemePreferences(prefs)
+        assertTrue(restored.nutrientAverage.value)
+        restored.setNutrientAverage(false)
+        assertEquals(false, ThemePreferences(prefs).nutrientAverage.value)
+    }
+
+    @Test
     fun portionTotalsDefaultToOnAndPersistSeparately() {
         val prefs = preferences()
         val settings = ThemePreferences(prefs)

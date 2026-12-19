@@ -54,8 +54,8 @@ internal fun StatisticsChart(
     metric: StatisticsMetric,
     yearly: Boolean,
     selection: LocalDate,
-    showTrend: Boolean,
-    onTrendChange: (Boolean) -> Unit,
+    showLine: Boolean,
+    onLineChange: (Boolean) -> Unit,
     pick: (LocalDate) -> Unit,
     open: (LocalDate) -> Unit,
 ) {
@@ -69,25 +69,34 @@ internal fun StatisticsChart(
     val action = stringResource(if (yearly) R.string.stats_open_month else R.string.stats_open_day)
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AppSpacing.cardPadding)) {
-            if (metric == StatisticsMetric.Weight) {
-                Row(
-                    Modifier.fillMaxWidth().toggleable(showTrend, role = Role.Switch, onValueChange = onTrendChange)
-                        .heightIn(min = 48.dp),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.stats_trend), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    Switch(checked = showTrend, onCheckedChange = null)
-                }
-                if (showTrend && trend == null) {
+            val weight = metric == StatisticsMetric.Weight
+            val average = if (showLine && !weight) metric.average(data) else null
+            Row(
+                Modifier.fillMaxWidth().toggleable(showLine, role = Role.Switch, onValueChange = onLineChange)
+                    .heightIn(min = 48.dp),
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(if (weight) R.string.stats_trend else R.string.stats_average),
+                    Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+                )
+                if (average != null) {
                     Text(
-                        stringResource(R.string.stats_trend_hint), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        stringResource(R.string.stats_value, metric.format(average), unit),
+                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium,
                     )
                 }
-                Spacer(Modifier.height(AppSpacing.group))
+                Switch(checked = showLine, onCheckedChange = null)
             }
-            Plot(bars, metric, index, yearly, if (showTrend) trend else null) { pick(bars[it].date) }
+            if (weight && showLine && trend == null) {
+                Text(
+                    stringResource(R.string.stats_trend_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(AppSpacing.group))
+            Plot(bars, metric, index, yearly, if (showLine) trend else null, average) { pick(bars[it].date) }
             if (metric.nutrient != null && bars.any { it.value == 0.0 }) {
                 Text(
                     stringResource(R.string.stats_zero_hint), Modifier.padding(top = AppSpacing.group),
@@ -134,6 +143,7 @@ private fun Plot(
     selected: Int,
     yearly: Boolean,
     trend: WeightTrend?,
+    average: Double?,
     pick: (Int) -> Unit,
 ) {
     val accent = metric.accent?.color() ?: MaterialTheme.colorScheme.primary
@@ -143,7 +153,7 @@ private fun Plot(
     val labels = remember(bars, yearly, style, measurer) {
         bars.map { measurer.measure((if (yearly) it.date.monthValue else it.date.dayOfMonth).toString(), style) }
     }
-    val trendColor = MaterialTheme.colorScheme.error
+    val lineColor = MaterialTheme.colorScheme.error
     val scale = remember(metric, bars, trend) {
         if (metric == StatisticsMetric.Weight) bars.weightScale(trend) else bars.nutrientScale()
     }
@@ -182,9 +192,9 @@ private fun Plot(
         drawRect(accent.copy(alpha = 0.14f), Offset(selected * slot, 0f), Size(slot, bottom))
         drawLine(ink.copy(alpha = 0.28f), Offset(0f, bottom), Offset(size.width, bottom))
         if (metric.nutrient != null) {
-            drawNutrients(bars, selected, slot, top, bottom, accent, ink, scale)
+            drawNutrients(bars, selected, slot, top, bottom, accent, ink, scale, average, lineColor)
         } else {
-            drawWeight(bars, selected, slot, top, bottom, accent, scale, trend, trendColor)
+            drawWeight(bars, selected, slot, top, bottom, accent, scale, trend, lineColor)
         }
         var next = 0f
         labels.forEachIndexed { i, label ->

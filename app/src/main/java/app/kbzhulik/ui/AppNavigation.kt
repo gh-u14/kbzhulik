@@ -557,6 +557,7 @@ private fun AppNavHost(
             StatisticsScreen(
                 date = requireNotNull(entry.arguments?.getString("date")),
                 service = service,
+                preferences = container.themePreferences,
                 onDay = { date ->
                     controller.from(entry) {
                         navigate(Routes.DIARY)

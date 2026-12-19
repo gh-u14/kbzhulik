@@ -23,7 +23,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
+import app.kbzhulik.data.ThemePreferences
 import app.kbzhulik.data.HapticEvent
 import app.kbzhulik.domain.*
 import app.kbzhulik.ui.common.*
@@ -73,7 +75,14 @@ internal enum class StatisticsMetric(
 }
 
 @Composable
-internal fun StatisticsScreen(date: String, service: DiaryService, onDay: (String) -> Unit, onBack: () -> Unit) {
+internal fun StatisticsScreen(
+    date: String,
+    service: DiaryService,
+    preferences: ThemePreferences,
+    onDay: (String) -> Unit,
+    onBack: () -> Unit,
+) {
+    val showAverage by preferences.nutrientAverage.collectAsStateWithLifecycle()
     var anchor by rememberSaveable(date) { mutableStateOf(LocalDate.parse(date)) }
     var period by rememberSaveable { mutableStateOf(StatisticsPeriod.Week) }
     var metric by rememberSaveable { mutableStateOf(StatisticsMetric.Calories) }
@@ -129,8 +138,8 @@ internal fun StatisticsScreen(date: String, service: DiaryService, onDay: (Strin
                 snapshot == null -> CenteredMessage(stringResource(R.string.stats_loading))
                 else -> StatisticsValues(
                     snapshot, period, metric, selection,
-                    showTrend = showTrend,
-                    onTrendChange = { showTrend = it },
+                    showLine = if (metric.nutrient != null) showAverage else showTrend,
+                    onLineChange = if (metric.nutrient != null) preferences::setNutrientAverage else { enabled -> showTrend = enabled },
                     select = { metric = it },
                     pick = { selection = it },
                     open = { day ->
@@ -191,8 +200,8 @@ private fun StatisticsValues(
     period: StatisticsPeriod,
     metric: StatisticsMetric,
     selection: LocalDate,
-    showTrend: Boolean,
-    onTrendChange: (Boolean) -> Unit,
+    showLine: Boolean,
+    onLineChange: (Boolean) -> Unit,
     select: (StatisticsMetric) -> Unit,
     pick: (LocalDate) -> Unit,
     open: (LocalDate) -> Unit,
@@ -231,6 +240,6 @@ private fun StatisticsValues(
     val header = if (yearly) R.string.stats_months else R.string.stats_days
     val name = stringResource(metric.nutrient?.label ?: R.string.stats_mass)
     Text(stringResource(header, name, stringResource(metric.unit)), style = MaterialTheme.typography.titleMedium)
-    StatisticsChart(data, metric, yearly, selection, showTrend, onTrendChange, pick, open)
+    StatisticsChart(data, metric, yearly, selection, showLine, onLineChange, pick, open)
     StatisticsSummary(data, metric, name)
 }

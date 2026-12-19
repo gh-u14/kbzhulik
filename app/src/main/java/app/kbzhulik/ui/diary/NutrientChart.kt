@@ -63,7 +63,7 @@ internal fun goalCaption(goal: GoalCondition?, unit: String): String {
 
 internal fun DrawScope.drawNutrients(
     bars: List<ChartBar>, selected: Int, slot: Float, top: Float, bottom: Float, accent: Color, ink: Color,
-    scale: ChartScale,
+    scale: ChartScale, average: Double?, averageColor: Color,
 ) {
     val width = minOf(slot * 0.72f, 32.dp.toPx())
     fun y(value: Double) = bottom - (bottom - top) * scale.fraction(value).toFloat()
@@ -99,5 +99,13 @@ internal fun DrawScope.drawNutrients(
             }
         }
         start = end
+    }
+    if (average != null) {
+        // Между длинными штрихами среднего остаётся виден пунктир совпавшей цели.
+        val line = y(average)
+        drawLine(
+            averageColor, Offset(0f, line), Offset(size.width, line), 2.dp.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(9.dp.toPx(), 7.dp.toPx())),
+        )
     }
 }
