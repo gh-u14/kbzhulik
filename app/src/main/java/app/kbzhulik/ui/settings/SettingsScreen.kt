@@ -221,6 +221,7 @@ fun AppearanceScreen(
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val gradient by viewModel.goalGradient.collectAsStateWithLifecycle()
     val compact by viewModel.compactCards.collectAsStateWithLifecycle()
     val position = LocalAccentPosition.current
     FlowScreen(stringResource(R.string.appearance_title), onBack) {
@@ -235,6 +236,16 @@ fun AppearanceScreen(
                 stringResource(accentOptions.first { it.first == position }.second))
             HorizontalDivider(divider)
             SettingsRow(null, stringResource(R.string.app_icon_title), onIcon, stringResource(iconLabel(state.launcherIcon)))
+        }
+        AppCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(AppSpacing.cardPadding)) {
+                Text(stringResource(R.string.stats_goal_style), style = MaterialTheme.typography.titleMedium)
+                AppearanceChoice(
+                    gradient, viewModel::setGoalGradient,
+                    listOf(false to R.string.stats_goal_dashed, true to R.string.stats_goal_gradient),
+                    segmentedWidth = 408,
+                )
+            }
         }
     }
 }

@@ -40,6 +40,14 @@ class ThemePreferences(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean(PORTION_TOTALS, enabled).apply()
     }
 
+    private val _goalGradient = MutableStateFlow(prefs.getBoolean(GOAL_GRADIENT, true))
+    val goalGradient = _goalGradient.asStateFlow()
+
+    fun setGoalGradient(enabled: Boolean) {
+        _goalGradient.value = enabled
+        prefs.edit().putBoolean(GOAL_GRADIENT, enabled).apply()
+    }
+
     private val _nutrientAverage = MutableStateFlow(prefs.getBoolean(NUTRIENT_AVERAGE, false))
     val nutrientAverage = _nutrientAverage.asStateFlow()
 
@@ -98,6 +106,7 @@ class ThemePreferences(private val prefs: SharedPreferences) {
         private const val COLORED_FOOD_ICONS = "colored_food_icons"
         private const val ACCENT_POSITION = "total_accent_position"
         private const val PORTION_TOTALS = "diary_portion_totals"
+        private const val GOAL_GRADIENT = "statistics_goal_gradient"
         private const val NUTRIENT_AVERAGE = "statistics_nutrient_average"
         private const val GOAL_SIGNS = "diary_goal_signs"
         private const val GOAL_LINES = "diary_goal_lines"

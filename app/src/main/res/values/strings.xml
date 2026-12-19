@@ -329,6 +329,11 @@
   <string name="stats_no_value">Нет записей</string>
   <string name="stats_mixed_goal">Цель менялась в течение месяца</string>
   <string name="stats_value">%1$s %2$s</string>
+  <string name="stats_goal_style">Цели на графиках КБЖУ</string>
+  <string name="stats_goal_dashed">Пунктирная линия</string>
+  <string name="stats_goal_gradient">Линия с градиентом</string>
+  <string name="stats_goal_min">≥ %1$s %2$s</string>
+  <string name="stats_goal_max">≤ %1$s %2$s</string>
   <string name="stats_goal">%1$s · %2$s %3$s</string>
   <string name="stats_week">Неделя</string>
   <string name="stats_month">Месяц</string>

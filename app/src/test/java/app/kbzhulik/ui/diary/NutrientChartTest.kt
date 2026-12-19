@@ -27,6 +27,16 @@ class NutrientChartTest {
         )
 
     @Test
+    fun gradientFadesTowardAllowedValuesAndStaysInsidePlot() {
+        assertEquals(70f, GoalMode.Minimum.fadeEnd(90f, 10f, 170f))
+        assertEquals(110f, GoalMode.Maximum.fadeEnd(90f, 10f, 170f))
+        assertEquals(170f, GoalMode.Maximum.fadeEnd(165f, 10f, 170f))
+        val bars = listOf(ChartBar(date, null, minimum, false))
+        assertTrue(bars.nutrientScale(true).fraction(500.0) <= 0.875)
+        assertEquals(1.0, bars.nutrientScale(false).fraction(500.0))
+    }
+
+    @Test
     fun averageUsesFoodDaysIncludingTodayEvenWhenBarsRepresentMonths() = runTest {
         val today = "2026-02-04"
         val service = DiaryService(InMemoryDiaryStore())

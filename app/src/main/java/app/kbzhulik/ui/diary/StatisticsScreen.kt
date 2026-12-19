@@ -82,6 +82,7 @@ internal fun StatisticsScreen(
     onDay: (String) -> Unit,
     onBack: () -> Unit,
 ) {
+    val goalGradient by preferences.goalGradient.collectAsStateWithLifecycle()
     val showAverage by preferences.nutrientAverage.collectAsStateWithLifecycle()
     var anchor by rememberSaveable(date) { mutableStateOf(LocalDate.parse(date)) }
     var period by rememberSaveable { mutableStateOf(StatisticsPeriod.Week) }
@@ -138,6 +139,7 @@ internal fun StatisticsScreen(
                 snapshot == null -> CenteredMessage(stringResource(R.string.stats_loading))
                 else -> StatisticsValues(
                     snapshot, period, metric, selection,
+                    goalGradient = goalGradient,
                     showLine = if (metric.nutrient != null) showAverage else showTrend,
                     onLineChange = if (metric.nutrient != null) preferences::setNutrientAverage else { enabled -> showTrend = enabled },
                     select = { metric = it },
@@ -200,6 +202,7 @@ private fun StatisticsValues(
     period: StatisticsPeriod,
     metric: StatisticsMetric,
     selection: LocalDate,
+    goalGradient: Boolean,
     showLine: Boolean,
     onLineChange: (Boolean) -> Unit,
     select: (StatisticsMetric) -> Unit,
@@ -240,6 +243,6 @@ private fun StatisticsValues(
     val header = if (yearly) R.string.stats_months else R.string.stats_days
     val name = stringResource(metric.nutrient?.label ?: R.string.stats_mass)
     Text(stringResource(header, name, stringResource(metric.unit)), style = MaterialTheme.typography.titleMedium)
-    StatisticsChart(data, metric, yearly, selection, showLine, onLineChange, pick, open)
+    StatisticsChart(data, metric, yearly, selection, goalGradient, showLine, onLineChange, pick, open)
     StatisticsSummary(data, metric, name)
 }

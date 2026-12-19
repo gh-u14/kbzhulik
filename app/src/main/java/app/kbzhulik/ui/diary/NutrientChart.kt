@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -34,8 +35,14 @@ internal fun List<ChartBar>.chartCeiling() = maxOf(1.0, maxOf {
     maxOf(it.value ?: 0.0, it.goal?.upper ?: it.goal?.lower ?: 0.0)
 })
 
-internal fun List<ChartBar>.nutrientScale(): ChartScale {
-    val half = chartCeiling() / 2
+private const val GradientFraction = 0.125
+
+internal fun List<ChartBar>.nutrientScale(goalGradient: Boolean = true): ChartScale {
+    // Над самой высокой нижней границей должно остаться место для заливки.
+    val minimum = if (goalGradient) maxOfOrNull {
+        if (it.goal?.mode == GoalMode.Minimum) it.goal.lower ?: 0.0 else 0.0
+    } else null
+    val half = maxOf(chartCeiling(), (minimum ?: 0.0) / (1 - GradientFraction)) / 2
     // Две значащие цифры шага, но не мельче единицы отображения.
     val unit = maxOf(1.0, 10.0.pow(floor(log10(half)) - 1))
     val step = ceil(half / unit) * unit
@@ -51,19 +58,27 @@ internal fun goalCaption(bar: ChartBar, unit: String): String {
 @Composable
 internal fun goalCaption(goal: GoalCondition?, unit: String): String {
     if (goal == null) return stringResource(R.string.goals_none)
-    val mode = when (goal.mode) {
-        GoalMode.Minimum -> R.string.goals_min
-        GoalMode.Maximum -> R.string.goals_max
-        GoalMode.Range -> R.string.goals_range
-        GoalMode.None -> return stringResource(R.string.goals_none)
-    }
     val bounds = listOfNotNull(goal.lower, goal.upper).joinToString("–") { Format.inputNumber(it) }
-    return stringResource(R.string.stats_goal, stringResource(mode), bounds, unit)
+    return when (goal.mode) {
+        GoalMode.Minimum -> stringResource(R.string.stats_goal_min, bounds, unit)
+        GoalMode.Maximum -> stringResource(R.string.stats_goal_max, bounds, unit)
+        GoalMode.Range -> stringResource(R.string.stats_goal, stringResource(R.string.goals_range), bounds, unit)
+        GoalMode.None -> stringResource(R.string.goals_none)
+    }
+}
+
+internal fun GoalMode.fadeEnd(line: Float, top: Float, bottom: Float): Float {
+    val height = (bottom - top) * GradientFraction.toFloat()
+    return when (this) {
+        GoalMode.Minimum -> maxOf(top, line - height)
+        GoalMode.Maximum -> minOf(bottom, line + height)
+        else -> line
+    }
 }
 
 internal fun DrawScope.drawNutrients(
     bars: List<ChartBar>, selected: Int, slot: Float, top: Float, bottom: Float, accent: Color, ink: Color,
-    scale: ChartScale, average: Double?, averageColor: Color,
+    scale: ChartScale, average: Double?, averageColor: Color, goalGradient: Boolean,
 ) {
     val width = minOf(slot * 0.72f, 32.dp.toPx())
     fun y(value: Double) = bottom - (bottom - top) * scale.fraction(value).toFloat()
@@ -94,6 +109,19 @@ internal fun DrawScope.drawNutrients(
             if (goal.mode == GoalMode.Range) {
                 val height = (y(requireNotNull(goal.lower)) - line).coerceAtLeast(2.dp.toPx())
                 drawRect(ink.copy(alpha = 0.22f), Offset(start * slot, line), Size((end - start) * slot, height))
+            } else if (goalGradient) {
+                val fade = goal.mode.fadeEnd(line, top, bottom)
+                if (fade != line) {
+                    drawRect(
+                        Brush.verticalGradient(
+                            listOf(ink.copy(alpha = 0.32f), ink.copy(alpha = 0f)),
+                            startY = line, endY = fade,
+                        ),
+                        Offset(start * slot, minOf(line, fade)),
+                        Size((end - start) * slot, kotlin.math.abs(fade - line)),
+                    )
+                }
+                drawLine(ink.copy(alpha = 0.72f), Offset(start * slot, line), Offset(end * slot, line), 1.5.dp.toPx())
             } else {
                 drawLine(ink, Offset(start * slot, line), Offset(end * slot, line), 1.5.dp.toPx(), pathEffect = dash)
             }
@@ -101,7 +129,7 @@ internal fun DrawScope.drawNutrients(
         start = end
     }
     if (average != null) {
-        // Между длинными штрихами среднего остаётся виден пунктир совпавшей цели.
+        // Между длинными штрихами среднего остаётся виден уровень совпавшей цели.
         val line = y(average)
         drawLine(
             averageColor, Offset(0f, line), Offset(size.width, line), 2.dp.toPx(),

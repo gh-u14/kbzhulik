@@ -54,6 +54,7 @@ internal fun StatisticsChart(
     metric: StatisticsMetric,
     yearly: Boolean,
     selection: LocalDate,
+    goalGradient: Boolean,
     showLine: Boolean,
     onLineChange: (Boolean) -> Unit,
     pick: (LocalDate) -> Unit,
@@ -96,7 +97,7 @@ internal fun StatisticsChart(
                 )
             }
             Spacer(Modifier.height(AppSpacing.group))
-            Plot(bars, metric, index, yearly, if (showLine) trend else null, average) { pick(bars[it].date) }
+            Plot(bars, metric, index, yearly, if (showLine) trend else null, average, goalGradient) { pick(bars[it].date) }
             if (metric.nutrient != null && bars.any { it.value == 0.0 }) {
                 Text(
                     stringResource(R.string.stats_zero_hint), Modifier.padding(top = AppSpacing.group),
@@ -144,6 +145,7 @@ private fun Plot(
     yearly: Boolean,
     trend: WeightTrend?,
     average: Double?,
+    goalGradient: Boolean,
     pick: (Int) -> Unit,
 ) {
     val accent = metric.accent?.color() ?: MaterialTheme.colorScheme.primary
@@ -154,8 +156,8 @@ private fun Plot(
         bars.map { measurer.measure((if (yearly) it.date.monthValue else it.date.dayOfMonth).toString(), style) }
     }
     val lineColor = MaterialTheme.colorScheme.error
-    val scale = remember(metric, bars, trend) {
-        if (metric == StatisticsMetric.Weight) bars.weightScale(trend) else bars.nutrientScale()
+    val scale = remember(metric, bars, trend, goalGradient) {
+        if (metric == StatisticsMetric.Weight) bars.weightScale(trend) else bars.nutrientScale(goalGradient)
     }
     scale ?: return
     val ticks = remember(scale, metric, measurer, style) {
@@ -192,7 +194,7 @@ private fun Plot(
         drawRect(accent.copy(alpha = 0.14f), Offset(selected * slot, 0f), Size(slot, bottom))
         drawLine(ink.copy(alpha = 0.28f), Offset(0f, bottom), Offset(size.width, bottom))
         if (metric.nutrient != null) {
-            drawNutrients(bars, selected, slot, top, bottom, accent, ink, scale, average, lineColor)
+            drawNutrients(bars, selected, slot, top, bottom, accent, ink, scale, average, lineColor, goalGradient)
         } else {
             drawWeight(bars, selected, slot, top, bottom, accent, scale, trend, lineColor)
         }

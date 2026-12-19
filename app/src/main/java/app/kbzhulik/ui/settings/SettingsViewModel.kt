@@ -116,6 +116,9 @@ class SettingsViewModel(
     val goalLines = theme.goalLines
     fun setGoalLines(enabled: Boolean) = theme.setGoalLines(enabled)
 
+    val goalGradient = theme.goalGradient
+    fun setGoalGradient(enabled: Boolean) = theme.setGoalGradient(enabled)
+
     val compactCards = theme.compactCards
     fun setCompactCards(compact: Boolean) = theme.setCompactCards(compact)
 

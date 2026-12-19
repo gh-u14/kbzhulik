@@ -27,6 +27,20 @@ class ThemePreferencesTest {
     }
 
     @Test
+    fun gradientDefaultsOnAndRestoresIndependentlyOfAverage() {
+        val prefs = preferences()
+        val settings = ThemePreferences(prefs)
+        assertTrue(settings.goalGradient.value)
+        settings.setNutrientAverage(true)
+        for (enabled in listOf(false, true)) {
+            settings.setGoalGradient(enabled)
+            val restored = ThemePreferences(prefs)
+            assertEquals(enabled, restored.goalGradient.value)
+            assertTrue(restored.nutrientAverage.value)
+        }
+    }
+
+    @Test
     fun nutrientAverageDefaultsOffAndRestoresBothChoices() {
         val prefs = preferences()
         val initial = ThemePreferences(prefs)
