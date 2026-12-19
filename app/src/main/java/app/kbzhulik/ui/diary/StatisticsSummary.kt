@@ -29,7 +29,7 @@ internal fun StatisticsMetric.signedChange(change: Double): String {
 }
 
 @Composable
-internal fun StatisticsSummary(data: DiaryStatistics, metric: StatisticsMetric, name: String) {
+internal fun StatisticsSummary(data: DiaryStatistics, metric: StatisticsMetric, name: String, compareWeight: Boolean) {
     val dates = data.included ?: return
     val unit = stringResource(metric.unit)
     val missing = stringResource(R.string.value_unavailable)
@@ -60,6 +60,13 @@ internal fun StatisticsSummary(data: DiaryStatistics, metric: StatisticsMetric, 
                     val last = requireNotNull(weight.last)
                     SummaryRow(stringResource(R.string.stats_last, LocalDate.parse(last.date).format(statisticsDate)), value(last.kg))
                     SummaryRow(stringResource(R.string.stats_weight_change), value(change, signed = true))
+                }
+                if (compareWeight) {
+                    HorizontalDivider()
+                    data.previous?.let {
+                        SummaryRow(stringResource(R.string.stats_previous_mean, it.summaryDates()), value(weight.previousAverage))
+                    }
+                    SummaryRow(stringResource(R.string.stats_delta), value(weight.averageChange, signed = true))
                 }
             } else {
                 val stats = data.nutrients.getValue(nutrient)

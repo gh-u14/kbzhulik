@@ -13,9 +13,10 @@ class StatisticsScreenTest {
     fun weekKeepsSelectedDayAcrossYearsAndScales() {
         val date = LocalDate.of(2026, 1, 1)
         val week = StatisticsPeriod.Week
-        assertEquals("29.12.2025 – 04.01.2026", week.caption(date))
-        assertEquals("Январь 2026", StatisticsPeriod.Month.caption(date))
-        assertEquals("2026", StatisticsPeriod.Year.caption(date))
+        assertEquals("29.12.2025 – 04.01.2026", week.dates(date).summaryDates())
+        assertEquals("01.01.2026 – 31.01.2026", StatisticsPeriod.Month.dates(date).summaryDates())
+        assertEquals("Январь 2026", date.monthCaption())
+        assertEquals("01.01.2026 – 31.12.2026", StatisticsPeriod.Year.dates(date).summaryDates())
         assertEquals(LocalDate.of(2025, 12, 25), week.shift(date, -1))
         assertEquals(date, week.shift(week.shift(date, -1), 1))
     }
@@ -26,6 +27,17 @@ class StatisticsScreenTest {
         assertEquals(leap, StatisticsPeriod.Month.shift(LocalDate.of(2024, 1, 31), 1))
         assertEquals(LocalDate.of(2025, 2, 28), StatisticsPeriod.Year.shift(leap, 1))
         assertEquals(LocalDate.of(2025, 1, 31), StatisticsPeriod.Month.shift(LocalDate.of(2024, 12, 31), 1))
+    }
+
+    @Test
+    fun exactDatesAndUtcPickerRoundTripAcrossLeapDay() {
+        val leap = LocalDate.parse("2024-02-29")
+        assertEquals(leap, leap.statisticsPickerMillis().statisticsPickerDate())
+        assertEquals(LocalDate.parse("1969-12-31"), (-1L).statisticsPickerDate())
+        assertEquals("29.02.2024", (leap..leap).summaryDates())
+        assertEquals("24.02.2024 – 01.03.2024", StatisticsPeriod.Last7.dates(leap.plusDays(1)).summaryDates())
+        val custom = StatisticsSelection(StatisticsPeriod.Custom, leap, leap.minusDays(5))
+        assertEquals("24.02.2024 – 29.02.2024", custom.dates.summaryDates())
     }
 
     @Test

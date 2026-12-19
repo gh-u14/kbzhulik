@@ -37,21 +37,12 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 
-internal fun StatisticsPeriod.shift(date: LocalDate, step: Long): LocalDate = when (this) {
-    StatisticsPeriod.Week -> date.plusWeeks(step)
-    StatisticsPeriod.Month -> date.plusMonths(step)
-    StatisticsPeriod.Year -> date.plusYears(step)
-}
-
 private val russian = Locale.forLanguageTag("ru")
 private val monthLabel = DateTimeFormatter.ofPattern("LLLL", russian)
 internal val statisticsDate = DateTimeFormatter.ofPattern("dd.MM.yyyy", russian)
 
-internal fun StatisticsPeriod.caption(date: LocalDate): String = when (this) {
-    StatisticsPeriod.Week -> dates(date).run { "${start.format(statisticsDate)} – ${endInclusive.format(statisticsDate)}" }
-    StatisticsPeriod.Month -> "${date.format(monthLabel).replaceFirstChar { it.titlecase(russian) }} ${date.year}"
-    StatisticsPeriod.Year -> date.year.toString()
-}
+internal fun LocalDate.monthCaption(): String =
+    "${format(monthLabel).replaceFirstChar { it.titlecase(russian) }} $year"
 
 internal enum class StatisticsMetric(
     val nutrient: NutrientMetric?,
@@ -84,36 +75,55 @@ internal fun StatisticsScreen(
 ) {
     val goalGradient by preferences.goalGradient.collectAsStateWithLifecycle()
     val showAverage by preferences.nutrientAverage.collectAsStateWithLifecycle()
-    var anchor by rememberSaveable(date) { mutableStateOf(LocalDate.parse(date)) }
-    var period by rememberSaveable { mutableStateOf(StatisticsPeriod.Week) }
+    var window by rememberSaveable(date) {
+        mutableStateOf(StatisticsSelection(StatisticsPeriod.Week, LocalDate.parse(date)))
+    }
+    var chooseDates by rememberSaveable { mutableStateOf(false) }
     var metric by rememberSaveable { mutableStateOf(StatisticsMetric.Calories) }
     var showTrend by rememberSaveable { mutableStateOf(false) }
     var revision by remember { mutableIntStateOf(0) }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { revision++ }
+    var today by remember { mutableStateOf(LocalDate.parse(DateKeys.today())) }
+    fun refreshToday(): LocalDate = LocalDate.parse(DateKeys.today()).also { today = it }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        refreshToday()
+        revision++
+    }
     val view = LocalView.current
 
-    fun select(next: StatisticsPeriod, day: LocalDate) {
-        if (day.year !in 0..9999 || (next == period && day == anchor)) return
-        anchor = day
-        period = next
+    fun select(next: StatisticsSelection) {
+        if (next == window) return
+        window = next
         view.haptic(HapticEvent.Period)
     }
-    fun move(step: Long) = select(period, period.shift(anchor, step))
+    fun move(step: Long) = window.moved(step, refreshToday())?.let(::select)
 
-    key(period, anchor) {
-        var selection by rememberSaveable { mutableStateOf(anchor) }
-        var data by remember(revision) { mutableStateOf<DiaryStatistics?>(null) }
-        var failed by remember(revision) { mutableStateOf(false) }
-        LaunchedEffect(revision) {
+    if (chooseDates) {
+        StatisticsDateRangeDialog(
+            initial = window.dates,
+            today = today,
+            onDismiss = { chooseDates = false },
+            onSelected = { range ->
+                select(StatisticsSelection(StatisticsPeriod.Custom, range.endInclusive, range.start))
+                chooseDates = false
+            },
+        )
+    }
+
+    key(window) {
+        val period = window.period
+        var selection by rememberSaveable { mutableStateOf(window.anchor) }
+        var data by remember(revision, today) { mutableStateOf<DiaryStatistics?>(null) }
+        var failed by remember(revision, today) { mutableStateOf(false) }
+        LaunchedEffect(revision, today) {
             try {
-                data = service.loadStatistics(DateKeys.format(anchor), period)
+                data = service.loadStatistics(window, DateKeys.format(today))
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 failed = true
             }
         }
-        val swipe = Modifier.pointerInput(Unit) {
+        val swipe = Modifier.pointerInput(today) {
             val tracker = VelocityTracker()
             var offset = 0f
             detectHorizontalDragGestures(
@@ -132,7 +142,12 @@ internal fun StatisticsScreen(
             }
         }
         FlowScreen(stringResource(R.string.diary_statistics), onBack, modifier = swipe) {
-            PeriodSelector(period, anchor, { select(it, anchor) }, ::move)
+            PeriodSelector(
+                window, today,
+                select = { select(window.choose(it, refreshToday())) },
+                chooseDates = { refreshToday(); chooseDates = true },
+                move = { move(it) },
+            )
             val snapshot = data
             when {
                 failed -> ErrorWithRetry(R.string.stats_error) { revision++ }
@@ -145,7 +160,7 @@ internal fun StatisticsScreen(
                     select = { metric = it },
                     pick = { selection = it },
                     open = { day ->
-                        if (period == StatisticsPeriod.Year) select(StatisticsPeriod.Month, day)
+                        if (period == StatisticsPeriod.Year) select(StatisticsSelection(StatisticsPeriod.Month, day))
                         else onDay(DateKeys.format(day))
                     },
                 )
@@ -156,42 +171,75 @@ internal fun StatisticsScreen(
 
 @Composable
 private fun PeriodSelector(
-    period: StatisticsPeriod,
-    date: LocalDate,
+    window: StatisticsSelection,
+    today: LocalDate,
     select: (StatisticsPeriod) -> Unit,
+    chooseDates: () -> Unit,
     move: (Long) -> Unit,
 ) {
+    var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
-        StatisticsPeriod.entries.forEach { option ->
-            val label = when (option) {
-                StatisticsPeriod.Week -> R.string.stats_week
-                StatisticsPeriod.Month -> R.string.stats_month
-                StatisticsPeriod.Year -> R.string.stats_year
-            }
-            val selected = option == period
-            Surface(
-                modifier = Modifier.weight(1f).clip(MaterialTheme.shapes.large)
-                    .selectable(selected, role = Role.Tab) { select(option) },
-                shape = MaterialTheme.shapes.large,
-                border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
-                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-            ) {
-                Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                    Text(stringResource(label), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        listOf(
+            StatisticsPeriod.Week to R.string.stats_week,
+            StatisticsPeriod.Month to R.string.stats_month,
+            StatisticsPeriod.Year to R.string.stats_year,
+        ).forEach { (option, label) ->
+            PeriodTab(Modifier.weight(1f), label, option == window.period) { select(option) }
+        }
+        Box(Modifier.weight(1f)) {
+            PeriodTab(Modifier.fillMaxWidth(), R.string.stats_more, !window.period.calendar) { menu = true }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                StatisticsPeriod.entries.filter { it.rollingDays != null }.forEach { option ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringResource(R.string.stats_last_days, requireNotNull(option.rollingDays).toInt()),
+                                color = if (option == window.period) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurface,
+                            )
+                        },
+                        onClick = {
+                            menu = false
+                            select(option)
+                        },
+                    )
                 }
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.stats_pick_dates)) },
+                    onClick = {
+                        menu = false
+                        chooseDates()
+                    },
+                )
             }
         }
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { move(-1) }, enabled = period.shift(date, -1).year >= 0) {
+        IconButton(onClick = { move(-1) }, enabled = window.moved(-1, today) != null) {
             Icon(AppIcons.ChevronLeft, stringResource(R.string.stats_previous))
         }
         Text(
-            period.caption(date), Modifier.weight(1f).semantics { heading() },
+            window.dates.summaryDates(), Modifier.weight(1f).semantics { heading() },
             textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium,
         )
-        IconButton(onClick = { move(1) }, enabled = period.shift(date, 1).year <= 9999) {
+        IconButton(onClick = { move(1) }, enabled = window.moved(1, today) != null) {
             Icon(AppIcons.ChevronRight, stringResource(R.string.stats_next))
+        }
+    }
+}
+
+@Composable
+private fun PeriodTab(modifier: Modifier, label: Int, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        modifier = modifier.clip(MaterialTheme.shapes.large)
+            .selectable(selected, role = Role.Tab, onClick = onClick),
+        shape = MaterialTheme.shapes.large,
+        border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+            Text(stringResource(label), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
         }
     }
 }
@@ -243,6 +291,6 @@ private fun StatisticsValues(
     val header = if (yearly) R.string.stats_months else R.string.stats_days
     val name = stringResource(metric.nutrient?.label ?: R.string.stats_mass)
     Text(stringResource(header, name, stringResource(metric.unit)), style = MaterialTheme.typography.titleMedium)
-    StatisticsChart(data, metric, yearly, selection, goalGradient, showLine, onLineChange, pick, open)
-    StatisticsSummary(data, metric, name)
+    StatisticsChart(data, metric, yearly, !period.calendar, selection, goalGradient, showLine, onLineChange, pick, open)
+    StatisticsSummary(data, metric, name, compareWeight = !period.calendar)
 }

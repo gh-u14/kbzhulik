@@ -29,6 +29,7 @@ import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.theme.AppSpacing
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 internal fun StatisticsMetric.axisLabel(value: Double) =
     if (this == StatisticsMetric.Weight) Format.macro(value) else Format.kcal(value)
@@ -53,6 +54,7 @@ internal fun StatisticsChart(
     data: DiaryStatistics,
     metric: StatisticsMetric,
     yearly: Boolean,
+    exactDayLabels: Boolean,
     selection: LocalDate,
     goalGradient: Boolean,
     showLine: Boolean,
@@ -97,7 +99,7 @@ internal fun StatisticsChart(
                 )
             }
             Spacer(Modifier.height(AppSpacing.group))
-            Plot(bars, metric, index, yearly, if (showLine) trend else null, average, goalGradient) { pick(bars[it].date) }
+            Plot(bars, metric, index, yearly, exactDayLabels, if (showLine) trend else null, average, goalGradient) { pick(bars[it].date) }
             if (metric.nutrient != null && bars.any { it.value == 0.0 }) {
                 Text(
                     stringResource(R.string.stats_zero_hint), Modifier.padding(top = AppSpacing.group),
@@ -115,7 +117,7 @@ internal fun StatisticsChart(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        if (yearly) StatisticsPeriod.Month.caption(bar.date) else DateKeys.formatLong(bar.date.toString()),
+                        if (yearly) bar.date.monthCaption() else DateKeys.formatLong(bar.date.toString()),
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
                     )
@@ -143,6 +145,7 @@ private fun Plot(
     metric: StatisticsMetric,
     selected: Int,
     yearly: Boolean,
+    exactDayLabels: Boolean,
     trend: WeightTrend?,
     average: Double?,
     goalGradient: Boolean,
@@ -152,8 +155,16 @@ private fun Plot(
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val style = MaterialTheme.typography.labelSmall.copy(color = ink)
     val measurer = rememberTextMeasurer()
-    val labels = remember(bars, yearly, style, measurer) {
-        bars.map { measurer.measure((if (yearly) it.date.monthValue else it.date.dayOfMonth).toString(), style) }
+    val labels = remember(bars, yearly, exactDayLabels, style, measurer) {
+        val dayMonth = DateTimeFormatter.ofPattern("dd.MM")
+        bars.map {
+            val label = when {
+                yearly -> it.date.monthValue.toString()
+                exactDayLabels -> it.date.format(dayMonth)
+                else -> it.date.dayOfMonth.toString()
+            }
+            measurer.measure(label, style)
+        }
     }
     val lineColor = MaterialTheme.colorScheme.error
     val scale = remember(metric, bars, trend, goalGradient) {

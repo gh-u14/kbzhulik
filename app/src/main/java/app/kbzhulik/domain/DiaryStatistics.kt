@@ -1,17 +1,68 @@
 package app.kbzhulik.domain
 
+import java.io.Serializable
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters.previousOrSame
 
-enum class StatisticsPeriod {
-    Week, Month, Year;
+enum class StatisticsPeriod(val rollingDays: Long? = null) {
+    Week, Month, Year, Last7(7), Last14(14), Last30(30), Last60(60), Last90(90), Custom;
+
+    val calendar: Boolean get() = this == Week || this == Month || this == Year
 
     fun dates(date: LocalDate): ClosedRange<LocalDate> = when (this) {
         Week -> date.with(previousOrSame(DayOfWeek.MONDAY)).let { it..it.plusDays(6) }
         Month -> date.withDayOfMonth(1)..date.withDayOfMonth(date.lengthOfMonth())
         Year -> date.withDayOfYear(1)..date.withDayOfYear(date.lengthOfYear())
+        else -> date.minusDays(requireNotNull(rollingDays) - 1)..date
+    }
+
+    fun shift(date: LocalDate, step: Long): LocalDate = when (this) {
+        Week -> date.plusWeeks(step)
+        Month -> date.plusMonths(step)
+        Year -> date.plusYears(step)
+        else -> date.plusDays(requireNotNull(rollingDays) * step)
+    }
+}
+
+internal const val MaxCustomStatisticsDays = 365L
+
+internal fun ClosedRange<LocalDate>.calendarDays(): Long = ChronoUnit.DAYS.between(start, endInclusive) + 1
+
+internal fun validStatisticsDates(start: LocalDate, end: LocalDate, today: LocalDate): Boolean =
+    start.year in 0..9999 && end.year in 0..9999 && end <= today &&
+        (start..end).calendarDays() in 1..MaxCustomStatisticsDays
+
+/** Для календарных периодов anchor — опорный день, для остальных — последний день. */
+data class StatisticsSelection(
+    val period: StatisticsPeriod,
+    val anchor: LocalDate,
+    val customStart: LocalDate? = null,
+) : Serializable {
+    init {
+        require((period == StatisticsPeriod.Custom) == (customStart != null))
+        if (customStart != null) {
+            require(validStatisticsDates(customStart, anchor, anchor))
+        }
+    }
+
+    val dates: ClosedRange<LocalDate>
+        get() = customStart?.let { it..anchor } ?: period.dates(anchor)
+
+    fun choose(next: StatisticsPeriod, today: LocalDate): StatisticsSelection {
+        require(next != StatisticsPeriod.Custom)
+        return StatisticsSelection(next, if (next.calendar) anchor else today)
+    }
+
+    fun moved(step: Long, today: LocalDate): StatisticsSelection? {
+        val delta = dates.calendarDays() * step
+        val nextAnchor = if (period.calendar) period.shift(anchor, step) else anchor.plusDays(delta)
+        val nextStart = customStart?.plusDays(delta)
+        if (nextAnchor.year !in 0..9999 || (!period.calendar && nextAnchor > today) ||
+            (nextStart != null && nextStart.year !in 0..9999)) return null
+        val next = StatisticsSelection(period, nextAnchor, nextStart)
+        return next.takeIf { it.dates.start.year in 0..9999 && it.dates.endInclusive.year in 0..9999 }
     }
 }
 
@@ -52,7 +103,9 @@ data class WeightStatistics(
     val first: WeightRecord?,
     val last: WeightRecord?,
     val count: Int,
+    val previousAverage: Double? = null,
 ) {
+    val averageChange: Double? get() = if (average != null && previousAverage != null) average - previousAverage else null
     val change: Double? get() = if (count > 1 && first != null && last != null) last.kg - first.kg else null
 }
 
@@ -68,14 +121,21 @@ data class DiaryStatistics(
     val weight: WeightStatistics,
 )
 
-internal class StatisticsWindow(val period: StatisticsPeriod, date: LocalDate, val today: LocalDate) {
-    val dates = period.dates(date)
+internal class StatisticsWindow(selection: StatisticsSelection, val today: LocalDate) {
+    constructor(period: StatisticsPeriod, date: LocalDate, today: LocalDate) : this(StatisticsSelection(period, date), today)
+
+    private val period = selection.period
+    val dates = selection.dates
     val included: ClosedRange<LocalDate>? = if (today < dates.start) null else dates.start..minOf(today, dates.endInclusive)
     val previous: ClosedRange<LocalDate>? = included?.let {
-        val prior = period.dates(dates.start.minusDays(1))
-        if (today > dates.endInclusive) prior else {
-            val offset = ChronoUnit.DAYS.between(dates.start, today)
-            prior.start..minOf(prior.start.plusDays(offset), prior.endInclusive)
+        if (!period.calendar) {
+            dates.start.minusDays(dates.calendarDays())..dates.start.minusDays(1)
+        } else {
+            val prior = period.dates(dates.start.minusDays(1))
+            if (today > dates.endInclusive) prior else {
+                val offset = ChronoUnit.DAYS.between(dates.start, today)
+                prior.start..minOf(prior.start.plusDays(offset), prior.endInclusive)
+            }
         }
     }
 
@@ -93,13 +153,16 @@ internal class StatisticsWindow(val period: StatisticsPeriod, date: LocalDate, v
                 val change = changes[index++]
                 active[change.metric] = change.condition
             }
-            StatisticsDay(day, totals[key], active.toMap())
+            StatisticsDay(day, totals[key].takeIf { day <= today }, active.toMap())
         }.toList()
-        val measured = weights.sortedBy { it.date }
+        val measured = weights.filter { included?.contains(LocalDate.parse(it.date)) == true }.sortedBy { it.date }
+        val previousWeight = if (!period.calendar) weights.filter {
+            previous?.contains(LocalDate.parse(it.date)) == true
+        }.map { it.kg }.mean() else null
         val byDate = measured.associateBy { it.date }
         val groups = when (period) {
             StatisticsPeriod.Year -> days.groupBy { it.date.month }.values
-            StatisticsPeriod.Week, StatisticsPeriod.Month -> days.map { listOf(it) }
+            else -> days.map { listOf(it) }
         }
         val points = groups.map { group ->
             val food = group.mapNotNull { it.nutrients }
@@ -126,7 +189,7 @@ internal class StatisticsWindow(val period: StatisticsPeriod, date: LocalDate, v
         }
         return DiaryStatistics(
             dates, included, previous, points, days, days.find { it.date == today }, foodDays.size, summaries,
-            WeightStatistics(measured.map { it.kg }.mean(), measured.firstOrNull(), measured.lastOrNull(), measured.size),
+            WeightStatistics(measured.map { it.kg }.mean(), measured.firstOrNull(), measured.lastOrNull(), measured.size, previousWeight),
         )
     }
 }

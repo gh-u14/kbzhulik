@@ -338,6 +338,11 @@
   <string name="stats_week">Неделя</string>
   <string name="stats_month">Месяц</string>
   <string name="stats_year">Год</string>
+  <string name="stats_more">Еще</string>
+  <string name="stats_last_days">Последние %1$d дней</string>
+  <string name="stats_pick_dates">Выбрать даты</string>
+  <string name="stats_date_limit">Выберите от 1 до 365 дней включительно, не позднее сегодняшней даты.</string>
+  <string name="stats_date_error">Период должен составлять от 1 до 365 дней и не включать будущие даты.</string>
   <string name="stats_previous">Предыдущий период</string>
   <string name="stats_next">Следующий период</string>
   <string name="stats_loading">Загружаем записи за период…</string>

@@ -345,11 +345,21 @@ class DiaryService(
         period: StatisticsPeriod,
         today: String = localToday(),
     ): DiaryStatistics {
-        val window = StatisticsWindow(
-            period,
-            DateKeys.parse(date) ?: throw DomainException(DomainError.InvalidDate),
-            DateKeys.parse(today) ?: throw DomainException(DomainError.InvalidDate),
+        return loadStatistics(
+            StatisticsSelection(period, DateKeys.parse(date) ?: throw DomainException(DomainError.InvalidDate)),
+            today,
         )
+    }
+
+    suspend fun loadStatistics(
+        selection: StatisticsSelection,
+        today: String = localToday(),
+    ): DiaryStatistics {
+        val currentDate = DateKeys.parse(today) ?: throw DomainException(DomainError.InvalidDate)
+        if (!selection.period.calendar && selection.dates.endInclusive > currentDate) {
+            throw DomainException(DomainError.InvalidDate)
+        }
+        val window = StatisticsWindow(selection, currentDate)
         return store.transaction {
             val current = foods()
             val first = DateKeys.format(window.previous?.start ?: window.dates.start)
@@ -357,7 +367,7 @@ class DiaryService(
             val totals = store.entriesBetween(first, last)
                 .groupBy({ it.date }, current::present)
                 .mapValues { Nutrition.summarize(it.value) }
-            val weights = store.weightsBetween(DateKeys.format(window.dates.start), last)
+            val weights = store.weightsBetween(if (selection.period.calendar) DateKeys.format(window.dates.start) else first, last)
             window.calculate(totals, weights, store.goalHistory())
         }
     }
