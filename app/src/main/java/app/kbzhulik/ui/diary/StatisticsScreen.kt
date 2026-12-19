@@ -80,6 +80,7 @@ internal fun StatisticsScreen(
     }
     var chooseDates by rememberSaveable { mutableStateOf(false) }
     var metric by rememberSaveable { mutableStateOf(StatisticsMetric.Calories) }
+    var interval by rememberSaveable { mutableStateOf<StatisticsInterval?>(null) }
     var showTrend by rememberSaveable { mutableStateOf(false) }
     var revision by remember { mutableIntStateOf(0) }
     var today by remember { mutableStateOf(LocalDate.parse(DateKeys.today())) }
@@ -153,15 +154,32 @@ internal fun StatisticsScreen(
                 failed -> ErrorWithRetry(R.string.stats_error) { revision++ }
                 snapshot == null -> CenteredMessage(stringResource(R.string.stats_loading))
                 else -> StatisticsValues(
-                    snapshot, period, metric, selection,
+                    remember(snapshot, interval) {
+                        val scale = interval ?: snapshot.interval
+                        if (scale == snapshot.interval) snapshot else snapshot.copy(interval = scale)
+                    },
+                    period, metric, selection,
+                    onInterval = {
+                        interval = it
+                        view.haptic(HapticEvent.Period)
+                    },
                     goalGradient = goalGradient,
                     showLine = if (metric.nutrient != null) showAverage else showTrend,
                     onLineChange = if (metric.nutrient != null) preferences::setNutrientAverage else { enabled -> showTrend = enabled },
                     select = { metric = it },
                     pick = { selection = it },
-                    open = { day ->
-                        if (period == StatisticsPeriod.Year) select(StatisticsSelection(StatisticsPeriod.Month, day))
-                        else onDay(DateKeys.format(day))
+                    open = { dates ->
+                        val start = dates.start
+                        if (dates.endInclusive == start) {
+                            onDay(DateKeys.format(start))
+                        } else {
+                            interval = StatisticsInterval.Day
+                            when (dates) {
+                                StatisticsPeriod.Month.dates(start) -> select(StatisticsSelection(StatisticsPeriod.Month, start))
+                                StatisticsPeriod.Week.dates(start) -> select(StatisticsSelection(StatisticsPeriod.Week, start))
+                                else -> selection = start
+                            }
+                        }
                     },
                 )
             }
@@ -255,7 +273,8 @@ private fun StatisticsValues(
     onLineChange: (Boolean) -> Unit,
     select: (StatisticsMetric) -> Unit,
     pick: (LocalDate) -> Unit,
-    open: (LocalDate) -> Unit,
+    open: (ClosedRange<LocalDate>) -> Unit,
+    onInterval: (StatisticsInterval) -> Unit,
 ) {
     Text(stringResource(R.string.stats_averages), style = MaterialTheme.typography.titleMedium)
     val colors = MaterialTheme.colorScheme
@@ -287,10 +306,25 @@ private fun StatisticsValues(
         CenteredMessage(stringResource(message))
         return
     }
-    val yearly = period == StatisticsPeriod.Year
-    val header = if (yearly) R.string.stats_months else R.string.stats_days
+    val header = when (data.interval) {
+        StatisticsInterval.Day -> R.string.stats_days
+        StatisticsInterval.Week -> R.string.stats_weeks
+        StatisticsInterval.Month -> R.string.stats_months
+    }
     val name = stringResource(metric.nutrient?.label ?: R.string.stats_mass)
     Text(stringResource(header, name, stringResource(metric.unit)), style = MaterialTheme.typography.titleMedium)
-    StatisticsChart(data, metric, yearly, !period.calendar, selection, goalGradient, showLine, onLineChange, pick, open)
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
+        listOf(
+            StatisticsInterval.Day to R.string.stats_day,
+            StatisticsInterval.Week to R.string.stats_week,
+            StatisticsInterval.Month to R.string.stats_month,
+        ).forEach { (option, label) ->
+            PeriodTab(Modifier.weight(1f), label, option == data.interval) {
+                if (option != data.interval) onInterval(option)
+            }
+        }
+    }
+    val exactDayLabels = !period.calendar || period == StatisticsPeriod.Year
+    StatisticsChart(data, metric, exactDayLabels, selection, goalGradient, showLine, onLineChange, pick, open)
     StatisticsSummary(data, metric, name, compareWeight = !period.calendar)
 }

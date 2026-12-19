@@ -66,6 +66,16 @@ data class StatisticsSelection(
     }
 }
 
+enum class StatisticsInterval {
+    Day, Week, Month;
+
+    fun start(date: LocalDate): LocalDate = when (this) {
+        Day -> date
+        Week -> date.with(previousOrSame(DayOfWeek.MONDAY))
+        Month -> date.withDayOfMonth(1)
+    }
+}
+
 data class StatisticsPoint(
     val dates: ClosedRange<LocalDate>,
     val nutrients: Nutrients?,
@@ -78,6 +88,7 @@ data class StatisticsDay(
     val date: LocalDate,
     val nutrients: Nutrients?,
     val goals: Map<NutrientMetric, GoalCondition>,
+    val weightKg: Double?,
 ) {
     fun status(metric: NutrientMetric, completed: Boolean) = GoalAssessment.status(
         goals[metric], nutrients?.let(metric::valueIn) ?: 0.0, nutrients != null, completed,
@@ -113,13 +124,23 @@ data class DiaryStatistics(
     val dates: ClosedRange<LocalDate>,
     val included: ClosedRange<LocalDate>?,
     val previous: ClosedRange<LocalDate>?,
-    val points: List<StatisticsPoint>,
+    val interval: StatisticsInterval,
     val days: List<StatisticsDay>,
     val today: StatisticsDay?,
     val foodDays: Int,
     val nutrients: Map<NutrientMetric, NutrientStatistics>,
     val weight: WeightStatistics,
-)
+) {
+    val points: List<StatisticsPoint> = days.groupBy { interval.start(it.date) }.values.map { group ->
+        val food = group.mapNotNull { it.nutrients }
+        val mass = group.mapNotNull { it.weightKg }
+        StatisticsPoint(
+            group.first().date..group.last().date,
+            if (food.isEmpty()) null else Nutrition.scale(Nutrition.sum(food), 1.0 / food.size),
+            mass.mean(), food.size, mass.size,
+        )
+    }
+}
 
 internal class StatisticsWindow(selection: StatisticsSelection, val today: LocalDate) {
     constructor(period: StatisticsPeriod, date: LocalDate, today: LocalDate) : this(StatisticsSelection(period, date), today)
@@ -147,32 +168,23 @@ internal class StatisticsWindow(selection: StatisticsSelection, val today: Local
         val changes = history.sortedBy { it.date }
         var index = 0
         val active = mutableMapOf<NutrientMetric, GoalCondition>()
+        val byDate = weights.associateBy { it.date }
         val days = generateSequence(dates.start) { it.plusDays(1) }.takeWhile { it in dates }.map { day ->
             val key = DateKeys.format(day)
             while (index < changes.size && changes[index].date <= key) {
                 val change = changes[index++]
                 active[change.metric] = change.condition
             }
-            StatisticsDay(day, totals[key].takeIf { day <= today }, active.toMap())
+            StatisticsDay(
+                day, totals[key].takeIf { day <= today }, active.toMap(),
+                byDate[key]?.kg?.takeIf { day <= today },
+            )
         }.toList()
         val measured = weights.filter { included?.contains(LocalDate.parse(it.date)) == true }.sortedBy { it.date }
         val previousWeight = if (!period.calendar) weights.filter {
             previous?.contains(LocalDate.parse(it.date)) == true
         }.map { it.kg }.mean() else null
-        val byDate = measured.associateBy { it.date }
-        val groups = when (period) {
-            StatisticsPeriod.Year -> days.groupBy { it.date.month }.values
-            else -> days.map { listOf(it) }
-        }
-        val points = groups.map { group ->
-            val food = group.mapNotNull { it.nutrients }
-            val mass = group.mapNotNull { byDate[DateKeys.format(it.date)]?.kg }
-            StatisticsPoint(
-                group.first().date..group.last().date,
-                if (food.isEmpty()) null else Nutrition.scale(Nutrition.sum(food), 1.0 / food.size),
-                mass.mean(), food.size, mass.size,
-            )
-        }
+        val interval = if (period == StatisticsPeriod.Year) StatisticsInterval.Month else StatisticsInterval.Day
         val foodDays = days.filter { it.nutrients != null }
         val previousFood = previous?.let { range ->
             val keys = DateKeys.format(range.start)..DateKeys.format(range.endInclusive)
@@ -188,7 +200,7 @@ internal class StatisticsWindow(selection: StatisticsSelection, val today: Local
             )
         }
         return DiaryStatistics(
-            dates, included, previous, points, days, days.find { it.date == today }, foodDays.size, summaries,
+            dates, included, previous, interval, days, days.find { it.date == today }, foodDays.size, summaries,
             WeightStatistics(measured.map { it.kg }.mean(), measured.firstOrNull(), measured.lastOrNull(), measured.size, previousWeight),
         )
     }

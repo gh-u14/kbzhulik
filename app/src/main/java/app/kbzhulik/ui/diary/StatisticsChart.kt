@@ -53,14 +53,13 @@ internal fun chartIndex(x: Float, width: Int, count: Int) =
 internal fun StatisticsChart(
     data: DiaryStatistics,
     metric: StatisticsMetric,
-    yearly: Boolean,
     exactDayLabels: Boolean,
     selection: LocalDate,
     goalGradient: Boolean,
     showLine: Boolean,
     onLineChange: (Boolean) -> Unit,
     pick: (LocalDate) -> Unit,
-    open: (LocalDate) -> Unit,
+    open: (ClosedRange<LocalDate>) -> Unit,
 ) {
     val bars = remember(data, metric) { data.bars(metric) }
     val trend = remember(metric, bars) {
@@ -69,7 +68,9 @@ internal fun StatisticsChart(
     val index = data.points.indexOfFirst { selection in it.dates }.coerceAtLeast(0)
     val bar = bars[index]
     val unit = stringResource(metric.unit)
-    val action = stringResource(if (yearly) R.string.stats_open_month else R.string.stats_open_day)
+    val dates = data.points[index].dates
+    val singleDay = dates.start == dates.endInclusive
+    val action = stringResource(if (singleDay) R.string.stats_open_day else R.string.stats_open_interval)
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AppSpacing.cardPadding)) {
             val weight = metric == StatisticsMetric.Weight
@@ -99,7 +100,7 @@ internal fun StatisticsChart(
                 )
             }
             Spacer(Modifier.height(AppSpacing.group))
-            Plot(bars, metric, index, yearly, exactDayLabels, if (showLine) trend else null, average, goalGradient) { pick(bars[it].date) }
+            Plot(bars, metric, index, data.interval, exactDayLabels, if (showLine) trend else null, average, goalGradient) { pick(bars[it].date) }
             if (metric.nutrient != null && bars.any { it.value == 0.0 }) {
                 Text(
                     stringResource(R.string.stats_zero_hint), Modifier.padding(top = AppSpacing.group),
@@ -113,11 +114,15 @@ internal fun StatisticsChart(
                 Column(
                     Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }.clickable(
                         enabled = bar.date.year in 0..9999, role = Role.Button, onClickLabel = action,
-                    ) { open(bar.date) }.padding(vertical = AppSpacing.group),
+                    ) { open(dates) }.padding(vertical = AppSpacing.group),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        if (yearly) bar.date.monthCaption() else DateKeys.formatLong(bar.date.toString()),
+                        when {
+                            singleDay -> DateKeys.formatLong(bar.date.toString())
+                            dates == StatisticsPeriod.Month.dates(bar.date) -> bar.date.monthCaption()
+                            else -> dates.summaryDates()
+                        },
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
                     )
@@ -144,7 +149,7 @@ private fun Plot(
     bars: List<ChartBar>,
     metric: StatisticsMetric,
     selected: Int,
-    yearly: Boolean,
+    interval: StatisticsInterval,
     exactDayLabels: Boolean,
     trend: WeightTrend?,
     average: Double?,
@@ -155,12 +160,12 @@ private fun Plot(
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val style = MaterialTheme.typography.labelSmall.copy(color = ink)
     val measurer = rememberTextMeasurer()
-    val labels = remember(bars, yearly, exactDayLabels, style, measurer) {
+    val labels = remember(bars, interval, exactDayLabels, style, measurer) {
         val dayMonth = DateTimeFormatter.ofPattern("dd.MM")
         bars.map {
             val label = when {
-                yearly -> it.date.monthValue.toString()
-                exactDayLabels -> it.date.format(dayMonth)
+                interval == StatisticsInterval.Month -> it.date.monthValue.toString()
+                exactDayLabels || interval == StatisticsInterval.Week -> it.date.format(dayMonth)
                 else -> it.date.dayOfMonth.toString()
             }
             measurer.measure(label, style)

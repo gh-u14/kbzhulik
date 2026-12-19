@@ -323,11 +323,11 @@
   <string name="haptics_period">Смена периода статистики</string>
   <string name="stats_zero_hint">Точка означает ноль, пустое место — нет записей.</string>
   <string name="stats_open_day">Открыть день в дневнике</string>
-  <string name="stats_open_month">Открыть месяц</string>
+  <string name="stats_open_interval">Показать по дням</string>
   <string name="stats_prev_point">Предыдущая точка</string>
   <string name="stats_next_point">Следующая точка</string>
   <string name="stats_no_value">Нет записей</string>
-  <string name="stats_mixed_goal">Цель менялась в течение месяца</string>
+  <string name="stats_mixed_goal">Цель менялась в этом интервале</string>
   <string name="stats_value">%1$s %2$s</string>
   <string name="stats_goal_style">Цели на графиках КБЖУ</string>
   <string name="stats_goal_dashed">Пунктирная линия</string>
@@ -335,6 +335,7 @@
   <string name="stats_goal_min">≥ %1$s %2$s</string>
   <string name="stats_goal_max">≤ %1$s %2$s</string>
   <string name="stats_goal">%1$s · %2$s %3$s</string>
+  <string name="stats_day">День</string>
   <string name="stats_week">Неделя</string>
   <string name="stats_month">Месяц</string>
   <string name="stats_year">Год</string>
@@ -352,6 +353,7 @@
   <string name="stats_no_weight">За этот период нет измерений массы тела</string>
   <string name="stats_averages">Средние за период</string>
   <string name="stats_days">%1$s по дням, %2$s</string>
+  <string name="stats_weeks">%1$s · средние по неделям, %2$s</string>
   <string name="stats_months">%1$s · средние по месяцам, %2$s</string>
   <string name="stats_mass">Масса тела</string>
   <string name="stats_average">Среднее</string>
