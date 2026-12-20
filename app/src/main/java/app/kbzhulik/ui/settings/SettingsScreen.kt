@@ -65,6 +65,7 @@ import app.kbzhulik.ui.diary.DaySummary
 import app.kbzhulik.ui.diary.EntryCard
 import app.kbzhulik.ui.theme.LocalAccentPosition
 import app.kbzhulik.ui.theme.LocalColoredFoodIcons
+import app.kbzhulik.ui.theme.LocalColoredFoodLabels
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.ConfirmDialog
@@ -217,12 +218,12 @@ fun AppearanceScreen(
     viewModel: SettingsViewModel,
     onTheme: () -> Unit,
     onCards: () -> Unit,
+    onFoodLabels: () -> Unit,
     onAccents: () -> Unit,
     onIcon: () -> Unit,
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val showLabels by viewModel.showFoodLabels.collectAsStateWithLifecycle()
     val gradient by viewModel.goalGradient.collectAsStateWithLifecycle()
     val compact by viewModel.compactCards.collectAsStateWithLifecycle()
     val position = LocalAccentPosition.current
@@ -233,6 +234,8 @@ fun AppearanceScreen(
                 stringResource(themeOptions.first { it.first == state.themeMode }.second))
             HorizontalDivider(divider)
             SettingsRow(null, stringResource(R.string.entry_cards_title), onCards, stringResource(cardsLabel(compact)))
+            HorizontalDivider(divider)
+            SettingsRow(null, stringResource(R.string.food_labels), onFoodLabels)
             HorizontalDivider(divider)
             SettingsRow(null, stringResource(R.string.color_accents), onAccents,
                 stringResource(accentOptions.first { it.first == position }.second))
@@ -249,9 +252,18 @@ fun AppearanceScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+fun FoodLabelsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+    val showLabels by viewModel.showFoodLabels.collectAsStateWithLifecycle()
+    FlowScreen(stringResource(R.string.food_labels), onBack) {
         AppCard(Modifier.fillMaxWidth()) {
-            SettingsSwitch(R.string.food_labels, showLabels, viewModel::setShowFoodLabels)
-            if (showLabels) FoodLabelLegend()
+            SettingsSwitch(R.string.show_food_labels, showLabels, viewModel::setShowFoodLabels)
+            HorizontalDivider(Modifier.padding(horizontal = AppSpacing.cardPadding))
+            SettingsSwitch(R.string.colored_food_labels, LocalColoredFoodLabels.current, viewModel::setColoredFoodLabels)
+            FoodLabelLegend()
         }
     }
 }

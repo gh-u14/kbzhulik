@@ -155,6 +155,7 @@ private val AppShapes = Shapes(
 
 internal val LocalAccentPosition = compositionLocalOf { AccentPosition.Default }
 
+internal val LocalColoredFoodLabels = compositionLocalOf { true }
 internal val LocalColoredFoodIcons = compositionLocalOf { true }
 
 @Composable
@@ -183,11 +184,13 @@ fun KbzhulikTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     accentPosition: AccentPosition = AccentPosition.Default,
     coloredFoodIcons: Boolean = true,
+    coloredFoodLabels: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
         LocalKbzhulikDarkTheme provides darkTheme,
         LocalAccentPosition provides accentPosition,
+        LocalColoredFoodLabels provides coloredFoodLabels,
         LocalColoredFoodIcons provides coloredFoodIcons,
     ) {
         MaterialTheme(

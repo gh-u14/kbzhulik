@@ -31,7 +31,13 @@ class KbzhulikActivity : ComponentActivity() {
                 )
                 onDispose {}
             }
-            KbzhulikTheme(darkTheme = dark, accentPosition = accents, coloredFoodIcons = coloredFoodIcons) { AppRoot() }
+            val coloredFoodLabels by themePreferences.coloredFoodLabels.collectAsStateWithLifecycle()
+            KbzhulikTheme(
+                darkTheme = dark,
+                accentPosition = accents,
+                coloredFoodIcons = coloredFoodIcons,
+                coloredFoodLabels = coloredFoodLabels,
+            ) { AppRoot() }
         }
     }
 

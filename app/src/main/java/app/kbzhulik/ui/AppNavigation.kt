@@ -114,6 +114,7 @@ import app.kbzhulik.ui.settings.AppearanceScreen
 import app.kbzhulik.ui.settings.BackupScreen
 import app.kbzhulik.ui.settings.ThemeScreen
 import app.kbzhulik.ui.settings.DiaryCardsScreen
+import app.kbzhulik.ui.settings.FoodLabelsScreen
 import app.kbzhulik.ui.settings.ColorAccentsScreen
 import app.kbzhulik.ui.settings.DiarySettingsScreen
 import app.kbzhulik.ui.settings.HapticsScreen
@@ -133,6 +134,7 @@ private object Routes {
     const val DIARY = "diary"
     const val APPEARANCE = "settings/appearance"
     const val THEME = "$APPEARANCE/theme"
+    const val FOOD_LABELS = "$APPEARANCE/food-labels"
     const val CARDS = "$APPEARANCE/cards"
     const val APP_ICON = "$APPEARANCE/icon"
     const val ACCENTS = "$APPEARANCE/accents"
@@ -524,6 +526,7 @@ private fun AppNavHost(
             AppearanceScreen(
                 viewModel = settingsViewModel(owner),
                 onTheme = { controller.from(entry) { navigate(Routes.THEME) } },
+                onFoodLabels = { controller.from(entry) { navigate(Routes.FOOD_LABELS) } },
                 onCards = { controller.from(entry) { navigate(Routes.CARDS) } },
                 onIcon = { controller.from(entry) { navigate(Routes.APP_ICON) } },
                 onAccents = { controller.from(entry) { navigate(Routes.ACCENTS) } },
@@ -533,6 +536,10 @@ private fun AppNavHost(
         screen(Routes.THEME) { entry ->
             val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
             ThemeScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
+        }
+        screen(Routes.FOOD_LABELS) { entry ->
+            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
+            FoodLabelsScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
         }
         screen(Routes.CARDS) { entry ->
             val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }

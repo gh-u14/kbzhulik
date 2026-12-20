@@ -380,7 +380,9 @@
   <string name="stats_single">Измерение · %1$s</string>
   <string name="stats_weight_change">Изменение массы</string>
   <string name="stats_kg">кг</string>
-    <string name="food_labels">Иконки состава в дневнике и словаре</string>
+    <string name="food_labels">Иконки состава</string>
+    <string name="show_food_labels">Показывать в дневнике и словаре</string>
+    <string name="colored_food_labels">Цветные иконки состава</string>
     <string name="label_protein">Белковый</string>
     <string name="label_fat">Жировой</string>
     <string name="label_carbs">Углеводный</string>

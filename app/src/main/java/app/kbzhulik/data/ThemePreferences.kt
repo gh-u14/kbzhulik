@@ -40,6 +40,14 @@ class ThemePreferences(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean(PORTION_TOTALS, enabled).apply()
     }
 
+    private val _coloredFoodLabels = MutableStateFlow(prefs.getBoolean(COLORED_FOOD_LABELS, true))
+    val coloredFoodLabels = _coloredFoodLabels.asStateFlow()
+
+    fun setColoredFoodLabels(enabled: Boolean) {
+        _coloredFoodLabels.value = enabled
+        prefs.edit().putBoolean(COLORED_FOOD_LABELS, enabled).apply()
+    }
+
     private val _showFoodLabels = MutableStateFlow(prefs.getBoolean(SHOW_FOOD_LABELS, true))
     val showFoodLabels = _showFoodLabels.asStateFlow()
 
@@ -114,6 +122,7 @@ class ThemePreferences(private val prefs: SharedPreferences) {
         private const val COLORED_FOOD_ICONS = "colored_food_icons"
         private const val ACCENT_POSITION = "total_accent_position"
         private const val PORTION_TOTALS = "diary_portion_totals"
+        private const val COLORED_FOOD_LABELS = "colored_food_labels"
         private const val SHOW_FOOD_LABELS = "show_food_labels"
         private const val GOAL_GRADIENT = "statistics_goal_gradient"
         private const val NUTRIENT_AVERAGE = "statistics_nutrient_average"

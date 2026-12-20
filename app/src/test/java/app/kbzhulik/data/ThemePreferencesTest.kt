@@ -27,6 +27,22 @@ class ThemePreferencesTest {
     }
 
     @Test
+    fun labelColorIsIndependentOfVisibilityAndFoodTypeColor() {
+        val prefs = preferences()
+        val settings = ThemePreferences(prefs)
+        assertTrue(settings.coloredFoodLabels.value)
+        settings.setShowFoodLabels(false)
+        for (enabled in listOf(false, true)) {
+            settings.setColoredFoodLabels(enabled)
+            assertEquals(enabled, settings.coloredFoodLabels.value)
+            val restored = ThemePreferences(prefs)
+            assertEquals(enabled, restored.coloredFoodLabels.value)
+            assertEquals(false, restored.showFoodLabels.value)
+            assertTrue(restored.coloredFoodIcons.value)
+        }
+    }
+
+    @Test
     fun foodLabelsDefaultOnAndSurviveReopeningSettings() {
         val prefs = preferences()
         val settings = ThemePreferences(prefs)
