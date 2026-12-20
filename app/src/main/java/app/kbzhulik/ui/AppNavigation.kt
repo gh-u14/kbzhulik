@@ -214,16 +214,8 @@ private fun MainSections(slider: SectionSlider, active: Boolean, content: @Compo
                     .imePadding()
                     .hazeSource(hazeState),
             ) {
-                SectionPages(slider, active) { section ->
-                    if (section == DiarySection || section == DictionarySection) {
-                        // Шапки учитывают верхний inset сами, чтобы размытие доходило до края экрана.
-                        content(section)
-                    } else {
-                        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))) {
-                            content(section)
-                        }
-                    }
-                }
+                // Все три шапки учитывают верхний системный отступ внутри размытия.
+                SectionPages(slider, active, content)
             }
         }
         AnimatedVisibility(
@@ -656,7 +648,8 @@ private fun NavGraphBuilder.screen(
     composable(route = route, arguments = arguments) { entry ->
         val insets = when (route) {
             Routes.DIARY -> Modifier
-            Routes.ADD -> Modifier
+            Routes.ADD, Routes.DIARY_SETTINGS, Routes.STATISTICS_SETTINGS, Routes.APPEARANCE,
+            Routes.FOOD_ICONS, Routes.HAPTICS, Routes.BACKUP, Routes.ABOUT -> Modifier
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                 .imePadding()
             // Форма и градиент доходят до края экрана. Нижний отступ нужен только кнопке.

@@ -182,7 +182,7 @@
   <string name="settings_tracking">Дневник и статистика</string>
   <string name="settings_general">Общее для приложения</string>
   <string name="settings_data">Данные и приложение</string>
-  <string name="about_title">О приложении и обновления</string>
+  <string name="about_title">О приложении</string>
   <string name="food_icons_title">Иконки еды</string>
   <string name="food_kind_icons">Иконки продуктов и блюд</string>
   <string name="daily_totals_title">Суточные итоги</string>

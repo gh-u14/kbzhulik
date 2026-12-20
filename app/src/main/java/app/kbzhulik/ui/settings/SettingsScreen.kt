@@ -6,21 +6,30 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -29,29 +38,37 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import app.kbzhulik.BuildConfig
 import app.kbzhulik.R
 import app.kbzhulik.data.ApkInstall
+import app.kbzhulik.data.HapticEvent
 import app.kbzhulik.data.LauncherIcon
 import app.kbzhulik.domain.AccentPosition
 import app.kbzhulik.domain.Backup
@@ -59,26 +76,81 @@ import app.kbzhulik.domain.BackupSummary
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.Nutrients
-import app.kbzhulik.data.HapticEvent
 import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.domain.ThemeMode
 import app.kbzhulik.domain.foodLabels
-import app.kbzhulik.ui.diary.DaySummary
-import app.kbzhulik.ui.diary.EntryCard
-import app.kbzhulik.ui.theme.LocalAccentPosition
-import app.kbzhulik.ui.theme.LocalColoredFoodIcons
-import app.kbzhulik.ui.theme.LocalColoredFoodLabels
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.ConfirmDialog
-import app.kbzhulik.ui.common.FlowScreen
 import app.kbzhulik.ui.common.FoodLabelLegend
 import app.kbzhulik.ui.common.FoodRow
 import app.kbzhulik.ui.common.KbzhulikLogo
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
+import app.kbzhulik.ui.common.pinnedHeaderGlass
+import app.kbzhulik.ui.diary.DaySummary
+import app.kbzhulik.ui.diary.EntryCard
+import app.kbzhulik.ui.diary.diaryHeaderBlurIntensity
 import app.kbzhulik.ui.theme.AppSpacing
+import app.kbzhulik.ui.theme.LocalAccentPosition
+import app.kbzhulik.ui.theme.LocalColoredFoodIcons
+import app.kbzhulik.ui.theme.LocalColoredFoodLabels
 import app.kbzhulik.ui.topLevelContentPadding
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsPage(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val scroll = rememberScrollState()
+    val haze = rememberHazeState()
+    val density = LocalDensity.current
+    var headerHeight by remember { mutableIntStateOf(0) }
+    val spacing = if (onBack == null) AppSpacing.cards else AppSpacing.group
+    val bottom = if (onBack == null) topLevelContentPadding().calculateBottomPadding() else AppSpacing.group
+
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().hazeSource(haze).verticalScroll(scroll)
+                .padding(top = with(density) { headerHeight.toDp() }, bottom = bottom)
+                .padding(horizontal = AppSpacing.screen),
+            verticalArrangement = Arrangement.spacedBy(spacing),
+            content = content,
+        )
+        Column(
+            Modifier.fillMaxWidth().onSizeChanged { headerHeight = it.height }
+                .pointerInput(Unit) {} // Не передавать нажатия строкам под шапкой.
+                .pinnedHeaderGlass(haze) {
+                    diaryHeaderBlurIntensity(scroll.maxValue > 0, 0, scroll.value / density.density)
+                }
+                .padding(bottom = spacing),
+        ) {
+            if (onBack == null) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
+                        .padding(horizontal = AppSpacing.screen).padding(top = AppSpacing.screen)
+                        .semantics { heading() },
+                )
+            } else {
+                TopAppBar(
+                    title = { Text(title, Modifier.semantics { heading() }) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(AppIcons.ArrowLeft, contentDescription = stringResource(R.string.back))
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                )
+            }
+        }
+    }
+}
 
 @Composable
 fun SettingsScreen(
@@ -91,15 +163,7 @@ fun SettingsScreen(
     onAbout: () -> Unit,
 ) {
     val divider = Modifier.padding(horizontal = AppSpacing.cardPadding)
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(topLevelContentPadding()),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),
-    ) {
-        Text(
-            stringResource(R.string.settings_title),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.semantics { heading() },
-        )
+    SettingsPage(stringResource(R.string.settings_title)) {
         SettingsHeading(R.string.settings_tracking)
         AppCard(Modifier.fillMaxWidth()) {
             SettingsRow(AppIcons.NotebookPen, stringResource(R.string.nav_diary), onDiarySettings)
@@ -170,7 +234,7 @@ fun AboutScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
     }
 
-    FlowScreen(stringResource(R.string.about_title), onBack) {
+    SettingsPage(stringResource(R.string.about_title), onBack) {
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 KbzhulikLogo(
@@ -257,7 +321,7 @@ private fun cardsLabel(compact: Boolean) =
 @Composable
 fun StatisticsSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val gradient by viewModel.goalGradient.collectAsStateWithLifecycle()
-    FlowScreen(stringResource(R.string.diary_statistics), onBack) {
+    SettingsPage(stringResource(R.string.diary_statistics), onBack) {
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding)) {
                 Text(stringResource(R.string.stats_goal_style), style = MaterialTheme.typography.titleMedium)
@@ -274,7 +338,7 @@ fun StatisticsSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
 @Composable
 fun FoodIconsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val showLabels by viewModel.showFoodLabels.collectAsStateWithLifecycle()
-    FlowScreen(stringResource(R.string.food_icons_title), onBack) {
+    SettingsPage(stringResource(R.string.food_icons_title), onBack) {
         SettingsHeading(R.string.food_labels)
         AppCard(Modifier.fillMaxWidth()) {
             SettingsSwitch(R.string.show_food_labels, showLabels, viewModel::setShowFoodLabels)
@@ -313,7 +377,7 @@ private fun iconLabel(icon: LauncherIcon?) = when (icon) {
 fun AppearanceScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    FlowScreen(stringResource(R.string.appearance_title), onBack) {
+    SettingsPage(stringResource(R.string.appearance_title), onBack) {
         SettingsHeading(R.string.theme_title)
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding)) {
@@ -397,7 +461,7 @@ fun DiarySettingsScreen(viewModel: SettingsViewModel, onGoals: () -> Unit, onBac
     val totals by viewModel.portionTotals.collectAsStateWithLifecycle()
     val signs by viewModel.goalSigns.collectAsStateWithLifecycle()
     val enabled by viewModel.goalLines.collectAsStateWithLifecycle()
-    FlowScreen(stringResource(R.string.nav_diary), onBack) {
+    SettingsPage(stringResource(R.string.nav_diary), onBack) {
         SettingsHeading(R.string.daily_totals_title)
         AppCard(Modifier.fillMaxWidth()) {
             SettingsSwitch(R.string.diary_goal_lines, enabled, viewModel::setGoalLines)
@@ -441,7 +505,7 @@ private val hapticOptions = listOf(
 @Composable
 fun HapticsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val enabled by viewModel.haptics.collectAsStateWithLifecycle()
-    FlowScreen(stringResource(R.string.haptics_title), onBack) {
+    SettingsPage(stringResource(R.string.haptics_title), onBack) {
         AppCard(Modifier.fillMaxWidth()) {
             hapticOptions.forEachIndexed { index, (event, label) ->
                 if (index > 0) HorizontalDivider(Modifier.padding(horizontal = AppSpacing.cardPadding))
@@ -482,7 +546,7 @@ fun BackupScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
     }
 
-    FlowScreen(stringResource(R.string.backup_title), onBack) {
+    SettingsPage(stringResource(R.string.backup_title), onBack) {
         SettingsHeading(R.string.create_backup_title)
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
