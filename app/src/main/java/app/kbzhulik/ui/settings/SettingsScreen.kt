@@ -49,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -64,6 +65,7 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -682,6 +684,12 @@ fun HapticsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
 fun BackupScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    var retry by remember { mutableIntStateOf(0) }
+    val device by produceState<Result<BackupSummary>?>(null, viewModel, retry, state.restore == RestoreState.Done) {
+        value = null
+        value = viewModel.deviceSummary()
+    }
+    val summary = device?.getOrNull()
     // Системные диалоги «Файлы». Отмена возвращает null и не считается ошибкой.
     val createDocument = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) viewModel.export(uri)
@@ -707,11 +715,14 @@ fun BackupScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
         SettingsHeading(R.string.create_backup_title, first = true)
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                Text(
-                    stringResource(R.string.backup_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                when {
+                    summary != null -> BackupTable(summary)
+                    device == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                    else -> {
+                        Text(stringResource(R.string.backup_summary_error), color = MaterialTheme.colorScheme.error)
+                        SecondaryButton(stringResource(R.string.retry), { retry++ })
+                    }
+                }
                 PrimaryButton(
                     stringResource(R.string.save_to_device),
                     { createDocument.launch(Backup.filename(DateKeys.today())) },
@@ -734,6 +745,7 @@ fun BackupScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     stringResource(R.string.restore_from_file),
                     { openDocument.launch(arrayOf("*/*")) },
                     Modifier.fillMaxWidth(),
+                    enabled = summary != null && !state.busy,
                 )
                 when (val restore = state.restore) {
                     is RestoreState.Error -> {
@@ -747,7 +759,8 @@ fun BackupScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
         }
     }
 
-    (state.restore as? RestoreState.Confirm)?.let { confirm ->
+    val confirm = state.restore as? RestoreState.Confirm
+    if (confirm != null && summary != null) {
         ConfirmDialog(
             title = stringResource(R.string.restore_confirm_title),
             confirmLabel = stringResource(if (state.busy) R.string.restore_replacing else R.string.restore_replace),
@@ -756,9 +769,15 @@ fun BackupScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
             onConfirm = viewModel::confirmRestore,
             onDismiss = viewModel::cancelRestore,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                SummaryLines(confirm.summary)
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.group),
+            ) {
+                BackupTable(summary, confirm.summary)
                 Text(stringResource(R.string.restore_confirm_message))
+                if (confirm.summary.goalChanges == 0) {
+                    Text(stringResource(R.string.restore_clear_goals), color = MaterialTheme.colorScheme.error)
+                }
             }
         }
     }
@@ -808,21 +827,34 @@ private fun UpdateStatus(update: UpdateState) {
 }
 
 @Composable
-private fun SummaryLines(summary: BackupSummary) {
-    // Приложение только на русском: формы числительных не зависят от языка системы.
-    val context = LocalContext.current
-    val resources = remember(context) {
-        val config = android.content.res.Configuration()
-        config.setLocale(java.util.Locale.forLanguageTag("ru"))
-        context.createConfigurationContext(config).resources
-    }
+private fun BackupTable(device: BackupSummary, file: BackupSummary? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
-        Text(resources.getQuantityString(R.plurals.restore_products, summary.products, summary.products))
-        Text(resources.getQuantityString(R.plurals.restore_recipes, summary.recipes, summary.recipes))
-        Text(resources.getQuantityString(R.plurals.restore_entries, summary.entries, summary.entries))
-        Text(resources.getQuantityString(R.plurals.restore_weights, summary.weights, summary.weights))
-        Text(resources.getQuantityString(R.plurals.restore_goal_changes, summary.goalChanges, summary.goalChanges))
-        if (summary.archived > 0) Text(stringResource(R.string.restore_archived, summary.archived))
+        if (file != null) {
+            BackupRow("", stringResource(R.string.backup_device), stringResource(R.string.backup_file))
+            HorizontalDivider()
+        }
+        BackupRow(stringResource(R.string.backup_products), device.products.toString(), file?.products?.toString())
+        BackupRow(stringResource(R.string.backup_recipes), device.recipes.toString(), file?.recipes?.toString())
+        BackupRow(stringResource(R.string.backup_archived), device.archived.toString(), file?.archived?.toString())
+        HorizontalDivider()
+        BackupRow(stringResource(R.string.backup_entries), device.entries.toString(), file?.entries?.toString())
+        BackupRow(stringResource(R.string.backup_weights), device.weights.toString(), file?.weights?.toString())
+        BackupRow(stringResource(R.string.backup_goals), device.goalChanges.toString(), file?.goalChanges?.toString())
+    }
+}
+
+@Composable
+private fun BackupRow(label: String, device: String, file: String?) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.related),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, Modifier.weight(1.6f), style = MaterialTheme.typography.bodyMedium)
+        Text(device, Modifier.weight(1f), textAlign = TextAlign.End, style = MaterialTheme.typography.labelLarge)
+        if (file != null) {
+            Text(file, Modifier.weight(1f), textAlign = TextAlign.End, style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 

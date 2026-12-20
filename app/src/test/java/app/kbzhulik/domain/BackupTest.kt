@@ -36,6 +36,29 @@ class BackupTest {
     private fun failure(text: String): String = assertIs<BackupReadResult.Failed>(Backup.parse(text)).detail
 
     @Test
+    fun `сводка учитывает архив внутри словаря и совпадает с файлом после замены`() = runTest {
+        val service = DiaryService(InMemoryDiaryStore(), now = { 1_000L })
+        val empty = service.exportBackup()
+        assertEquals(BackupSummary(0, 0, 0, 0, 0, 0), Backup.summarize(parseOk(Backup.toJson(empty))))
+
+        val legacy = parseOk(pwaFile)
+        service.importBackup(legacy)
+        service.archiveFood(FoodKind.Recipe, legacy.recipes.single().id)
+        service.setGoal(NutrientMetric.Protein, GoalCondition(GoalMode.Minimum, lower = 10.0), "2026-12-01")
+        val current = service.exportBackup()
+        val file = parseOk(Backup.toJson(current))
+        assertEquals(BackupSummary(2, 1, 1, 1, 2, 1), Backup.summarize(file))
+        assertEquals(Backup.summarize(current), Backup.summarize(file))
+
+        failure("{")
+        assertEquals(current, service.exportBackup())
+        service.importBackup(legacy)
+        assertEquals(Backup.summarize(legacy), Backup.summarize(service.exportBackup()))
+        service.importBackup(file)
+        assertEquals(Backup.summarize(file), Backup.summarize(service.exportBackup()))
+    }
+
+    @Test
     fun `читает файл PWA`() {
         val data = parseOk(pwaFile)
         assertEquals(2, data.products.size)

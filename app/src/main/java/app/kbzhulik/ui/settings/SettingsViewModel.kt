@@ -31,6 +31,7 @@ import app.kbzhulik.domain.DiaryService
 import app.kbzhulik.domain.ThemeMode
 import app.kbzhulik.ui.common.SubmitLock
 import app.kbzhulik.ui.common.attempt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.update
 import java.util.concurrent.atomic.AtomicBoolean
 import java.io.File
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface UpdateState {
     data object Idle : UpdateState
@@ -157,6 +159,10 @@ class SettingsViewModel(
 
     fun noteShareFailed() {
         _state.update { it.copy(pendingShare = null, shareMessage = R.string.share_failed) }
+    }
+
+    suspend fun deviceSummary(): Result<BackupSummary> = withContext(Dispatchers.IO) {
+        attempt { Backup.summarize(service.exportBackup()) }
     }
 
     /** [uri] — документ, созданный пользователем в системном диалоге. */
