@@ -350,7 +350,7 @@ fun DiaryCardsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                         name = stringResource(R.string.entry_sample),
                         grams = sampleGrams,
                         nutrients = Nutrition.portion(samplePer100, sampleGrams),
-                        labels = if (!compact && showLabels) foodLabels(samplePer100) else emptySet(),
+                        labels = if (showLabels) foodLabels(samplePer100) else emptySet(),
                         compact = compact,
                     )
                 }

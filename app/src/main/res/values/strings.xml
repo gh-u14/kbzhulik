@@ -193,9 +193,7 @@
   <string name="entry_cards_compact">Компактные</string>
   <string name="entry_sample">Рис с курицей</string>
   <string name="entry_energy">" · %s ккал"</string>
-  <string name="entry_protein">Б %s г</string>
-  <string name="entry_fat">Ж %s г</string>
-  <string name="entry_carbs">У %s г</string>
+  <string name="entry_macros">%1$s / %2$s / %3$s</string>
   <string name="theme_title">Тема оформления</string>
   <string name="theme_system">Системная</string>
   <string name="theme_light">Светлая</string>

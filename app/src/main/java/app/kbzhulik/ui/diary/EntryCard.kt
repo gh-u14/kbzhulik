@@ -4,10 +4,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -20,8 +21,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.kbzhulik.R
 import app.kbzhulik.domain.FoodLabel
 import app.kbzhulik.domain.Format
@@ -29,7 +32,7 @@ import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.EntryNutrients
-import app.kbzhulik.ui.common.FoodTitle
+import app.kbzhulik.ui.common.FoodLabelIcon
 import app.kbzhulik.ui.theme.AppSpacing
 
 /** В примерах нет действий с записью, нажатие получает родительский переключатель. */
@@ -51,9 +54,15 @@ internal fun EntryCard(
                 Modifier.fillMaxWidth().then(edit).padding(AppSpacing.cardPadding),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.related),
             ) {
-                FoodTitle(name, if (compact) labels else emptySet(), Modifier.padding(end = 32.dp))
+                Text(
+                    name,
+                    Modifier.padding(end = 32.dp),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = if (compact) 1 else Int.MAX_VALUE,
+                    overflow = if (compact) TextOverflow.Ellipsis else TextOverflow.Clip,
+                )
                 if (compact) {
-                    CompactNutrition(portion, nutrients)
+                    CompactNutrition(portion, nutrients, labels)
                 } else {
                     Text(portion, style = MaterialTheme.typography.bodyMedium)
                     EntryNutrients(nutrients, labels)
@@ -78,19 +87,38 @@ internal fun EntryCard(
 }
 
 @Composable
-private fun CompactNutrition(portion: String, nutrients: Nutrients) {
+private fun CompactNutrition(portion: String, nutrients: Nutrients, labels: Set<FoodLabel>) {
+    val style = MaterialTheme.typography.bodyMedium
+    val autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = style.fontSize)
     val energy = stringResource(R.string.entry_energy, Format.kcal(nutrients.kcal))
-    Text(
-        buildAnnotatedString {
-            append(portion)
-            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(energy) }
-        },
-        style = MaterialTheme.typography.bodyMedium,
-    )
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
-        val style = MaterialTheme.typography.bodyMedium
-        Text(stringResource(R.string.entry_protein, Format.macro(nutrients.protein)), style = style)
-        Text(stringResource(R.string.entry_fat, Format.macro(nutrients.fat)), style = style)
-        Text(stringResource(R.string.entry_carbs, Format.macro(nutrients.carbs)), style = style)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.related),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (labels.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                for (label in labels) FoodLabelIcon(label)
+            }
+        }
+        Text(
+            buildAnnotatedString {
+                append(portion)
+                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(energy) }
+            },
+            style = style,
+            maxLines = 1,
+            autoSize = autoSize,
+        )
     }
+    Text(
+        stringResource(
+            R.string.entry_macros,
+            Format.macro(nutrients.protein),
+            Format.macro(nutrients.fat),
+            Format.macro(nutrients.carbs),
+        ),
+        style = style,
+        maxLines = 1,
+        autoSize = autoSize,
+    )
 }

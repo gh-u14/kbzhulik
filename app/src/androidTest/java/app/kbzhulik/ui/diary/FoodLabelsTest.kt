@@ -8,12 +8,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -61,6 +64,64 @@ class FoodLabelsTest {
                 titles.take(size).forEach { ui.onNode(hasText(name) and hasText(it)).assertIsDisplayed() }
                 titles.drop(size).forEach { ui.onNodeWithText(it).assertDoesNotExist() }
             }
+        }
+    }
+
+    @Test
+    fun compactCardFitsThreeLinesAtLargeFontScale() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val short = "Рис"
+        val long = "Запеканка с орехами, сухофруктами и шоколадной глазурью"
+        val full = FoodLabel.entries.toSet() - FoodLabel.LowCalorie
+        var dark by mutableStateOf(false)
+        var marked by mutableStateOf(false)
+        var edits = 0
+        var deletes = 0
+        ui.setContent {
+            KbzhulikTheme(darkTheme = dark) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {
+                    Box(Modifier.width(250.dp)) {
+                        EntryCard(
+                            if (marked) long else short, 125.5, Nutrients(512.6, 24.5, 12.3, 44.2),
+                            compact = true, labels = if (marked) full else emptySet(),
+                            onEdit = { edits++ }, onDelete = { deletes++ },
+                        )
+                    }
+                }
+            }
+        }
+        fun line(text: String, truncated: Boolean = false) = ui.onNodeWithText(text, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { getLayout ->
+                val results = mutableListOf<TextLayoutResult>()
+                assertTrue(getLayout(results))
+                val layout = results.single()
+                assertEquals(1, layout.lineCount)
+                assertEquals(truncated, layout.isLineEllipsized(0))
+                if (!truncated) assertTrue(!layout.hasVisualOverflow)
+            }.fetchSemanticsNode().boundsInRoot
+
+        for (theme in listOf(false, true)) {
+            for (show in listOf(false, true)) {
+                ui.runOnIdle { dark = theme; marked = show }
+                val title = line(if (show) long else short, truncated = show)
+                val portion = line("126 г · 513 ккал")
+                val macros = line("24,5 / 12,3 / 44,2")
+                assertTrue(title.bottom <= portion.top && portion.bottom <= macros.top)
+                if (show) {
+                    val lastIcon = ui.onNodeWithText(context.getString(R.string.label_high_calorie),
+                        useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                    assertTrue(lastIcon.right < portion.left)
+                    assertEquals(lastIcon.center.y, portion.center.y, 1f)
+                } else {
+                    assertEquals(macros.left, portion.left, 0f)
+                }
+            }
+        }
+        ui.onNodeWithText(long).performClick()
+        ui.onNodeWithContentDescription(context.getString(R.string.delete)).performClick()
+        ui.runOnIdle {
+            assertEquals(1, edits)
+            assertEquals(1, deletes)
         }
     }
 
