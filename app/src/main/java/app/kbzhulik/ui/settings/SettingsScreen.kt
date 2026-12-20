@@ -177,7 +177,7 @@ fun SettingsScreen(
 ) {
     val divider = Modifier.padding(horizontal = AppSpacing.cardPadding)
     SettingsPage(stringResource(R.string.settings_title)) {
-        SettingsHeading(R.string.settings_tracking)
+        SettingsHeading(R.string.settings_tracking, first = true)
         AppCard(Modifier.fillMaxWidth()) {
             SettingsRow(AppIcons.NotebookPen, stringResource(R.string.nav_diary), onDiarySettings)
             HorizontalDivider(divider)
@@ -204,12 +204,16 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsHeading(@androidx.annotation.StringRes label: Int, modifier: Modifier = Modifier) {
+private fun SettingsHeading(
+    @androidx.annotation.StringRes label: Int,
+    modifier: Modifier = Modifier,
+    first: Boolean = false,
+) {
     Text(
         stringResource(label),
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.semantics { heading() },
+        modifier = modifier.padding(top = if (first) 0.dp else AppSpacing.group).semantics { heading() },
     )
 }
 
@@ -352,7 +356,7 @@ fun StatisticsSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
 fun FoodIconsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val showLabels by viewModel.showFoodLabels.collectAsStateWithLifecycle()
     SettingsPage(stringResource(R.string.food_icons_title), onBack) {
-        SettingsHeading(R.string.food_labels)
+        SettingsHeading(R.string.food_labels, first = true)
         AppCard(Modifier.fillMaxWidth()) {
             SettingsSwitch(R.string.show_food_labels, showLabels, viewModel::setShowFoodLabels)
             HorizontalDivider(Modifier.padding(horizontal = AppSpacing.cardPadding))
@@ -399,7 +403,7 @@ fun AppearanceScreen(viewModel: SettingsViewModel, openAccents: Boolean, onBack:
         }
     }
     SettingsPage(stringResource(R.string.appearance_title), onBack, scroll) {
-        SettingsHeading(R.string.theme_title)
+        SettingsHeading(R.string.theme_title, first = true)
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding)) {
                 AppearanceChoice(state.themeMode, viewModel::setThemeMode, themeOptions, segmentedWidth = 312)
@@ -537,7 +541,7 @@ fun DiarySettingsScreen(viewModel: SettingsViewModel, onGoals: () -> Unit, onAcc
     val signs by viewModel.goalSigns.collectAsStateWithLifecycle()
     val enabled by viewModel.goalLines.collectAsStateWithLifecycle()
     SettingsPage(stringResource(R.string.nav_diary), onBack) {
-        SettingsHeading(R.string.daily_totals_title)
+        SettingsHeading(R.string.daily_totals_title, first = true)
         AppCard(Modifier.fillMaxWidth()) {
             DailyTotalsExample(enabled, signs)
             if (LocalAccentPosition.current == AccentPosition.None) {
@@ -627,7 +631,7 @@ fun BackupScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     }
 
     SettingsPage(stringResource(R.string.backup_title), onBack) {
-        SettingsHeading(R.string.create_backup_title)
+        SettingsHeading(R.string.create_backup_title, first = true)
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 Text(
