@@ -66,6 +66,8 @@ class StatisticsChartGestureTest {
                 ui.runOnIdle { dark = theme; metric = choice; single = false }
                 val unit = if (choice == StatisticsMetric.Calories) "ккал" else "г"
                 fun amount(index: Int) = bounds("${choice.format(sources[index].amount)} $unit")
+                ui.onNodeWithText("Абсолютные").assertIsSelected()
+                ui.onNodeWithText("Относительные").performScrollTo().performClick().assertIsSelected()
                 val first = amount(0)
                 val share = bounds("89,5\u00a0%")
                 assertEquals(bounds(longName).top, first.top)
@@ -77,6 +79,8 @@ class StatisticsChartGestureTest {
                 ui.onNodeWithText("Показать все (6)").performScrollTo().performClick()
                 assertEquals(first.right, amount(5).right)
                 ui.onNodeWithText("Свернуть").performScrollTo().performClick()
+                ui.onNodeWithText("Относительные").assertIsSelected()
+                ui.onNodeWithText("Абсолютные").performScrollTo().performClick()
                 ui.runOnIdle { single = true }
                 assertEquals(amount(0).top, bounds("100\u00a0%").top)
             }

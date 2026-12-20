@@ -65,17 +65,23 @@ internal fun chartIndex(x: Float, width: Int, count: Int) =
 
 @Composable
 private fun IntervalTabs(interval: StatisticsInterval, onInterval: (StatisticsInterval) -> Unit) {
+    StatisticsTabs(StatisticsInterval.entries, interval, onInterval) { option ->
+        when (option) {
+            StatisticsInterval.Day -> R.string.stats_day
+            StatisticsInterval.Week -> R.string.stats_week
+            StatisticsInterval.Month -> R.string.stats_month
+        }
+    }
+}
+
+@Composable
+internal fun <T> StatisticsTabs(options: List<T>, current: T, onSelect: (T) -> Unit, label: (T) -> Int) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
     val style = MaterialTheme.typography.labelLarge
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup().background(colors.surfaceContainerHighest)) {
-        StatisticsInterval.entries.forEach { option ->
-            val selected = option == interval
-            val label = when (option) {
-                StatisticsInterval.Day -> R.string.stats_day
-                StatisticsInterval.Week -> R.string.stats_week
-                StatisticsInterval.Month -> R.string.stats_month
-            }
+        options.forEach { option ->
+            val selected = option == current
             Box(
                 Modifier.weight(1f).fillMaxHeight().heightIn(min = 36.dp)
                     .then(if (selected) Modifier.background(colors.surfaceContainer, shape) else Modifier)
@@ -85,12 +91,12 @@ private fun IntervalTabs(interval: StatisticsInterval, onInterval: (StatisticsIn
                         indication = null,
                         role = Role.Tab,
                     ) {
-                        if (!selected) onInterval(option)
+                        if (!selected) onSelect(option)
                     },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    stringResource(label), Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                    stringResource(label(option)), Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
                     color = if (selected) colors.primary else colors.onSurfaceVariant,
                     style = style, maxLines = 1,
                     autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize),

@@ -207,6 +207,16 @@ private fun MacroLegendRow(slice: MacroSlice) {
     }
 }
 
+internal enum class SourceScale(val label: Int) {
+    Absolute(R.string.stats_sources_absolute),
+    Relative(R.string.stats_sources_relative);
+
+    fun fill(source: NutrientSource, maximum: Double): Float = when (this) {
+        Absolute -> source.fraction
+        Relative -> if (maximum > 0) source.amount / maximum else 0.0
+    }.toFloat().coerceIn(0f, 1f)
+}
+
 @Composable
 internal fun SourceRanking(
     title: String,
@@ -216,7 +226,12 @@ internal fun SourceRanking(
 ) {
     val accent = requireNotNull(metric.accent).color()
     val unit = stringResource(metric.unit)
-    FoodRanking(title, sources, metric, dates) { visible ->
+    var scale by rememberSaveable { mutableStateOf(SourceScale.Absolute) }
+    FoodRanking(title, sources, metric, dates, tabs = {
+        StatisticsTabs(SourceScale.entries, scale, { scale = it }) { it.label }
+    }) { visible ->
+        // Sources are sorted by descending amount before the preview is taken.
+        val maximum = sources.first().amount
         val rows = visible.map { source ->
             RankingRow(
                 source.name,
@@ -226,7 +241,7 @@ internal fun SourceRanking(
         }
         RankingTable(rows) { index ->
             Box(Modifier.fillMaxWidth().height(AppSpacing.related).clip(CapsuleShape).background(accent.copy(alpha = 0.12f))) {
-                Spacer(Modifier.fillMaxHeight().fillMaxWidth(visible[index].fraction.toFloat()).background(accent, CapsuleShape))
+                Spacer(Modifier.fillMaxHeight().fillMaxWidth(scale.fill(visible[index], maximum)).background(accent, CapsuleShape))
             }
         }
     }
@@ -285,10 +300,12 @@ private fun <T> FoodRanking(
     metric: StatisticsMetric,
     dates: ClosedRange<LocalDate>,
     description: String? = null,
+    tabs: @Composable () -> Unit = {},
     rows: @Composable (List<T>) -> Unit,
 ) {
     var expanded by rememberSaveable(metric, dates) { mutableStateOf(false) }
     AppCard(Modifier.fillMaxWidth()) {
+        if (items.isNotEmpty()) tabs()
         Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             if (description != null) {
