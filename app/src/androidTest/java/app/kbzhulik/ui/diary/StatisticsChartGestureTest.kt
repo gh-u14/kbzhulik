@@ -41,7 +41,7 @@ class StatisticsChartGestureTest {
                 page = rememberScrollState()
                 Column(Modifier.width(300.dp).verticalScroll(page)) {
                     StatisticsChart(
-                        data, StatisticsMetric.Calories, true, selected, true, false, {},
+                        data, StatisticsMetric.Calories, true, selected, true, false, {}, WeightLine.None, {},
                         viewport, first, { first = it }, {}, { selected = it }, {},
                     )
                     Spacer(Modifier.height(800.dp))

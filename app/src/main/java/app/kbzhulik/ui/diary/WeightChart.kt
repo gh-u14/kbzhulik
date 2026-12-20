@@ -20,6 +20,16 @@ internal fun List<ChartBar>.weightTrend(): WeightTrend? {
     return WeightTrend(estimate(samples.first().first), estimate(samples.last().first))
 }
 
+// Индексы дневного ряда сохраняют пропуски. Шкала и отрисовка используют одни и те же отрезки.
+internal inline fun List<ChartBar>.rollingSegments(draw: (Int, Int) -> Unit) {
+    var previous = -1
+    for (index in indices) {
+        if (this[index].rollingKg == null) continue
+        if (previous >= 0 && index - previous < 7) draw(previous, index)
+        previous = index
+    }
+}
+
 // Тренд рассчитан за весь период. Для шкалы берём только часть линии внутри окна.
 internal fun List<ChartBar>.visibleWeightScale(
     viewport: ChartViewport, offset: Float, trend: WeightTrend?,
@@ -39,7 +49,17 @@ internal fun List<ChartBar>.visibleWeightScale(
     } else {
         trend?.clipped(first, last, offset, viewport.count)
     }
-    return visible.weightScale(segment)
+    val edges = mutableListOf<Double>()
+    rollingSegments { left, right ->
+        if (left < range.first || right > range.last) {
+            val line = WeightTrend(requireNotNull(this[left].rollingKg), requireNotNull(this[right].rollingKg))
+            line.clipped(left, right, offset, viewport.count)?.let {
+                edges.add(it.firstKg)
+                edges.add(it.lastKg)
+            }
+        }
+    }
+    return visible.weightScale(segment, edges)
 }
 
 private fun WeightTrend.clipped(first: Int, last: Int, offset: Float, count: Int): WeightTrend? {
@@ -50,8 +70,10 @@ private fun WeightTrend.clipped(first: Int, last: Int, offset: Float, count: Int
     return WeightTrend(kg(left), kg(right))
 }
 
-internal fun List<ChartBar>.weightScale(trend: WeightTrend? = null): ChartScale? {
-    val values = mapNotNull { it.value } + listOfNotNull(trend?.firstKg, trend?.lastKg)
+internal fun List<ChartBar>.weightScale(
+    trend: WeightTrend? = null, edges: List<Double> = emptyList(),
+): ChartScale? {
+    val values = mapNotNull { it.value } + mapNotNull { it.rollingKg } + edges + listOfNotNull(trend?.firstKg, trend?.lastKg)
     val low = values.minOrNull() ?: return null
     val high = values.max()
     // Оставляем поля у краёв и различимый шаг при изменении на 100 г.
@@ -80,8 +102,15 @@ internal fun DrawScope.drawWeight(
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 3.dp.toPx())),
         )
     }
+    fun rollingPoint(index: Int) = Offset((index + 0.5f) * slot, y(requireNotNull(bars[index].rollingKg)))
+    bars.rollingSegments { from, to ->
+        drawLine(trendColor, rollingPoint(from), rollingPoint(to), 2.dp.toPx())
+    }
     for ((index, point) in points) {
         val radius = if (index == selected) 5.dp.toPx() else 3.dp.toPx()
         drawCircle(accent, minOf(radius, slot * 0.48f), point)
+        if (bars[index].rollingKg != null) {
+            drawCircle(trendColor, minOf(radius * 0.7f, slot * 0.33f), rollingPoint(index))
+        }
     }
 }

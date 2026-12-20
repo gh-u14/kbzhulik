@@ -360,7 +360,14 @@
   <string name="stats_months">%1$s · средние по месяцам, %2$s</string>
   <string name="stats_mass">Масса тела</string>
   <string name="stats_average">Среднее</string>
-  <string name="stats_trend">Линия тренда</string>
+  <string name="stats_no_line">Без линии</string>
+  <string name="stats_trend">Тренд</string>
+  <string name="stats_rolling">Среднее за 7 дней</string>
+  <string name="stats_rolling_days">Среднее за 7 дней доступно в масштабе «День»</string>
+  <string name="stats_rolling_hint">Для среднего нужны хотя бы 3 замера за последние 7 дней</string>
+  <string name="stats_insufficient">Недостаточно замеров</string>
+  <string name="stats_measured_value">Замер: %1$s</string>
+  <string name="stats_rolling_value">Среднее за 7 дней: %1$s</string>
   <string name="stats_trend_hint">Для тренда нужны хотя бы две точки на графике</string>
   <string name="stats_frequent_foods">Частые продукты и блюда</string>
   <string name="stats_frequency_hint">%1$s · Доля от всех календарных дней, включая дни без записей. Повторные порции за день считаются один раз.</string>

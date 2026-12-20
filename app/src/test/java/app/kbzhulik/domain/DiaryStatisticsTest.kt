@@ -244,4 +244,27 @@ class DiaryStatisticsTest {
         assertTrue(service.loadStatistics(today, StatisticsPeriod.Month, today).frequentFoods.isEmpty())
         assertTrue(service.loadStatistics("2024-04-01", StatisticsPeriod.Month, today).frequentFoods.isEmpty())
     }
+
+    @Test
+    fun rollingWeightUsesCalendarHistoryWithoutChangingPeriodOrComparison() = runTest {
+        val date = LocalDate.of(2026, 1, 1)
+        service.setWeight("2025-12-25", 120.0)
+        service.setWeight("2025-12-26", 60.0)
+        service.setWeight("2025-12-31", 72.0)
+        service.setWeight("2026-01-01", 78.0)
+        val custom = service.loadStatistics(StatisticsSelection(StatisticsPeriod.Custom, date, date), date.toString())
+        assertEquals(70.0, custom.days.single().rollingWeightKg)
+        assertEquals(78.0, custom.weight.average)
+        assertEquals(72.0, custom.weight.previousAverage)
+        val month = service.loadStatistics(date.toString(), StatisticsPeriod.Month, "2026-01-02")
+        assertEquals(70.0, month.days.first().rollingWeightKg)
+        assertNull(month.days[1].rollingWeightKg)
+        assertEquals(1, month.weight.count)
+        val week = service.loadStatistics(date.toString(), StatisticsPeriod.Last7, date.toString())
+        assertEquals(70.0, week.days.last().rollingWeightKg)
+        assertEquals(84.0, week.days[5].rollingWeightKg)
+        service.setWeight("2025-12-26", null)
+        val sparse = service.loadStatistics(StatisticsSelection(StatisticsPeriod.Custom, date, date), date.toString())
+        assertNull(sparse.days.single().rollingWeightKg)
+    }
 }

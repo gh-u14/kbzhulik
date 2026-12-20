@@ -50,6 +50,7 @@ internal data class ChartBar(
     val value: Double?,
     val goal: GoalCondition?,
     val mixed: Boolean,
+    val rollingKg: Double? = null,
 )
 
 internal fun chartIndex(x: Float, width: Int, count: Int) =
@@ -64,6 +65,8 @@ internal fun StatisticsChart(
     goalGradient: Boolean,
     showLine: Boolean,
     onLineChange: (Boolean) -> Unit,
+    weightLine: WeightLine,
+    onWeightLine: (WeightLine) -> Unit,
     viewport: ChartViewport,
     first: Int,
     scroll: (Int) -> Unit,
@@ -71,9 +74,9 @@ internal fun StatisticsChart(
     pick: (Int) -> Unit,
     open: (ClosedRange<LocalDate>) -> Unit,
 ) {
-    val bars = remember(data, metric) { data.bars(metric) }
-    val trend = remember(metric, bars) {
-        if (metric == StatisticsMetric.Weight) bars.weightTrend() else null
+    val bars = remember(data, metric, weightLine) { data.bars(metric, weightLine == WeightLine.Rolling) }
+    val trend = remember(metric, bars, weightLine) {
+        if (metric == StatisticsMetric.Weight && weightLine == WeightLine.Trend) bars.weightTrend() else null
     }
     val bar = bars[index]
     val unit = stringResource(metric.unit)
@@ -84,25 +87,39 @@ internal fun StatisticsChart(
         Column(Modifier.padding(AppSpacing.cardPadding)) {
             val weight = metric == StatisticsMetric.Weight
             val average = if (showLine && !weight) metric.average(data) else null
-            Row(
-                Modifier.fillMaxWidth().toggleable(showLine, role = Role.Switch, onValueChange = onLineChange)
-                    .heightIn(min = 48.dp),
-                horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(if (weight) R.string.stats_trend else R.string.stats_average),
-                    Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
-                )
-                if (average != null) {
+            if (weight) {
+                WeightLineSelector(data.interval, weightLine, onWeightLine)
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().toggleable(showLine, role = Role.Switch, onValueChange = onLineChange)
+                        .heightIn(min = 48.dp),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        stringResource(R.string.stats_value, metric.format(average), unit),
-                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium,
+                        stringResource(R.string.stats_average),
+                        Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                     )
+                    if (average != null) {
+                        Text(
+                            stringResource(R.string.stats_value, metric.format(average), unit),
+                            color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    Switch(checked = showLine, onCheckedChange = null)
                 }
-                Switch(checked = showLine, onCheckedChange = null)
             }
-            if (weight && showLine && trend == null) {
+            val hint = when {
+                !weight -> null
+                data.interval != StatisticsInterval.Day -> R.string.stats_rolling_days
+                weightLine == WeightLine.Rolling && bars.none { it.rollingKg != null } -> R.string.stats_rolling_hint
+                else -> null
+            }
+            if (hint != null) {
+                Text(stringResource(hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (weight && weightLine == WeightLine.Trend && trend == null) {
                 Text(
                     stringResource(R.string.stats_trend_hint), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -134,7 +151,7 @@ internal fun StatisticsChart(
             }
             Spacer(Modifier.height(AppSpacing.group))
             Plot(
-                bars, metric, index, data.interval, exactDayLabels, if (showLine) trend else null,
+                bars, metric, index, data.interval, exactDayLabels, trend,
                 average, goalGradient, viewport, first, scroll, pick,
             )
             if (metric.nutrient != null && bars.any { it.value == 0.0 }) {
@@ -162,11 +179,19 @@ internal fun StatisticsChart(
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
                     )
+                    val value = bar.value?.let { stringResource(R.string.stats_value, metric.format(it), unit) }
+                        ?: stringResource(R.string.stats_no_value)
+                    val rolling = weight && weightLine == WeightLine.Rolling
                     Text(
-                        bar.value?.let { stringResource(R.string.stats_value, metric.format(it), unit) }
-                            ?: stringResource(R.string.stats_no_value),
+                        if (rolling) stringResource(R.string.stats_measured_value, value) else value,
                         style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
                     )
+                    if (rolling) {
+                        val mean = bar.rollingKg?.let { stringResource(R.string.stats_value, metric.format(it), unit) }
+                            ?: stringResource(R.string.stats_insufficient)
+                        Text(stringResource(R.string.stats_rolling_value, mean), color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                    }
                     if (data.interval != StatisticsInterval.Day) {
                         val point = data.points[index]
                         Text(
@@ -187,6 +212,23 @@ internal fun StatisticsChart(
                     Icon(AppIcons.ChevronRight, stringResource(R.string.stats_next_point))
                 }
             }
+        }
+    }
+}
+
+internal enum class WeightLine(val label: Int) {
+    None(R.string.stats_no_line), Trend(R.string.stats_trend), Rolling(R.string.stats_rolling);
+
+    fun forInterval(interval: StatisticsInterval, grouped: WeightLine) =
+        if (this == Rolling && interval != StatisticsInterval.Day) grouped else this
+}
+
+@Composable
+private fun WeightLineSelector(interval: StatisticsInterval, selected: WeightLine, select: (WeightLine) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+        for (line in WeightLine.entries) {
+            if (line == WeightLine.Rolling && interval != StatisticsInterval.Day) continue
+            FilterChip(selected = selected == line, onClick = { select(line) }, label = { Text(stringResource(line.label)) })
         }
     }
 }

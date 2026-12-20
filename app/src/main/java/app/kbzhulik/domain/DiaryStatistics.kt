@@ -89,6 +89,7 @@ data class StatisticsDay(
     val nutrients: Nutrients?,
     val goals: Map<NutrientMetric, GoalCondition>,
     val weightKg: Double?,
+    val rollingWeightKg: Double? = null,
 ) {
     fun status(metric: NutrientMetric, completed: Boolean) = GoalAssessment.status(
         goals[metric], nutrients?.let(metric::valueIn) ?: 0.0, nutrients != null, completed,
@@ -192,6 +193,11 @@ internal class StatisticsWindow(selection: StatisticsSelection, val today: Local
         }
     }
 
+    val weightStart = minOf(
+        dates.start.minusDays(6),
+        if (period.calendar) dates.start else previous?.start ?: dates.start,
+    )
+
     fun calculate(
         totals: Map<String, Nutrients>,
         weights: List<WeightRecord>,
@@ -208,9 +214,14 @@ internal class StatisticsWindow(selection: StatisticsSelection, val today: Local
                 val change = changes[index++]
                 active[change.metric] = change.condition
             }
+            val kg = byDate[key]?.kg?.takeIf { day <= today }
+            val rolling = kg?.let {
+                (0L..6L).mapNotNull { offset -> byDate[DateKeys.format(day.minusDays(offset))]?.kg }
+                    .takeIf { it.size >= 3 }?.average()
+            }
             StatisticsDay(
                 day, totals[key].takeIf { day <= today }, active.toMap(),
-                byDate[key]?.kg?.takeIf { day <= today },
+                kg, rolling,
             )
         }.toList()
         val measured = weights.filter { included?.contains(LocalDate.parse(it.date)) == true }.sortedBy { it.date }

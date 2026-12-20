@@ -17,9 +17,10 @@ import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
 
-internal fun DiaryStatistics.bars(metric: StatisticsMetric): List<ChartBar> {
-    val nutrient = metric.nutrient ?: return points.map {
-        ChartBar(it.dates.start, it.weightKg, null, false)
+internal fun DiaryStatistics.bars(metric: StatisticsMetric, rolling: Boolean = false): List<ChartBar> {
+    val nutrient = metric.nutrient ?: return points.mapIndexed { index, point ->
+        val average = if (rolling && interval == StatisticsInterval.Day) days[index].rollingWeightKg else null
+        ChartBar(point.dates.start, point.weightKg, null, false, average)
     }
     val byDate = days.associateBy { it.date }
     return points.map { point ->

@@ -82,7 +82,8 @@ internal fun StatisticsScreen(
     var metric by rememberSaveable { mutableStateOf(StatisticsMetric.Calories) }
     var interval by rememberSaveable { mutableStateOf<StatisticsInterval?>(null) }
     var visible by rememberSaveable { mutableIntStateOf(30) }
-    var showTrend by rememberSaveable { mutableStateOf(false) }
+    var weightLine by rememberSaveable { mutableStateOf(WeightLine.None) }
+    var groupedLine by rememberSaveable { mutableStateOf(WeightLine.None) }
     var revision by remember { mutableIntStateOf(0) }
     var today by remember { mutableStateOf(LocalDate.parse(DateKeys.today())) }
     fun refreshToday(): LocalDate = LocalDate.parse(DateKeys.today()).also { today = it }
@@ -168,8 +169,13 @@ internal fun StatisticsScreen(
                         view.haptic(HapticEvent.Period)
                     },
                     goalGradient = goalGradient,
-                    showLine = if (metric.nutrient != null) showAverage else showTrend,
-                    onLineChange = if (metric.nutrient != null) preferences::setNutrientAverage else { enabled -> showTrend = enabled },
+                    showLine = showAverage,
+                    onLineChange = preferences::setNutrientAverage,
+                    weightLine = weightLine.forInterval(interval ?: snapshot.interval, groupedLine),
+                    onWeightLine = {
+                        if ((interval ?: snapshot.interval) == StatisticsInterval.Day || weightLine != WeightLine.Rolling) weightLine = it
+                        if (it != WeightLine.Rolling) groupedLine = it
+                    },
                     select = { metric = it },
                     pick = { selection = it },
                     open = { dates ->
@@ -279,6 +285,8 @@ private fun StatisticsValues(
     goalGradient: Boolean,
     showLine: Boolean,
     onLineChange: (Boolean) -> Unit,
+    weightLine: WeightLine,
+    onWeightLine: (WeightLine) -> Unit,
     select: (StatisticsMetric) -> Unit,
     pick: (LocalDate) -> Unit,
     open: (ClosedRange<LocalDate>) -> Unit,
@@ -337,7 +345,7 @@ private fun StatisticsValues(
     val index = data.points.indexOfFirst { selection in it.dates }.coerceAtLeast(0)
     val start = first ?: viewport.showing(viewport.lastStart, index)
     StatisticsChart(
-        data, metric, exactDayLabels, index, goalGradient, showLine, onLineChange,
+        data, metric, exactDayLabels, index, goalGradient, showLine, onLineChange, weightLine, onWeightLine,
         viewport, start, scroll,
         resize = { count ->
             scroll(ChartViewport(data.points.size, count).showing(start, index))

@@ -89,4 +89,38 @@ class WeightChartTest {
         assertTrue(scale.fraction(trend.firstKg) > 0.0)
         assertTrue(scale.fraction(76.0) < 1.0)
     }
+
+    @Test
+    fun rollingChoiceReturnsOnDaysAndNeverReplacesMeasurements() {
+        val data = snapshot(StatisticsPeriod.Month, -2 to 60.0, -1 to 75.0, 0 to 78.0)
+        val line = WeightLine.Rolling
+        for (group in listOf(StatisticsInterval.Week, StatisticsInterval.Month)) {
+            assertEquals(WeightLine.Trend, line.forInterval(group, WeightLine.Trend))
+            assertEquals(WeightLine.None, line.forInterval(group, WeightLine.None))
+            assertTrue(data.copy(interval = group).bars(metric, true).all { it.rollingKg == null })
+        }
+        assertEquals(line, line.forInterval(StatisticsInterval.Day, WeightLine.Trend))
+        val bars = data.bars(metric, true)
+        assertEquals(71.0, bars.first().rollingKg)
+        assertEquals(data.bars(metric), bars.map { it.copy(rollingKg = null) })
+    }
+
+    @Test
+    fun rollingSegmentsStopAtSevenDaysAndScaleIncludesClippedEdges() {
+        val data = snapshot(StatisticsPeriod.Month,
+            -2 to 90.0, -1 to 90.0, 0 to 60.0, 3 to 60.0, 6 to 60.0,
+            13 to 60.0, 14 to 60.0, 15 to 60.0, 16 to 60.0)
+        val bars = data.bars(metric, true)
+        val segments = mutableListOf<Pair<Int, Int>>()
+        bars.rollingSegments { start, end -> segments.add(start to end) }
+        assertEquals(listOf(0 to 3, 3 to 6, 15 to 16), segments)
+        val viewport = ChartViewport(bars.size, 1)
+        fun scale(i: Float) = requireNotNull(bars.visibleWeightScale(viewport, i, null))
+        assertTrue(scale(0f).ticks.first() > 80.0)
+        assertTrue(scale(1f).ticks.first() > 78.0)
+        assertEquals(ChartScale(60.0, 0.3), scale(15f))
+        assertEquals(80.0, bars.first().rollingKg)
+        val boundary = listOf(bars.first()) + List(6) { bars[1] } + bars[15]
+        boundary.rollingSegments { _, _ -> error("Seven-day gap must break the line") }
+    }
 }
