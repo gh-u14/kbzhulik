@@ -141,6 +141,7 @@ internal fun FrequencyRanking(foods: List<FoodFrequency>, dates: ClosedRange<Loc
             rows = visible.map { food ->
                 RankingRow(food.name, food.days.toString(), rankingPercent(food.fraction))
             },
+            amountAlign = TextAlign.Center,
             header = RankingRow(
                 stringResource(R.string.food_name),
                 pluralStringResource(R.plurals.stats_frequency_days, calendarDays, calendarDays),
@@ -150,9 +151,7 @@ internal fun FrequencyRanking(foods: List<FoodFrequency>, dates: ClosedRange<Loc
     }
 }
 
-@Composable
-private fun rankingPercent(fraction: Double) =
-    stringResource(R.string.stats_macro_percent, Format.macro(fraction * 100).removeSuffix(",0"))
+private fun rankingPercent(fraction: Double) = Format.macro(fraction * 100).removeSuffix(",0")
 
 private data class MacroSlice(val metric: NutrientMetric, val fraction: Double, val color: Color, val icon: ImageVector)
 
@@ -253,7 +252,7 @@ internal fun SourceRanking(
             RankingRow(
                 source.name,
                 stringResource(R.string.stats_value, metric.format(source.amount), unit),
-                rankingPercent(source.fraction),
+                stringResource(R.string.stats_macro_percent, rankingPercent(source.fraction)),
             )
         }
         RankingTable(rows) { index ->
@@ -270,6 +269,7 @@ private data class RankingRow(val name: String, val amount: String, val percent:
 private fun RankingTable(
     rows: List<RankingRow>,
     header: RankingRow? = null,
+    amountAlign: TextAlign = TextAlign.End,
     indicator: @Composable (Int) -> Unit = {},
 ) {
     val measurer = rememberTextMeasurer()
@@ -285,11 +285,12 @@ private fun RankingTable(
         var style = base.copy(fontFeatureSettings = "tnum")
         fun width(text: String) = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width
         var amount = width(longestAmount)
-        var percent = width(longestPercent)
+        fun percentWidthPx() = maxOf(width(longestPercent), header?.let { width(it.percent) } ?: 0)
+        var percent = percentWidthPx()
         while (amount + percent > budget && style.fontSize > 6.sp) {
             style = style.copy(fontSize = (style.fontSize.value - 0.5f).sp, lineHeight = 1.4.em)
             amount = width(longestAmount)
-            percent = width(longestPercent)
+            percent = percentWidthPx()
         }
         val amountWidth = with(density) { amount.toDp() }
         val percentWidth = with(density) { percent.toDp() }
@@ -301,7 +302,7 @@ private fun RankingTable(
                 Text(item.name, Modifier.weight(1f).alignByBaseline(), style = style,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(item.amount, Modifier.width(amountWidth).alignByBaseline(), style = style,
-                    color = numberColor, textAlign = TextAlign.End, maxLines = 1)
+                    color = numberColor, textAlign = amountAlign, maxLines = 1)
                 Text(item.percent, Modifier.width(percentWidth).alignByBaseline(), style = style,
                     color = numberColor, textAlign = TextAlign.End, maxLines = 1)
             }

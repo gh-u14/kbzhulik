@@ -57,10 +57,16 @@ class StatisticsChartGestureTest {
         fun checkRow(name: String, days: Int, percent: String) {
             val label = bounds(name)
             val count = bounds(days.toString())
-            val share = bounds("$percent\u00a0%")
+            val share = bounds(percent)
+            val layouts = mutableListOf<TextLayoutResult>()
+            ui.onNodeWithText(days.toString(), useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val line = layouts.single()
+            assertEquals(line.size.width.toFloat(), line.getLineLeft(0) + line.getLineRight(0), 1f)
             assertEquals(label.top, count.top)
             assertEquals(count.top, share.top)
             assertTrue(label.right < count.left && count.right < share.left)
+            assertEquals(bounds("из 365 дней").left, count.left)
             assertEquals(bounds("из 365 дней").right, count.right)
             assertEquals(bounds("%").right, share.right)
         }
