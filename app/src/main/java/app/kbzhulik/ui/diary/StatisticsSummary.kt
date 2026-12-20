@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -125,17 +126,29 @@ internal fun StatisticsSummary(data: DiaryStatistics, metric: StatisticsMetric, 
     }
     SourceRanking(stringResource(R.string.stats_sources, name), stats.sources, metric, dates)
     if (nutrient == NutrientMetric.Calories && data.frequentFoods.isNotEmpty()) {
-        FoodRanking(
-            stringResource(R.string.stats_frequent_foods), data.frequentFoods, metric, dates,
-            description = stringResource(R.string.stats_frequency_hint, dates.summaryDates()),
-        ) { visible ->
-            for (food in visible) {
-                val percent = Format.macro(food.fraction * 100).removeSuffix(",0")
-                SummaryRow(food.name, stringResource(R.string.stats_frequency_value, food.days, food.calendarDays, percent))
-            }
-        }
+        FrequencyRanking(data.frequentFoods, dates)
     }
 }
+
+@Composable
+internal fun FrequencyRanking(foods: List<FoodFrequency>, dates: ClosedRange<LocalDate>) {
+    FoodRanking(
+        stringResource(R.string.stats_frequent_foods), foods, StatisticsMetric.Calories, dates,
+        description = stringResource(R.string.stats_frequency_hint, dates.summaryDates()),
+    ) { visible ->
+        RankingTable(visible.map { food ->
+            RankingRow(
+                food.name,
+                pluralStringResource(R.plurals.stats_frequency_days, food.calendarDays, food.days, food.calendarDays),
+                rankingPercent(food.fraction),
+            )
+        })
+    }
+}
+
+@Composable
+private fun rankingPercent(fraction: Double) =
+    stringResource(R.string.stats_macro_percent, Format.macro(fraction * 100).removeSuffix(",0"))
 
 private data class MacroSlice(val metric: NutrientMetric, val fraction: Double, val color: Color, val icon: ImageVector)
 
@@ -236,7 +249,7 @@ internal fun SourceRanking(
             RankingRow(
                 source.name,
                 stringResource(R.string.stats_value, metric.format(source.amount), unit),
-                stringResource(R.string.stats_macro_percent, Format.macro(source.fraction * 100).removeSuffix(",0")),
+                rankingPercent(source.fraction),
             )
         }
         RankingTable(rows) { index ->

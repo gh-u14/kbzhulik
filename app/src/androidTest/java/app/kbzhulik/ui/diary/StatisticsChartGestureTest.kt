@@ -31,6 +31,52 @@ import org.junit.Test
 class StatisticsChartGestureTest {
     @get:Rule val ui = createComposeRule()
 
+    private fun bounds(text: String) = ui.onNodeWithText(text, useUnmergedTree = true).apply {
+        val layouts = mutableListOf<TextLayoutResult>()
+        performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertTrue(!layouts.single().hasVisualOverflow, text)
+    }.getUnclippedBoundsInRoot()
+
+    @Test
+    fun frequencyColumnsStayAlignedOnNarrowCards() {
+        val today = LocalDate.parse("2026-12-20")
+        val longName = "Овсяная каша с яблоками и корицей"
+        val foods = listOf(365, 123, 80, 52, 9, 1).mapIndexed { index, days ->
+            FoodFrequency(FoodRef(FoodKind.Product, "$index"), if (index == 0) longName else "Еда $index", days, 365)
+        }
+        var dark by mutableStateOf(false)
+        ui.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                KbzhulikTheme(darkTheme = dark) {
+                    Column(Modifier.width(280.dp).verticalScroll(rememberScrollState())) {
+                        FrequencyRanking(foods, today.minusDays(364)..today)
+                    }
+                }
+            }
+        }
+        fun checkRow(name: String, days: Int, percent: String) {
+            val label = bounds(name)
+            val count = bounds("$days из 365 дней")
+            val share = bounds("$percent\u00a0%")
+            assertEquals(label.top, count.top)
+            assertEquals(count.top, share.top)
+            assertTrue(label.right < count.left && count.right < share.left)
+            assertEquals(bounds("365 из 365 дней").right, count.right)
+            assertEquals(bounds("100\u00a0%").right, share.right)
+        }
+        for (theme in listOf(false, true)) {
+            ui.runOnIdle { dark = theme }
+            checkRow(longName, 365, "100")
+            assertTrue(bounds(longName).bottom > bounds("365 из 365 дней").bottom)
+            checkRow("Еда 4", 9, "2,5")
+            ui.onNodeWithText("Еда 5").assertDoesNotExist()
+            ui.onNodeWithText("Показать все (6)").performScrollTo().performClick()
+            checkRow("Еда 5", 1, "0,3")
+            ui.onNodeWithText("Свернуть").performScrollTo().performClick()
+            ui.onNodeWithText("Еда 5").assertDoesNotExist()
+        }
+    }
+
     @Test
     fun sourceColumnsStayAlignedOnNarrowCards() {
         val today = LocalDate.parse("2026-12-20")
@@ -55,12 +101,6 @@ class StatisticsChartGestureTest {
                 }
             }
         }
-        fun bounds(text: String) = ui.onNodeWithText(text, useUnmergedTree = true).apply {
-            val layouts = mutableListOf<TextLayoutResult>()
-            performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-            assertTrue(!layouts.single().hasVisualOverflow, text)
-        }.getUnclippedBoundsInRoot()
-
         for (theme in listOf(false, true)) {
             for (choice in StatisticsMetric.entries.filter { it.nutrient != null }) {
                 ui.runOnIdle { dark = theme; metric = choice; single = false }
