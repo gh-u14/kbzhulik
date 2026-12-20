@@ -342,7 +342,7 @@ fun StatisticsSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding)) {
                 Text(stringResource(R.string.stats_goal_style), style = MaterialTheme.typography.titleMedium)
-                AppearanceChoice(
+                SettingsChoice(
                     gradient, viewModel::setGoalGradient,
                     listOf(false to R.string.stats_goal_dashed, true to R.string.stats_goal_gradient),
                     segmentedWidth = 408,
@@ -406,7 +406,7 @@ fun AppearanceScreen(viewModel: SettingsViewModel, openAccents: Boolean, onBack:
         SettingsHeading(R.string.theme_title, first = true)
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding)) {
-                AppearanceChoice(state.themeMode, viewModel::setThemeMode, themeOptions, segmentedWidth = 312)
+                SettingsChoice(state.themeMode, viewModel::setThemeMode, themeOptions, segmentedWidth = 312)
             }
         }
         SettingsHeading(R.string.color_accents, Modifier.onPlaced {
@@ -415,7 +415,7 @@ fun AppearanceScreen(viewModel: SettingsViewModel, openAccents: Boolean, onBack:
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 DaySummary(Nutrients(1820.0, 95.0, 60.0, 225.0), weightKg = 72.5)
-                AppearanceChoice(LocalAccentPosition.current, viewModel::setAccentPosition, accentOptions, segmentedWidth = 520)
+                SettingsChoice(LocalAccentPosition.current, viewModel::setAccentPosition, accentOptions, segmentedWidth = 520)
             }
         }
         SettingsHeading(R.string.app_icon_title)
@@ -480,6 +480,36 @@ private fun DiaryCards(viewModel: SettingsViewModel) {
                 )
             }
         }
+    }
+}
+
+internal object PortionExample {
+    private val per100 = Nutrients(150.0, 12.0, 6.0, 12.0)
+    private val before = Nutrients(1200.0, 75.0, 40.0, 135.0)
+
+    fun portion(grams: Int) = Nutrition.portion(per100, grams.toDouble())
+    fun dayBase(showTotals: Boolean) = if (showTotals) before else null
+}
+
+@Composable
+private fun PortionPreview(showTotals: Boolean) {
+    var grams by rememberSaveable { mutableIntStateOf(100) }
+    Column(
+        Modifier.padding(AppSpacing.cardPadding),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.group),
+    ) {
+        Text(
+            stringResource(if (showTotals) R.string.portion_example_day else R.string.portion_example),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        SettingsChoice(
+            selected = grams,
+            onSelect = { grams = it },
+            options = listOf(100 to R.string.portion_example_100, 200 to R.string.portion_example_200),
+            segmentedWidth = 216,
+        )
+        NutrientTotals(PortionExample.portion(grams), dayBase = PortionExample.dayBase(showTotals))
     }
 }
 
@@ -555,6 +585,7 @@ fun DiarySettingsScreen(viewModel: SettingsViewModel, onGoals: () -> Unit, onAcc
         DiaryCards(viewModel)
         SettingsHeading(R.string.portion_settings_title)
         AppCard(Modifier.fillMaxWidth()) {
+            PortionPreview(totals)
             SettingsSwitch(R.string.diary_portion_totals, totals, viewModel::setPortionTotals)
         }
         AppCard(Modifier.fillMaxWidth()) {
@@ -754,7 +785,7 @@ private fun SummaryLines(summary: BackupSummary) {
 }
 
 @Composable
-private fun <T> AppearanceChoice(
+private fun <T> SettingsChoice(
     selected: T,
     onSelect: (T) -> Unit,
     options: List<Pair<T, Int>>,

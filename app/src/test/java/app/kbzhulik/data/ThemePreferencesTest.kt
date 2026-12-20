@@ -117,6 +117,20 @@ class ThemePreferencesTest {
     }
 
     @Test
+    fun bothCardStylesSurviveReopeningWithEitherForecastMode() {
+        val prefs = preferences()
+        for (compact in listOf(false, true)) {
+            ThemePreferences(prefs).setCompactCards(compact)
+            for (totals in listOf(false, true)) {
+                ThemePreferences(prefs).setPortionTotals(totals)
+                val restored = ThemePreferences(prefs)
+                assertEquals(compact, restored.compactCards.value)
+                assertEquals(totals, restored.portionTotals.value)
+            }
+        }
+    }
+
+    @Test
     fun portionTotalsDefaultToOnAndPersistSeparately() {
         val prefs = preferences()
         val settings = ThemePreferences(prefs)

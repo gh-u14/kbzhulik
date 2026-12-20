@@ -194,6 +194,10 @@
   <string name="choose_accents">Выбрать положение линий в «Оформлении»</string>
   <string name="hidden_goal_lines">Выбрано «Без акцентов». Линии КБЖУ скрыты. Настройка прогресса сохранена.</string>
   <string name="daily_totals_title">Суточные итоги</string>
+  <string name="portion_example">Пример порции · 150 ккал на 100 г</string>
+  <string name="portion_example_day">Пример порции · 150 ккал на 100 г\nДо порции за день — 1 200 ккал</string>
+  <string name="portion_example_100">100 г</string>
+  <string name="portion_example_200">200 г</string>
   <string name="portion_settings_title">Добавление и редактирование еды</string>
   <string name="edit_today_goals">Изменить цели КБЖУ на сегодня</string>
   <string name="create_backup_title">Создать копию</string>
