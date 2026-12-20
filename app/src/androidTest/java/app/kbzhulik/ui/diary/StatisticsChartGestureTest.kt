@@ -32,6 +32,58 @@ class StatisticsChartGestureTest {
     @get:Rule val ui = createComposeRule()
 
     @Test
+    fun sourceColumnsStayAlignedOnNarrowCards() {
+        val today = LocalDate.parse("2026-12-20")
+        val longName = "Овсяная каша с яблоками и корицей"
+        val sources = listOf(89.5, 10.1, 0.1, 0.1, 0.1, 0.1).mapIndexed { index, percent ->
+            NutrientSource(FoodRef(FoodKind.Product, "$index"), when (index) {
+                0 -> longName
+                1 -> "Рис"
+                else -> "Еда $index"
+            }, if (index == 0) 1234567.8 else index.toDouble(), percent / 100)
+        }
+        var dark by mutableStateOf(false)
+        var metric by mutableStateOf(StatisticsMetric.Calories)
+        var single by mutableStateOf(false)
+        ui.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                KbzhulikTheme(darkTheme = dark) {
+                    Column(Modifier.width(280.dp).verticalScroll(rememberScrollState())) {
+                        SourceRanking("Источники", if (single) listOf(sources.first().copy(fraction = 1.0)) else sources,
+                            metric, today..today)
+                    }
+                }
+            }
+        }
+        fun bounds(text: String) = ui.onNodeWithText(text, useUnmergedTree = true).apply {
+            val layouts = mutableListOf<TextLayoutResult>()
+            performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertTrue(!layouts.single().hasVisualOverflow, text)
+        }.getUnclippedBoundsInRoot()
+
+        for (theme in listOf(false, true)) {
+            for (choice in StatisticsMetric.entries.filter { it.nutrient != null }) {
+                ui.runOnIdle { dark = theme; metric = choice; single = false }
+                val unit = if (choice == StatisticsMetric.Calories) "ккал" else "г"
+                fun amount(index: Int) = bounds("${choice.format(sources[index].amount)} $unit")
+                val first = amount(0)
+                val share = bounds("89,5\u00a0%")
+                assertEquals(bounds(longName).top, first.top)
+                assertEquals(first.top, share.top)
+                assertTrue(bounds(longName).right < first.left && first.right < share.left)
+                assertEquals(first.right, amount(1).right)
+                assertEquals(share.right, bounds("10,1\u00a0%").right)
+                ui.onNodeWithText("Еда 5").assertDoesNotExist()
+                ui.onNodeWithText("Показать все (6)").performScrollTo().performClick()
+                assertEquals(first.right, amount(5).right)
+                ui.onNodeWithText("Свернуть").performScrollTo().performClick()
+                ui.runOnIdle { single = true }
+                assertEquals(amount(0).top, bounds("100\u00a0%").top)
+            }
+        }
+    }
+
+    @Test
     fun macroChartFitsNarrowCardsWithLargeText() {
         var dark by mutableStateOf(false)
         var shares by mutableStateOf<MacroShares?>(null)

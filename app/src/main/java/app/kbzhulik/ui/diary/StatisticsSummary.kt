@@ -16,9 +16,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -30,6 +32,7 @@ import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
+import app.kbzhulik.ui.theme.LocalKbzhulikDarkTheme
 import app.kbzhulik.ui.theme.NutrientAccent
 import java.time.LocalDate
 import kotlin.math.abs
@@ -120,24 +123,16 @@ internal fun StatisticsSummary(data: DiaryStatistics, metric: StatisticsMetric, 
     if (nutrient == NutrientMetric.Calories) {
         MacroChart(data.macroShares, stats.average?.let(metric::format) ?: missing, data.calorieGoalFraction)
     }
-    val sources = stats.sources
-    val accent = requireNotNull(metric.accent).color()
-    FoodRanking(stringResource(R.string.stats_sources, name), sources, metric, dates) { source ->
-        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
-            val percent = Format.macro(source.fraction * 100).removeSuffix(",0")
-            SummaryRow(source.name, stringResource(R.string.stats_source_value, value(source.amount), percent))
-            Box(Modifier.fillMaxWidth().height(AppSpacing.related).clip(CapsuleShape).background(accent.copy(alpha = 0.12f))) {
-                Spacer(Modifier.fillMaxHeight().fillMaxWidth(source.fraction.toFloat()).background(accent, CapsuleShape))
-            }
-        }
-    }
+    SourceRanking(stringResource(R.string.stats_sources, name), stats.sources, metric, dates)
     if (nutrient == NutrientMetric.Calories && data.frequentFoods.isNotEmpty()) {
         FoodRanking(
             stringResource(R.string.stats_frequent_foods), data.frequentFoods, metric, dates,
             description = stringResource(R.string.stats_frequency_hint, dates.summaryDates()),
-        ) { food ->
-            val percent = Format.macro(food.fraction * 100).removeSuffix(",0")
-            SummaryRow(food.name, stringResource(R.string.stats_frequency_value, food.days, food.calendarDays, percent))
+        ) { visible ->
+            for (food in visible) {
+                val percent = Format.macro(food.fraction * 100).removeSuffix(",0")
+                SummaryRow(food.name, stringResource(R.string.stats_frequency_value, food.days, food.calendarDays, percent))
+            }
         }
     }
 }
@@ -212,6 +207,75 @@ private fun MacroLegendRow(slice: MacroSlice) {
     }
 }
 
+@Composable
+internal fun SourceRanking(
+    title: String,
+    sources: List<NutrientSource>,
+    metric: StatisticsMetric,
+    dates: ClosedRange<LocalDate>,
+) {
+    val accent = requireNotNull(metric.accent).color()
+    val unit = stringResource(metric.unit)
+    FoodRanking(title, sources, metric, dates) { visible ->
+        val rows = visible.map { source ->
+            RankingRow(
+                source.name,
+                stringResource(R.string.stats_value, metric.format(source.amount), unit),
+                stringResource(R.string.stats_macro_percent, Format.macro(source.fraction * 100).removeSuffix(",0")),
+            )
+        }
+        RankingTable(rows) { index ->
+            Box(Modifier.fillMaxWidth().height(AppSpacing.related).clip(CapsuleShape).background(accent.copy(alpha = 0.12f))) {
+                Spacer(Modifier.fillMaxHeight().fillMaxWidth(visible[index].fraction.toFloat()).background(accent, CapsuleShape))
+            }
+        }
+    }
+}
+
+private data class RankingRow(val name: String, val amount: String, val percent: String)
+
+@Composable
+private fun RankingTable(rows: List<RankingRow>, indicator: @Composable (Int) -> Unit = {}) {
+    val measurer = rememberTextMeasurer()
+    val base = MaterialTheme.typography.bodyMedium
+    val valueColor = if (LocalKbzhulikDarkTheme.current) Color.White else MaterialTheme.colorScheme.onSurface
+    val density = LocalDensity.current
+    // Tabular digits and a common unit make the longest formatted value the widest.
+    val longestAmount = rows.maxBy { it.amount.length }.amount
+    val longestPercent = rows.maxBy { it.percent.length }.percent
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Reserve at least a third for names. Scale all three columns together when space is tight.
+        val budget = (constraints.maxWidth - 2 * with(density) { AppSpacing.group.roundToPx() }) * 2 / 3
+        var style = base.copy(fontFeatureSettings = "tnum")
+        fun width(text: String) = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width
+        var amount = width(longestAmount)
+        var percent = width(longestPercent)
+        while (amount + percent > budget && style.fontSize > 6.sp) {
+            style = style.copy(fontSize = (style.fontSize.value - 0.5f).sp, lineHeight = 1.4.em)
+            amount = width(longestAmount)
+            percent = width(longestPercent)
+        }
+        val amountWidth = with(density) { amount.toDp() }
+        val percentWidth = with(density) { percent.toDp() }
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
+            rows.forEachIndexed { index, item ->
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
+                    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+                        Text(item.name, Modifier.weight(1f).alignByBaseline(), style = style,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(item.amount, Modifier.width(amountWidth).alignByBaseline(), style = style,
+                            color = valueColor, textAlign = TextAlign.End, maxLines = 1)
+                        Text(item.percent, Modifier.width(percentWidth).alignByBaseline(), style = style,
+                            color = valueColor, textAlign = TextAlign.End, maxLines = 1)
+                    }
+                    indicator(index)
+                }
+            }
+        }
+    }
+}
+
 private const val FoodPreviewCount = 5
 
 @Composable
@@ -221,7 +285,7 @@ private fun <T> FoodRanking(
     metric: StatisticsMetric,
     dates: ClosedRange<LocalDate>,
     description: String? = null,
-    row: @Composable (T) -> Unit,
+    rows: @Composable (List<T>) -> Unit,
 ) {
     var expanded by rememberSaveable(metric, dates) { mutableStateOf(false) }
     AppCard(Modifier.fillMaxWidth()) {
@@ -232,8 +296,7 @@ private fun <T> FoodRanking(
             }
             if (items.isEmpty()) {
                 Text(stringResource(R.string.stats_sources_zero), style = MaterialTheme.typography.bodyMedium)
-            }
-            for (item in if (expanded) items else items.take(FoodPreviewCount)) row(item)
+            } else rows(if (expanded) items else items.take(FoodPreviewCount))
             if (items.size > FoodPreviewCount) {
                 TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (expanded) stringResource(R.string.stats_sources_less)

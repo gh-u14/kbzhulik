@@ -376,7 +376,6 @@
   <string name="stats_macros_empty">Нет данных о БЖУ за этот период</string>
   <string name="stats_sources">Источники · %1$s</string>
   <string name="stats_sources_zero">Итог за период равен нулю</string>
-  <string name="stats_source_value">%1$s · %2$s %%</string>
   <string name="stats_sources_all">Показать все (%1$d)</string>
   <string name="stats_sources_less">Свернуть</string>
   <string name="stats_summary">Сводка · %1$s</string>
