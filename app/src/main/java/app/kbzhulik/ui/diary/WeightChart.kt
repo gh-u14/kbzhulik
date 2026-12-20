@@ -20,13 +20,43 @@ internal fun List<ChartBar>.weightTrend(): WeightTrend? {
     return WeightTrend(estimate(samples.first().first), estimate(samples.last().first))
 }
 
+// Тренд рассчитан за весь период. Для шкалы берём только часть линии внутри окна.
+internal fun List<ChartBar>.visibleWeightScale(
+    viewport: ChartViewport, offset: Float, trend: WeightTrend?,
+): ChartScale? {
+    val range = viewport.visible(offset)
+    val visible = subList(range.first, range.last + 1)
+    val first = indexOfFirst { it.value != null }
+    val last = indexOfLast { it.value != null }
+    if (first < 0 || last < range.first || first > range.last) return null
+
+    // В промежутке без замеров остаётся соединительный отрезок.
+    val segment = if (trend == null && visible.none { it.value != null }) {
+        val left = (range.first - 1 downTo first).first { this[it].value != null }
+        val right = (range.last + 1..last).first { this[it].value != null }
+        WeightTrend(requireNotNull(this[left].value), requireNotNull(this[right].value))
+            .clipped(left, right, offset, viewport.count)
+    } else {
+        trend?.clipped(first, last, offset, viewport.count)
+    }
+    return visible.weightScale(segment)
+}
+
+private fun WeightTrend.clipped(first: Int, last: Int, offset: Float, count: Int): WeightTrend? {
+    val left = maxOf(first + 0.5, offset.toDouble())
+    val right = minOf(last + 0.5, offset.toDouble() + count)
+    if (left >= right) return null
+    fun kg(x: Double) = firstKg + (lastKg - firstKg) * (x - first - 0.5) / (last - first)
+    return WeightTrend(kg(left), kg(right))
+}
+
 internal fun List<ChartBar>.weightScale(trend: WeightTrend? = null): ChartScale? {
     val values = mapNotNull { it.value } + listOfNotNull(trend?.firstKg, trend?.lastKg)
     val low = values.minOrNull() ?: return null
     val high = values.max()
     // Оставляем поля у краёв и различимый шаг при изменении на 100 г.
     val halfSpan = maxOf(0.3, (high - low) * 0.6)
-    return ChartScale(maxOf(halfSpan, (low + high) / 2), halfSpan)
+    return ChartScale((low + high) / 2, halfSpan)
 }
 
 internal fun DrawScope.drawWeight(

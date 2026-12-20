@@ -222,16 +222,13 @@ private fun Plot(
         }
     }
     val lineColor = MaterialTheme.colorScheme.error
-    val scale = remember(metric, bars, trend, goalGradient) {
-        if (metric == StatisticsMetric.Weight) bars.weightScale(trend) else bars.nutrientScale(goalGradient)
+    // Ширина поля постоянна при прокрутке, иначе меняется и шаг жеста.
+    val gutterWidth = remember(metric, bars, trend, goalGradient, average, measurer, style) {
+        val full = if (metric == StatisticsMetric.Weight) bars.weightScale(trend)
+            else bars.nutrientScale(goalGradient, average)
+        full?.ticks?.maxOf { measurer.measure(metric.axisLabel(it), style).size.width } ?: 0
     }
-    scale ?: return
-    val ticks = remember(scale, metric, measurer, style) {
-        scale.ticks.map { measurer.measure(metric.axisLabel(it), style) }
-    }
-    val gutter = with(LocalDensity.current) {
-        ticks.maxOf { it.size.width }.toDp() + 6.dp
-    }
+    val gutter = with(LocalDensity.current) { gutterWidth.toDp() + 6.dp }
     val onPick by rememberUpdatedState(pick)
     val onScroll by rememberUpdatedState(scroll)
     val start by rememberUpdatedState(first)
@@ -276,9 +273,17 @@ private fun Plot(
             },
     ) {
         val offset = dragging ?: first.toFloat()
+        val range = viewport.visible(offset)
+        val visible = bars.subList(range.first, range.last + 1)
+        val scale = if (metric == StatisticsMetric.Weight) {
+            bars.visibleWeightScale(viewport, offset, trend)
+        } else {
+            visible.nutrientScale(goalGradient, average)
+        }
+        val ticks = scale?.ticks.orEmpty().map { measurer.measure(metric.axisLabel(it), style) }
         val slot = size.width / viewport.count
         val bottom = size.height - labels.maxOf { it.size.height } - 8.dp.toPx()
-        val top = maxOf(8.dp.toPx(), ticks.first().size.height / 2f)
+        val top = maxOf(8.dp.toPx(), (ticks.firstOrNull()?.size?.height ?: 0) / 2f)
         ticks.forEachIndexed { i, label ->
             val y = top + (bottom - top) * i / 2f
             if (i < ticks.lastIndex) {
@@ -290,10 +295,17 @@ private fun Plot(
         clipRect {
             translate(left = -offset * slot) {
                 drawRect(accent.copy(alpha = 0.14f), Offset(selected * slot, 0f), Size(slot, bottom))
-                if (metric.nutrient != null) {
-                    drawNutrients(bars, selected, slot, top, bottom, accent, ink, scale, average, lineColor, goalGradient)
-                } else {
-                    drawWeight(bars, selected, slot, top, bottom, accent, scale, trend, lineColor)
+            }
+            if (scale != null && metric.nutrient != null) {
+                translate(left = (range.first - offset) * slot) {
+                    drawNutrients(visible, selected - range.first, slot, top, bottom, accent, ink,
+                        scale, average, lineColor, goalGradient)
+                }
+            } else if (scale != null) {
+                clipRect(top = top, bottom = bottom) {
+                    translate(left = -offset * slot) {
+                        drawWeight(bars, selected, slot, top, bottom, accent, scale, trend, lineColor)
+                    }
                 }
             }
         }

@@ -37,12 +37,12 @@ internal fun List<ChartBar>.chartCeiling() = maxOf(1.0, maxOf {
 
 private const val GradientFraction = 0.125
 
-internal fun List<ChartBar>.nutrientScale(goalGradient: Boolean = true): ChartScale {
+internal fun List<ChartBar>.nutrientScale(goalGradient: Boolean = true, average: Double? = null): ChartScale {
     // Над самой высокой нижней границей должно остаться место для заливки.
     val minimum = if (goalGradient) maxOfOrNull {
         if (it.goal?.mode == GoalMode.Minimum) it.goal.lower ?: 0.0 else 0.0
     } else null
-    val half = maxOf(chartCeiling(), (minimum ?: 0.0) / (1 - GradientFraction)) / 2
+    val half = maxOf(chartCeiling(), average ?: 0.0, (minimum ?: 0.0) / (1 - GradientFraction)) / 2
     // Две значащие цифры шага, но не мельче единицы отображения.
     val unit = maxOf(1.0, 10.0.pow(floor(log10(half)) - 1))
     val step = ceil(half / unit) * unit

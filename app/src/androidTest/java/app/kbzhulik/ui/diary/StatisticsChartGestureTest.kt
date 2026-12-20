@@ -30,7 +30,7 @@ class StatisticsChartGestureTest {
         val today = LocalDate.parse("2026-12-20")
         val range = StatisticsSelection(StatisticsPeriod.Custom, today, today.minusDays(364))
         val data = StatisticsWindow(range, today).calculate(
-            mapOf(today.toString() to Nutrients.Zero), emptyList(), emptyList(),
+            mapOf(today.toString() to Nutrients.Zero.copy(kcal = 4200.0)), emptyList(), emptyList(),
         )
         val viewport = ChartViewport(365, 60)
         var first by mutableIntStateOf(viewport.lastStart)
