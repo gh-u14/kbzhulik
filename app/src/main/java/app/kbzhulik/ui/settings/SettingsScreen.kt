@@ -60,7 +60,9 @@ import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.data.HapticEvent
+import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.domain.ThemeMode
+import app.kbzhulik.domain.foodLabels
 import app.kbzhulik.ui.diary.DaySummary
 import app.kbzhulik.ui.diary.EntryCard
 import app.kbzhulik.ui.theme.LocalAccentPosition
@@ -325,6 +327,9 @@ fun ThemeScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
 @Composable
 fun DiaryCardsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val compactCards by viewModel.compactCards.collectAsStateWithLifecycle()
+    val showLabels by viewModel.showFoodLabels.collectAsStateWithLifecycle()
+    val samplePer100 = Nutrients(154.0, 9.8, 3.5, 20.8)
+    val sampleGrams = 250.0
     FlowScreen(stringResource(R.string.entry_cards_title), onBack) {
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
             for (compact in listOf(false, true)) {
@@ -343,8 +348,9 @@ fun DiaryCardsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     }
                     EntryCard(
                         name = stringResource(R.string.entry_sample),
-                        grams = 250.0,
-                        nutrients = Nutrients(385.0, 24.5, 12.3, 44.2),
+                        grams = sampleGrams,
+                        nutrients = Nutrition.portion(samplePer100, sampleGrams),
+                        labels = if (!compact && showLabels) foodLabels(samplePer100) else emptySet(),
                         compact = compact,
                     )
                 }

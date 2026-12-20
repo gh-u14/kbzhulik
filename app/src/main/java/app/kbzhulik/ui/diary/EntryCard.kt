@@ -51,12 +51,12 @@ internal fun EntryCard(
                 Modifier.fillMaxWidth().then(edit).padding(AppSpacing.cardPadding),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.related),
             ) {
-                FoodTitle(name, labels, Modifier.padding(end = 32.dp))
+                FoodTitle(name, if (compact) labels else emptySet(), Modifier.padding(end = 32.dp))
                 if (compact) {
                     CompactNutrition(portion, nutrients)
                 } else {
                     Text(portion, style = MaterialTheme.typography.bodyMedium)
-                    EntryNutrients(nutrients)
+                    EntryNutrients(nutrients, labels)
                 }
             }
             val trash = @Composable {

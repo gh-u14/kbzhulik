@@ -51,6 +51,13 @@ private fun LabelIcon(label: FoodLabel, modifier: Modifier = Modifier) {
 }
 
 @Composable
+internal fun FoodLabelIcon(label: FoodLabel) {
+    // Текст объединяется с названием и порцией в узле кликабельной карточки.
+    val description = AnnotatedString(stringResource(label.title()))
+    LabelIcon(label, Modifier.semantics { text = description })
+}
+
+@Composable
 internal fun FoodTitle(name: String, labels: Set<FoodLabel>, modifier: Modifier = Modifier) {
     val style = MaterialTheme.typography.titleSmall
     if (labels.isEmpty()) {
@@ -61,9 +68,7 @@ internal fun FoodTitle(name: String, labels: Set<FoodLabel>, modifier: Modifier 
         Text(name, Modifier.align(Alignment.CenterVertically), style = style)
         Row(Modifier.align(Alignment.CenterVertically), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             for (label in labels) {
-                // Текст объединяется с названием и порцией в узле кликабельной карточки.
-                val description = AnnotatedString(stringResource(label.title()))
-                LabelIcon(label, Modifier.semantics { text = description })
+                FoodLabelIcon(label)
             }
         }
     }
