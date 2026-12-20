@@ -664,18 +664,17 @@ private val hapticOptions = listOf(
 fun HapticsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val enabled by viewModel.haptics.collectAsStateWithLifecycle()
     SettingsPage(stringResource(R.string.haptics_title), onBack) {
-        AppCard(Modifier.fillMaxWidth()) {
-            hapticOptions.forEachIndexed { index, (event, label) ->
-                if (index > 0) HorizontalDivider(Modifier.padding(horizontal = AppSpacing.cardPadding))
-                val checked = event in enabled
-                SettingsSwitch(label, checked) { viewModel.setHaptic(event, it) }
-            }
-        }
         Text(
             stringResource(R.string.haptics_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        hapticOptions.forEach { (event, label) ->
+            AppCard(Modifier.fillMaxWidth()) {
+                SettingsSwitch(label, event in enabled) { viewModel.setHaptic(event, it) }
+                HapticExample(event)
+            }
+        }
     }
 }
 

@@ -315,7 +315,14 @@
     <string name="haptics_day">Перелистывание дня</string>
     <string name="haptics_weight">Шаг колеса массы</string>
     <string name="haptics_food">Добавление еды</string>
-    <string name="haptics_hint">Отклик работает, если он включён в настройках устройства.</string>
+    <string name="haptics_hint">Попробуйте действия с откликом и без него. Данные не изменятся. Если в настройках Android отключён тактильный отклик, вибрации не будет.</string>
+    <string name="haptics_swipe">Смахните дату влево или вправо</string>
+    <string name="haptics_scroll">Прокрутите колесо на одно деление</string>
+    <string name="haptics_portion">Яблоко · 100 г</string>
+    <string name="haptics_added">Добавлено порций: %1$d</string>
+    <string name="haptics_fill">Заполнить до 100 %</string>
+    <string name="haptics_reset">Вернуть 95 %</string>
+    <string name="haptics_days">%1$d дней</string>
   <string name="goals">Цели</string>
   <string name="goals_read_error">Не удалось загрузить цели</string>
   <string name="goals_today">Перейти к целям на сегодня</string>

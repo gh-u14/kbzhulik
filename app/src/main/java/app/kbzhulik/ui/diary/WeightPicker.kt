@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -115,15 +116,16 @@ fun WeightPickerSheet(
 }
 
 @Composable
-private fun NumberWheel(
+internal fun NumberWheel(
     label: String,
     values: List<Int>,
     selected: Int,
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    visibleRows: Int = VISIBLE_ROWS,
+    listState: LazyListState = rememberLazyListState(values.indexOf(selected).coerceAtLeast(0)),
 ) {
     val selectedIndex = values.indexOf(selected).coerceAtLeast(0)
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex)
     val fling = rememberSnapFlingBehavior(lazyListState = listState)
     val itemHeightPx = with(LocalDensity.current) { ItemHeight.toPx() }
     val scope = rememberCoroutineScope()
@@ -180,10 +182,10 @@ private fun NumberWheel(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(ItemHeight * VISIBLE_ROWS)
+                .height(ItemHeight * visibleRows)
                 .drawWithContent {
                     drawContent()
-                    val band = size.height * 2f / VISIBLE_ROWS
+                    val band = size.height * (visibleRows / 2) / visibleRows
                     drawRect(
                         brush = Brush.verticalGradient(listOf(fade, Color.Transparent), endY = band),
                         size = Size(size.width, band),
@@ -206,7 +208,7 @@ private fun NumberWheel(
                 state = listState,
                 flingBehavior = fling,
                 horizontalAlignment = Alignment.CenterHorizontally,
-                contentPadding = PaddingValues(vertical = ItemHeight * 2),
+                contentPadding = PaddingValues(vertical = ItemHeight * (visibleRows / 2)),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 items(values.size) { index ->
