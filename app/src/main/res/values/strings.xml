@@ -362,6 +362,9 @@
   <string name="stats_average">Среднее</string>
   <string name="stats_trend">Линия тренда</string>
   <string name="stats_trend_hint">Для тренда нужны хотя бы две точки на графике</string>
+  <string name="stats_frequent_foods">Частые продукты и блюда</string>
+  <string name="stats_frequency_hint">%1$s · Доля от всех календарных дней, включая дни без записей. Повторные порции за день считаются один раз.</string>
+  <string name="stats_frequency_value">%1$d из %2$d дн. · %3$s %%</string>
   <string name="stats_sources">Источники · %1$s</string>
   <string name="stats_sources_zero">Итог за период равен нулю</string>
   <string name="stats_source_value">%1$s · %2$s %%</string>

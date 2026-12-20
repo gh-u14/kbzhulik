@@ -105,36 +105,57 @@ internal fun StatisticsSummary(data: DiaryStatistics, metric: StatisticsMetric, 
     val nutrient = metric.nutrient ?: return
     val sources = data.nutrients.getValue(nutrient).sources
     val accent = requireNotNull(metric.accent).color()
+    FoodRanking(stringResource(R.string.stats_sources, name), sources, metric, dates) { source ->
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
+            val percent = Format.macro(source.fraction * 100).removeSuffix(",0")
+            SummaryRow(source.name, stringResource(R.string.stats_source_value, value(source.amount), percent))
+            Box(Modifier.fillMaxWidth().height(AppSpacing.related).clip(CapsuleShape).background(accent.copy(alpha = 0.12f))) {
+                Spacer(Modifier.fillMaxHeight().fillMaxWidth(source.fraction.toFloat()).background(accent, CapsuleShape))
+            }
+        }
+    }
+    if (nutrient == NutrientMetric.Calories && data.frequentFoods.isNotEmpty()) {
+        FoodRanking(
+            stringResource(R.string.stats_frequent_foods), data.frequentFoods, metric, dates,
+            description = stringResource(R.string.stats_frequency_hint, dates.summaryDates()),
+        ) { food ->
+            val percent = Format.macro(food.fraction * 100).removeSuffix(",0")
+            SummaryRow(food.name, stringResource(R.string.stats_frequency_value, food.days, food.calendarDays, percent))
+        }
+    }
+}
+
+private const val FoodPreviewCount = 5
+
+@Composable
+private fun <T> FoodRanking(
+    title: String,
+    items: List<T>,
+    metric: StatisticsMetric,
+    dates: ClosedRange<LocalDate>,
+    description: String? = null,
+    row: @Composable (T) -> Unit,
+) {
     var expanded by rememberSaveable(metric, dates) { mutableStateOf(false) }
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
-            Text(
-                stringResource(R.string.stats_sources, name), Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-            )
-            if (sources.isEmpty()) {
+            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+            if (description != null) {
+                Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (items.isEmpty()) {
                 Text(stringResource(R.string.stats_sources_zero), style = MaterialTheme.typography.bodyMedium)
             }
-            for (source in if (expanded) sources else sources.take(SourcePreviewCount)) {
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
-                    val percent = Format.macro(source.fraction * 100).removeSuffix(",0")
-                    SummaryRow(source.name, stringResource(R.string.stats_source_value, value(source.amount), percent))
-                    Box(Modifier.fillMaxWidth().height(AppSpacing.related).clip(CapsuleShape).background(accent.copy(alpha = 0.12f))) {
-                        Spacer(Modifier.fillMaxHeight().fillMaxWidth(source.fraction.toFloat()).background(accent, CapsuleShape))
-                    }
-                }
-            }
-            if (sources.size > SourcePreviewCount) {
+            for (item in if (expanded) items else items.take(FoodPreviewCount)) row(item)
+            if (items.size > FoodPreviewCount) {
                 TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (expanded) stringResource(R.string.stats_sources_less)
-                        else stringResource(R.string.stats_sources_all, sources.size))
+                        else stringResource(R.string.stats_sources_all, items.size))
                 }
             }
         }
     }
 }
-
-private const val SourcePreviewCount = 5
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
