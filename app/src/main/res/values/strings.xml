@@ -185,6 +185,14 @@
   <string name="about_title">О приложении</string>
   <string name="food_icons_title">Иконки еды</string>
   <string name="food_kind_icons">Иконки продуктов и блюд</string>
+  <string name="day_example">Пример за завершённый день</string>
+  <string name="day_example_signs">Пример за завершённый день. Нажмите на показатель со значком, чтобы узнать результат.</string>
+  <string name="explain_goal">Показать результат по цели</string>
+  <string name="example_calories">За день набрано 1 500 из 2 000 ккал. До минимума не хватило 500 ккал.</string>
+  <string name="example_protein">За день набрано 105 г белка при минимуме 100 г. Линия заполняется полностью уже при 100 г.</string>
+  <string name="example_fat">За день набрано 60 г жиров при лимите 50 г. Это на 10 г больше лимита.</string>
+  <string name="choose_accents">Выбрать положение линий в «Оформлении»</string>
+  <string name="hidden_goal_lines">Выбрано «Без акцентов». Линии КБЖУ скрыты. Настройка прогресса сохранена.</string>
   <string name="daily_totals_title">Суточные итоги</string>
   <string name="portion_settings_title">Добавление и редактирование еды</string>
   <string name="edit_today_goals">Изменить цели КБЖУ на сегодня</string>

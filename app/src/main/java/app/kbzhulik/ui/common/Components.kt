@@ -2,6 +2,7 @@ package app.kbzhulik.ui.common
 
 import android.content.res.Configuration
 import androidx.annotation.StringRes
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,19 +11,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
@@ -35,9 +36,9 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -72,11 +74,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -87,12 +89,11 @@ import androidx.compose.ui.unit.sp
 import app.kbzhulik.R
 import app.kbzhulik.domain.AccentPosition
 import app.kbzhulik.domain.FoodKind
-import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.FoodLabel
+import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.Format
-import androidx.compose.animation.Crossfade
-import app.kbzhulik.domain.GoalStatus
 import app.kbzhulik.domain.GoalCondition
+import app.kbzhulik.domain.GoalStatus
 import app.kbzhulik.domain.NutrientMetric
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
@@ -101,10 +102,10 @@ import app.kbzhulik.ui.ImeFadeOutMillis
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
 import app.kbzhulik.ui.theme.LocalAccentPosition
-import app.kbzhulik.ui.theme.foodIconTint
-import app.kbzhulik.ui.theme.NutrientAccent
 import app.kbzhulik.ui.theme.LocalKbzhulikDarkTheme
+import app.kbzhulik.ui.theme.NutrientAccent
 import app.kbzhulik.ui.theme.entryValue
+import app.kbzhulik.ui.theme.foodIconTint
 import app.kbzhulik.ui.theme.totalValue
 
 @Composable
@@ -148,6 +149,7 @@ fun NutrientTotals(
     goals: Map<NutrientMetric, GoalCondition> = emptyMap(),
     statuses: Map<NutrientMetric, GoalStatus>? = null,
     dayBase: Nutrients? = null,
+    onGoalClick: ((NutrientMetric) -> Unit)? = null,
 ) {
     val total = forecastTotal(dayBase, nutrients)
     val shown = if (dayBase == null) displayed else total
@@ -157,6 +159,7 @@ fun NutrientTotals(
             NutrientTotalCell(
                 accent, label, shown?.let(metric::valueIn), total?.let(metric::valueIn),
                 containerColor, goals[metric], statuses?.getOrDefault(metric, GoalStatus.Unrated),
+                onGoalClick = onGoalClick?.let { click -> { click(metric) } },
                 showPortion = dayBase != null, portion = nutrients?.let(metric::valueIn),
             )
         }
@@ -176,6 +179,7 @@ private fun RowScope.NutrientTotalCell(
     containerColor: Color,
     goal: GoalCondition?,
     status: GoalStatus?,
+    onGoalClick: (() -> Unit)?,
     showPortion: Boolean,
     portion: Double?,
 ) {
@@ -198,8 +202,13 @@ private fun RowScope.NutrientTotalCell(
         targetFraction != null -> stringResource(R.string.diary_goal_fill, format(target), (targetFraction * 100).toInt())
         else -> format(target)
     }
+    val action = if (onGoalClick != null && status != null && status != GoalStatus.Unrated) {
+        Modifier.clip(MaterialTheme.shapes.small).clickable(
+            role = Role.Button, onClickLabel = stringResource(R.string.explain_goal), onClick = onGoalClick,
+        )
+    } else Modifier
     Card(
-        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+        modifier = Modifier.weight(1f).then(action).semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.small,
         colors = CardDefaults.cardColors(containerColor = containerColor),
     ) {

@@ -509,6 +509,7 @@ private fun AppNavHost(
             DiarySettingsScreen(
                 settingsViewModel(owner),
                 onGoals = { controller.from(entry) { navigate(Routes.goals(DateKeys.today())) } },
+                onAccents = { controller.from(entry) { navigate(Routes.APPEARANCE) } },
                 onBack = { controller.from(entry) { popBackStack() } },
             )
         }
@@ -518,7 +519,10 @@ private fun AppNavHost(
         }
         screen(Routes.APPEARANCE) { entry ->
             val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
-            AppearanceScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
+            val openAccents = remember(entry) {
+                controller.previousBackStackEntry?.destination?.route == Routes.DIARY_SETTINGS
+            }
+            AppearanceScreen(settingsViewModel(owner), openAccents, onBack = { controller.from(entry) { popBackStack() } })
         }
         screen(Routes.FOOD_ICONS) { entry ->
             val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }

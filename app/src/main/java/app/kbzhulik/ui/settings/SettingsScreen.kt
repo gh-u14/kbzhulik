@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -38,13 +40,16 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +57,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -75,6 +82,10 @@ import app.kbzhulik.domain.Backup
 import app.kbzhulik.domain.BackupSummary
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.domain.GoalAssessment
+import app.kbzhulik.domain.GoalCondition
+import app.kbzhulik.domain.GoalMode
+import app.kbzhulik.domain.NutrientMetric
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.domain.ThemeMode
@@ -85,8 +96,10 @@ import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.FoodLabelLegend
 import app.kbzhulik.ui.common.FoodRow
 import app.kbzhulik.ui.common.KbzhulikLogo
+import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
+import app.kbzhulik.ui.common.descriptionRes
 import app.kbzhulik.ui.common.pinnedHeaderGlass
 import app.kbzhulik.ui.diary.DaySummary
 import app.kbzhulik.ui.diary.EntryCard
@@ -104,9 +117,9 @@ import dev.chrisbanes.haze.rememberHazeState
 private fun SettingsPage(
     title: String,
     onBack: (() -> Unit)? = null,
+    scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val scroll = rememberScrollState()
     val haze = rememberHazeState()
     val density = LocalDensity.current
     var headerHeight by remember { mutableIntStateOf(0) }
@@ -191,12 +204,12 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsHeading(@androidx.annotation.StringRes label: Int) {
+private fun SettingsHeading(@androidx.annotation.StringRes label: Int, modifier: Modifier = Modifier) {
     Text(
         stringResource(label),
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.semantics { heading() },
+        modifier = modifier.semantics { heading() },
     )
 }
 
@@ -374,17 +387,27 @@ private fun iconLabel(icon: LauncherIcon?) = when (icon) {
 }
 
 @Composable
-fun AppearanceScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+fun AppearanceScreen(viewModel: SettingsViewModel, openAccents: Boolean, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    SettingsPage(stringResource(R.string.appearance_title), onBack) {
+    val scroll = rememberScrollState()
+    var accentOffset by rememberSaveable { mutableIntStateOf(if (openAccents) -1 else 0) }
+    LaunchedEffect(accentOffset) {
+        if (accentOffset > 0) {
+            scroll.scrollTo(accentOffset)
+            accentOffset = 0
+        }
+    }
+    SettingsPage(stringResource(R.string.appearance_title), onBack, scroll) {
         SettingsHeading(R.string.theme_title)
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding)) {
                 AppearanceChoice(state.themeMode, viewModel::setThemeMode, themeOptions, segmentedWidth = 312)
             }
         }
-        SettingsHeading(R.string.color_accents)
+        SettingsHeading(R.string.color_accents, Modifier.onPlaced {
+            if (accentOffset < 0) accentOffset = it.positionInParent().y.toInt()
+        })
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 DaySummary(Nutrients(1820.0, 95.0, 60.0, 225.0), weightKg = 72.5)
@@ -456,15 +479,72 @@ private fun DiaryCards(viewModel: SettingsViewModel) {
     }
 }
 
+internal object CompletedDayExample {
+    val totals = Nutrients(1500.0, 105.0, 60.0, 135.0)
+    private val goals = mapOf(
+        NutrientMetric.Calories to GoalCondition(GoalMode.Minimum, lower = 2000.0),
+        NutrientMetric.Protein to GoalCondition(GoalMode.Minimum, lower = 100.0),
+        NutrientMetric.Fat to GoalCondition(GoalMode.Maximum, upper = 50.0),
+    )
+    private val statuses = goals.mapValues { (metric, goal) ->
+        GoalAssessment.status(goal, metric.valueIn(totals), hasFood = true, isCompletedDay = true)
+    }
+
+    fun goals(showLines: Boolean) = if (showLines) goals else emptyMap()
+    fun statuses(showSigns: Boolean) = statuses.takeIf { showSigns }
+}
+
 @Composable
-fun DiarySettingsScreen(viewModel: SettingsViewModel, onGoals: () -> Unit, onBack: () -> Unit) {
+private fun DailyTotalsExample(lines: Boolean, signs: Boolean) {
+    var selected by rememberSaveable { mutableStateOf<NutrientMetric?>(null) }
+    Column(
+        Modifier.padding(AppSpacing.cardPadding),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.group),
+    ) {
+        Text(
+            stringResource(if (signs) R.string.day_example_signs else R.string.day_example),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        NutrientTotals(
+            CompletedDayExample.totals,
+            goals = CompletedDayExample.goals(lines),
+            statuses = CompletedDayExample.statuses(signs),
+            onGoalClick = { selected = it },
+        )
+    }
+    val metric = selected ?: return
+    val explanation = when (metric) {
+        NutrientMetric.Calories -> R.string.example_calories
+        NutrientMetric.Protein -> R.string.example_protein
+        NutrientMetric.Fat -> R.string.example_fat
+        NutrientMetric.Carbs -> return
+    }
+    val title = CompletedDayExample.statuses(signs)?.get(metric)?.descriptionRes ?: return
+    AlertDialog(
+        onDismissRequest = { selected = null },
+        title = { Text(stringResource(title)) },
+        text = { Text(stringResource(explanation)) },
+        confirmButton = {
+            TextButton(onClick = { selected = null }) { Text(stringResource(android.R.string.ok)) }
+        },
+    )
+}
+
+@Composable
+fun DiarySettingsScreen(viewModel: SettingsViewModel, onGoals: () -> Unit, onAccents: () -> Unit, onBack: () -> Unit) {
     val totals by viewModel.portionTotals.collectAsStateWithLifecycle()
     val signs by viewModel.goalSigns.collectAsStateWithLifecycle()
     val enabled by viewModel.goalLines.collectAsStateWithLifecycle()
     SettingsPage(stringResource(R.string.nav_diary), onBack) {
         SettingsHeading(R.string.daily_totals_title)
         AppCard(Modifier.fillMaxWidth()) {
-            SettingsSwitch(R.string.diary_goal_lines, enabled, viewModel::setGoalLines)
+            DailyTotalsExample(enabled, signs)
+            if (LocalAccentPosition.current == AccentPosition.None) {
+                SettingsRow(null, stringResource(R.string.choose_accents), onAccents, stringResource(R.string.hidden_goal_lines))
+            } else {
+                SettingsSwitch(R.string.diary_goal_lines, enabled, viewModel::setGoalLines)
+            }
             SettingsSwitch(R.string.diary_goal_signs, signs, viewModel::setGoalSigns)
         }
         SettingsHeading(R.string.entry_cards_title)
