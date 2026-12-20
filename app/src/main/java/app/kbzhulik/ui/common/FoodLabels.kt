@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -73,17 +74,18 @@ internal fun FoodLabelRow(labels: Set<FoodLabel>, value: String, content: @Compo
 }
 
 @Composable
-internal fun FoodLabelLegend() {
+internal fun FoodLabelLegend(selected: FoodLabel, onSelect: (FoodLabel) -> Unit) {
     FlowRow(
-        Modifier.padding(horizontal = AppSpacing.cardPadding).padding(bottom = AppSpacing.cardPadding),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.related),
+        Modifier.padding(horizontal = AppSpacing.cardPadding).padding(bottom = AppSpacing.related),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.related),
     ) {
         for (label in FoodLabel.entries) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                LabelIcon(label)
-                Text(stringResource(label.title()), style = MaterialTheme.typography.bodySmall)
-            }
+            FilterChip(
+                selected = label == selected,
+                onClick = { onSelect(label) },
+                leadingIcon = { LabelIcon(label) },
+                label = { Text(stringResource(label.title())) },
+            )
         }
     }
 }

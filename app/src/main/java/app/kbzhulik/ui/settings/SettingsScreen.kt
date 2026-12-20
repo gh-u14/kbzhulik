@@ -83,6 +83,7 @@ import app.kbzhulik.domain.Backup
 import app.kbzhulik.domain.BackupSummary
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.domain.FoodLabel
 import app.kbzhulik.domain.GoalAssessment
 import app.kbzhulik.domain.GoalCondition
 import app.kbzhulik.domain.GoalMode
@@ -358,31 +359,44 @@ fun StatisticsSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
 @Composable
 fun FoodIconsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val showLabels by viewModel.showFoodLabels.collectAsStateWithLifecycle()
+    val compact by viewModel.compactCards.collectAsStateWithLifecycle()
+    var selected by rememberSaveable { mutableStateOf(FoodLabel.Protein) }
+    val example = remember(selected) { selected.example() }
+    val productLabels = if (showLabels) foodLabels(example.productPer100) else emptySet()
+    val recipeLabels = if (showLabels) foodLabels(example.recipePer100) else emptySet()
     SettingsPage(stringResource(R.string.food_icons_title), onBack) {
         SettingsHeading(R.string.food_labels, first = true)
         AppCard(Modifier.fillMaxWidth()) {
             SettingsSwitch(R.string.show_food_labels, showLabels, viewModel::setShowFoodLabels)
             HorizontalDivider(Modifier.padding(horizontal = AppSpacing.cardPadding))
             SettingsSwitch(R.string.colored_food_labels, LocalColoredFoodLabels.current, viewModel::setColoredFoodLabels)
-            FoodLabelLegend()
+            Text(
+                stringResource(if (showLabels) R.string.food_example_hint else R.string.food_labels_hidden),
+                Modifier.padding(horizontal = AppSpacing.cardPadding),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FoodLabelLegend(selected) { selected = it }
+        }
+        Text(stringResource(R.string.nav_diary), style = MaterialTheme.typography.titleSmall)
+        EntryCard(
+            name = stringResource(example.product),
+            grams = 100.0,
+            nutrients = example.productPer100,
+            compact = compact,
+            labels = productLabels,
+        )
+        Text(stringResource(R.string.nav_dictionary), style = MaterialTheme.typography.titleSmall)
+        AppCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+                FoodRow(FoodKind.Product, stringResource(example.product), per100 = example.productPer100, labels = productLabels)
+                HorizontalDivider()
+                FoodRow(FoodKind.Recipe, stringResource(example.recipe), per100 = example.recipePer100, labels = recipeLabels)
+            }
         }
         SettingsHeading(R.string.food_kind_icons)
         AppCard(Modifier.fillMaxWidth()) {
-            val colored = LocalColoredFoodIcons.current
-            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .toggleable(colored, role = Role.Switch, onValueChange = viewModel::setColoredFoodIcons),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.colored_food_icons), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    Switch(checked = colored, onCheckedChange = null)
-                }
-                HorizontalDivider()
-                FoodRow(FoodKind.Product, stringResource(R.string.kind_product))
-                FoodRow(FoodKind.Recipe, stringResource(R.string.kind_recipe))
-            }
+            SettingsSwitch(R.string.colored_food_icons, LocalColoredFoodIcons.current, viewModel::setColoredFoodIcons)
         }
     }
 }
