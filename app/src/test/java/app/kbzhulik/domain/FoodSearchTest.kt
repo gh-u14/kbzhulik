@@ -13,6 +13,18 @@ class FoodSearchTest {
         tags: List<String> = emptyList(),
     ) = FoodSummary(kind, id, name, archived, lastUsedAt, Nutrients(1.0, 0.0, 0.0, 0.0), tags = tags)
 
+    @Test
+    fun `добавление показывает до 50 разных позиций по времени использования`() {
+        val all = (1..55).map { food("$it", "Еда $it", lastUsedAt = it.toLong()) }
+        for (size in listOf(0, 1, 50, 55)) {
+            assertEquals(all.take(size).reversed().take(50), FoodSearch.recent(all.take(size)))
+        }
+        val again = all.first().copy(lastUsedAt = 60)
+        assertEquals(listOf(again), FoodSearch.recent(listOf(all.first(), again)))
+        val recipe = again.copy(kind = FoodKind.Recipe, lastUsedAt = 59)
+        assertEquals(listOf(again, recipe) + all.takeLast(48).reversed(), FoodSearch.recent(all + again + recipe))
+    }
+
     private val foods = listOf(
         food("1", "Овсянка", lastUsedAt = 10),
         food("2", "Овсяное молоко", FoodKind.Recipe, lastUsedAt = 30),

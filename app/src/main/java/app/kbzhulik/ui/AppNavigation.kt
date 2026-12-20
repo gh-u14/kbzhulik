@@ -102,6 +102,7 @@ import app.kbzhulik.ui.dictionary.DictionaryScreen
 import app.kbzhulik.ui.dictionary.FoodEditorResult
 import app.kbzhulik.ui.dictionary.FoodEditorScreen
 import app.kbzhulik.ui.dictionary.FoodEditorViewModel
+import app.kbzhulik.ui.food.AddFoodScreen
 import app.kbzhulik.ui.food.EntryEditorScreen
 import app.kbzhulik.ui.food.EntryEditorViewModel
 import app.kbzhulik.ui.food.FoodListViewModel
@@ -578,13 +579,11 @@ private fun AppNavHost(
         screen(Routes.ADD, arguments = listOf(navArgument("date") { type = NavType.StringType })) { entry ->
             val date = requireNotNull(entry.arguments?.getString("date"))
             val vm: FoodListViewModel = viewModel(factory = viewModelFactory { initializer { FoodListViewModel(service) } })
-            FoodPickerScreen(
+            AddFoodScreen(
                 viewModel = vm,
-                title = stringResource(R.string.add_title),
                 date = date,
                 onBack = { controller.from(entry) { popBackStack() } },
                 onSelect = { food -> controller.navigate(Routes.portion(date, food.kind, food.id)) },
-                onCreate = { query -> controller.navigate(Routes.editor(FoodKind.Product, name = query, date = date)) },
             )
         }
         screen(
@@ -620,7 +619,6 @@ private fun AppNavHost(
             FoodPickerScreen(
                 viewModel = vm,
                 title = stringResource(R.string.entry_pick_title),
-                date = null,
                 onBack = { controller.from(entry) { popBackStack() } },
                 onSelect = { food ->
                     controller.from(entry) { returnSelection(food.kind, food.id) }
@@ -664,6 +662,9 @@ private fun NavGraphBuilder.screen(
     composable(route = route, arguments = arguments) { entry ->
         val insets = when (route) {
             Routes.DIARY -> Modifier
+            Routes.ADD -> Modifier
+                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .imePadding()
             // Форма и градиент доходят до края экрана. Нижний отступ нужен только кнопке.
             Routes.EDITOR, Routes.ENTRY, Routes.PORTION ->
                 Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))

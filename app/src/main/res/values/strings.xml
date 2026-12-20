@@ -95,6 +95,7 @@
   <string name="clear_search">Очистить поиск</string>
   <string name="search_label">Поиск по словарю</string>
   <string name="add_to_dictionary">Добавить в словарь</string>
+  <string name="add_no_matches">Ничего не нашли. Попробуйте другой запрос.</string>
   <string name="search_no_matches">Ничего не нашли. Попробуйте другой запрос или создайте позицию с введённым названием.</string>
   <string name="search_no_recent">Здесь появятся продукты и рецепты, которые вы недавно добавляли.</string>
   <string name="search_results">Результаты</string>

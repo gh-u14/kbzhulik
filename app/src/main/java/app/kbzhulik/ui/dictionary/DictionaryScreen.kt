@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,8 +30,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -56,12 +53,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalDensity
@@ -75,7 +70,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
@@ -97,6 +91,7 @@ import app.kbzhulik.ui.common.ErrorWithRetry
 import app.kbzhulik.ui.common.FoodCard
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.foodDisplayName
+import app.kbzhulik.ui.common.SearchCapsule
 import app.kbzhulik.ui.common.pinnedHeaderGlass
 import app.kbzhulik.ui.food.FoodListViewModel
 import app.kbzhulik.ui.theme.AppSpacing
@@ -214,7 +209,7 @@ fun DictionaryScreen(
                     }
                     PrimaryButton(stringResource(R.string.new_product), { onNew(FoodKind.Product) }, compact = true)
                     PrimaryButton(stringResource(R.string.new_recipe), { onNew(FoodKind.Recipe) }, compact = true)
-                    Box { DictionarySearch(query, updateQuery, searchFocus, searchInteractions) }
+                    Box { SearchCapsule(stringResource(R.string.dictionary_search), query, updateQuery, searchFocus, searchInteractions) }
                     DictionaryFilters(filter, counts, selectFilter)
                 }
             }
@@ -449,63 +444,6 @@ private fun NewFoodIcon(kind: FoodKind, label: String?) {
 
 private val TouchHeight = 48.dp
 private val CapsuleInset = (TouchHeight - CapsuleButtonHeight) / 2
-
-@Composable
-private fun DictionarySearch(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    focus: FocusRequester,
-    interactions: MutableInteractionSource,
-) {
-    val keyboard = LocalSoftwareKeyboardController.current
-    val focused by interactions.collectIsFocusedAsState()
-    val colors = MaterialTheme.colorScheme
-    val style = MaterialTheme.typography.bodyLarge
-    val label = stringResource(R.string.dictionary_search)
-    BasicTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = label },
-        singleLine = true,
-        interactionSource = interactions,
-        textStyle = style.copy(color = colors.onSurface),
-        cursorBrush = SolidColor(colors.primary),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-    ) { input ->
-        Box {
-            Box(
-                Modifier.matchParentSize().padding(vertical = CapsuleInset)
-                    .border(if (focused) 2.dp else 1.dp, if (focused) colors.primary else colors.outline, CapsuleShape),
-            )
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = TouchHeight),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(TouchHeight), contentAlignment = Alignment.Center) {
-                    Icon(AppIcons.Search, contentDescription = null, tint = colors.onSurfaceVariant)
-                }
-                Box(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                    if (query.isEmpty()) {
-                        Text(label, Modifier.clearAndSetSemantics {}, style = style, color = colors.onSurfaceVariant)
-                    }
-                    input()
-                }
-                if (query.isNotEmpty()) {
-                    IconButton(
-                        modifier = Modifier.size(TouchHeight),
-                        onClick = {
-                            onQueryChange("")
-                            focus.requestFocus()
-                            keyboard?.show()
-                        },
-                    ) {
-                        Icon(AppIcons.X, contentDescription = stringResource(R.string.clear_search))
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun filterLabel(filter: DictionaryFilter): String = stringResource(

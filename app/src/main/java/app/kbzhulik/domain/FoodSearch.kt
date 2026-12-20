@@ -38,10 +38,11 @@ object FoodSearch {
     }
 
     /** До [limit] недавно использованных неархивных позиций, самые свежие первыми. */
-    fun recent(foods: List<FoodSummary>, limit: Int = 5): List<FoodSummary> =
+    fun recent(foods: List<FoodSummary>, limit: Int = 50): List<FoodSummary> =
         foods
             .filter { !it.archived && it.lastUsedAt != null }
             .sortedWith(compareByDescending<FoodSummary> { it.lastUsedAt ?: 0L }.then(byName))
+            .distinctBy { it.kind to it.id }
             .take(limit)
 
     fun dictionary(foods: List<FoodSummary>, query: String): DictionaryResults =
