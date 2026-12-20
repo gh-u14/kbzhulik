@@ -95,10 +95,12 @@ class ThemePreferencesTest {
         val settings = ThemePreferences(prefs)
         assertTrue(settings.goalGradient.value)
         settings.setNutrientAverage(true)
+        settings.setStatisticsPeriod(StatisticsPeriod.Week)
         for (enabled in listOf(false, true)) {
             settings.setGoalGradient(enabled)
             val restored = ThemePreferences(prefs)
             assertEquals(enabled, restored.goalGradient.value)
+            assertEquals(StatisticsPeriod.Week, restored.initialStatisticsSelection(LocalDate.of(2026, 12, 1)).period)
             assertTrue(restored.nutrientAverage.value)
         }
     }

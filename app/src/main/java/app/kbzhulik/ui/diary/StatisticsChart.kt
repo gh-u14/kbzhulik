@@ -328,6 +328,89 @@ private fun Plot(
     scroll: (Int) -> Unit,
     pick: (Int) -> Unit,
 ) {
+    val onPick by rememberUpdatedState(pick)
+    val onScroll by rememberUpdatedState(scroll)
+    val start by rememberUpdatedState(first)
+    var dragging by remember(viewport, interval) { mutableStateOf<Float?>(null) }
+    val gestures = Modifier
+        .testTag("statisticsPlot")
+        .pointerInput(viewport, interval) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                var previous = down.position
+                try {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.singleOrNull() ?: break
+                        if (change.isConsumed || change.id != down.id) break
+                        val movement = change.position - down.position
+                        if (dragging == null && movement.getDistance() > viewConfiguration.touchSlop) {
+                            if (abs(movement.y) >= abs(movement.x)) break
+                            dragging = start.toFloat()
+                        }
+                        val position = dragging
+                        if (position != null) {
+                            // Даже на краю ряда свайп по графику не листает период.
+                            change.consume()
+                            dragging = viewport.scroll(position, change.position.x - previous.x, size.width)
+                            previous = change.position
+                        }
+                        if (!change.pressed) {
+                            change.consume()
+                            val offset = dragging
+                            if (offset == null) onPick(viewport.index(start, down.position.x, size.width))
+                            else onScroll(offset.roundToInt())
+                            break
+                        }
+                        if (position == null && awaitPointerEvent(PointerEventPass.Final).changes.any { it.isConsumed }) break
+                    }
+                } finally {
+                    dragging = null
+                }
+            }
+        }
+    PlotCanvas(
+        bars, metric, selected, interval, exactDayLabels, trend, average, goalGradient,
+        viewport, offset = { dragging ?: first.toFloat() }, modifier = gestures,
+    )
+}
+
+internal val goalExampleBars = run {
+    val goal = GoalCondition(GoalMode.Maximum, upper = 2000.0)
+    val start = LocalDate.of(2026, 12, 1)
+    listOf(1450, 2250, 1750, 2600, 1300, 1850, 2350).mapIndexed { index, kcal ->
+        ChartBar(start.plusDays(index.toLong()), kcal.toDouble(), goal, mixed = false)
+    }
+}
+
+@Composable
+internal fun GoalLinePreview(gradient: Boolean) {
+    val bars = goalExampleBars
+    Text(
+        stringResource(R.string.stats_goal_example, goalCaption(bars.first(), stringResource(R.string.total_kcal))),
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    PlotCanvas(
+        bars, StatisticsMetric.Calories, index = null, interval = StatisticsInterval.Day,
+        exactDayLabels = false, trend = null, average = null, goalGradient = gradient,
+        viewport = ChartViewport(bars.size, bars.size), offset = { 0f },
+    )
+}
+
+@Composable
+private fun PlotCanvas(
+    bars: List<ChartBar>,
+    metric: StatisticsMetric,
+    index: Int?,
+    interval: StatisticsInterval,
+    exactDayLabels: Boolean,
+    trend: WeightTrend?,
+    average: Double?,
+    goalGradient: Boolean,
+    viewport: ChartViewport,
+    offset: () -> Float,
+    modifier: Modifier = Modifier,
+) {
     val accent = metric.accent?.color() ?: MaterialTheme.colorScheme.primary
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val style = MaterialTheme.typography.labelSmall.copy(color = ink)
@@ -351,50 +434,9 @@ private fun Plot(
         full?.ticks?.maxOf { measurer.measure(metric.axisLabel(it), style).size.width } ?: 0
     }
     val gutter = with(LocalDensity.current) { gutterWidth.toDp() + 6.dp }
-    val onPick by rememberUpdatedState(pick)
-    val onScroll by rememberUpdatedState(scroll)
-    val start by rememberUpdatedState(first)
-    var dragging by remember(viewport, interval) { mutableStateOf<Float?>(null) }
-    Canvas(
-        Modifier.fillMaxWidth().height(192.dp).padding(start = gutter)
-            .testTag("statisticsPlot")
-            .pointerInput(viewport, interval) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    var previous = down.position
-                    try {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.singleOrNull() ?: break
-                            if (change.isConsumed || change.id != down.id) break
-                            val movement = change.position - down.position
-                            if (dragging == null && movement.getDistance() > viewConfiguration.touchSlop) {
-                                if (abs(movement.y) >= abs(movement.x)) break
-                                dragging = start.toFloat()
-                            }
-                            val position = dragging
-                            if (position != null) {
-                                // Даже на краю ряда свайп по графику не листает период.
-                                change.consume()
-                                dragging = viewport.scroll(position, change.position.x - previous.x, size.width)
-                                previous = change.position
-                            }
-                            if (!change.pressed) {
-                                change.consume()
-                                val offset = dragging
-                                if (offset == null) onPick(viewport.index(start, down.position.x, size.width))
-                                else onScroll(offset.roundToInt())
-                                break
-                            }
-                            if (position == null && awaitPointerEvent(PointerEventPass.Final).changes.any { it.isConsumed }) break
-                        }
-                    } finally {
-                        dragging = null
-                    }
-                }
-            },
-    ) {
-        val offset = dragging ?: first.toFloat()
+    Canvas(Modifier.fillMaxWidth().height(192.dp).padding(start = gutter).then(modifier)) {
+        val offset = offset()
+        val selected = index ?: -1
         val range = viewport.visible(offset)
         val visible = bars.subList(range.first, range.last + 1)
         val scale = if (metric == StatisticsMetric.Weight) {
@@ -415,7 +457,7 @@ private fun Plot(
         }
         drawLine(ink.copy(alpha = 0.28f), Offset(0f, bottom), Offset(size.width, bottom))
         clipRect {
-            translate(left = -offset * slot) {
+            if (index != null) translate(left = -offset * slot) {
                 drawRect(accent.copy(alpha = 0.14f), Offset(selected * slot, 0f), Size(slot, bottom))
             }
             if (scale != null && metric.nutrient != null) {

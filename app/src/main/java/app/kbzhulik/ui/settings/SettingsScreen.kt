@@ -103,6 +103,7 @@ import app.kbzhulik.ui.common.descriptionRes
 import app.kbzhulik.ui.common.pinnedHeaderGlass
 import app.kbzhulik.ui.diary.DaySummary
 import app.kbzhulik.ui.diary.EntryCard
+import app.kbzhulik.ui.diary.GoalLinePreview
 import app.kbzhulik.ui.diary.diaryHeaderBlurIntensity
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.LocalAccentPosition
@@ -340,8 +341,9 @@ fun StatisticsSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val gradient by viewModel.goalGradient.collectAsStateWithLifecycle()
     SettingsPage(stringResource(R.string.diary_statistics), onBack) {
         AppCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(AppSpacing.cardPadding)) {
+            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 Text(stringResource(R.string.stats_goal_style), style = MaterialTheme.typography.titleMedium)
+                GoalLinePreview(gradient)
                 SettingsChoice(
                     gradient, viewModel::setGoalGradient,
                     listOf(false to R.string.stats_goal_dashed, true to R.string.stats_goal_gradient),

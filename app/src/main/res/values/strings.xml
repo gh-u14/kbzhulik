@@ -360,6 +360,7 @@
   <string name="stats_mixed_goal">Цель менялась в этом интервале</string>
   <string name="stats_value">%1$s %2$s</string>
   <string name="stats_goal_style">Цели на графиках КБЖУ</string>
+  <string name="stats_goal_example">Пример за 7 дней · цель %1$s</string>
   <string name="stats_goal_dashed">Пунктирная линия</string>
   <string name="stats_goal_gradient">Линия с градиентом</string>
   <string name="stats_goal_min">≥ %1$s %2$s</string>
