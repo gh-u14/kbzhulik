@@ -370,11 +370,12 @@
   <string name="stats_trend_hint">Для тренда нужны хотя бы две точки на графике</string>
   <string name="stats_frequent_foods">Частые продукты и блюда</string>
   <string name="stats_frequency_hint">%1$s · Доля от всех календарных дней, включая дни без записей. Повторные порции за день считаются один раз.</string>
+  <string name="stats_percent_header">%</string>
   <plurals name="stats_frequency_days">
-    <item quantity="one">%1$d из %2$d дня</item>
-    <item quantity="few">%1$d из %2$d дней</item>
-    <item quantity="many">%1$d из %2$d дней</item>
-    <item quantity="other">%1$d из %2$d дней</item>
+    <item quantity="one">из %1$d дня</item>
+    <item quantity="few">из %1$d дней</item>
+    <item quantity="many">из %1$d дней</item>
+    <item quantity="other">из %1$d дней</item>
   </plurals>
   <string name="stats_macros">Соотношение БЖУ за период</string>
   <string name="stats_macro_percent">%1$s %%</string>

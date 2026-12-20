@@ -56,18 +56,21 @@ class StatisticsChartGestureTest {
         }
         fun checkRow(name: String, days: Int, percent: String) {
             val label = bounds(name)
-            val count = bounds("$days из 365 дней")
+            val count = bounds(days.toString())
             val share = bounds("$percent\u00a0%")
             assertEquals(label.top, count.top)
             assertEquals(count.top, share.top)
             assertTrue(label.right < count.left && count.right < share.left)
-            assertEquals(bounds("365 из 365 дней").right, count.right)
-            assertEquals(bounds("100\u00a0%").right, share.right)
+            assertEquals(bounds("из 365 дней").right, count.right)
+            assertEquals(bounds("%").right, share.right)
         }
         for (theme in listOf(false, true)) {
             ui.runOnIdle { dark = theme }
+            assertEquals(bounds("Название").top, bounds("из 365 дней").top)
+            assertEquals(bounds("Название").top, bounds("%").top)
+            assertEquals(bounds("Название").left, bounds(longName).left)
             checkRow(longName, 365, "100")
-            assertTrue(bounds(longName).bottom > bounds("365 из 365 дней").bottom)
+            assertTrue(bounds(longName).bottom > bounds("365").bottom)
             checkRow("Еда 4", 9, "2,5")
             ui.onNodeWithText("Еда 5").assertDoesNotExist()
             ui.onNodeWithText("Показать все (6)").performScrollTo().performClick()

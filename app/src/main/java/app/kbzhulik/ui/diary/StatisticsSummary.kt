@@ -136,13 +136,17 @@ internal fun FrequencyRanking(foods: List<FoodFrequency>, dates: ClosedRange<Loc
         stringResource(R.string.stats_frequent_foods), foods, StatisticsMetric.Calories, dates,
         description = stringResource(R.string.stats_frequency_hint, dates.summaryDates()),
     ) { visible ->
-        RankingTable(visible.map { food ->
-            RankingRow(
-                food.name,
-                pluralStringResource(R.plurals.stats_frequency_days, food.calendarDays, food.days, food.calendarDays),
-                rankingPercent(food.fraction),
-            )
-        })
+        val calendarDays = visible.first().calendarDays
+        RankingTable(
+            rows = visible.map { food ->
+                RankingRow(food.name, food.days.toString(), rankingPercent(food.fraction))
+            },
+            header = RankingRow(
+                stringResource(R.string.food_name),
+                pluralStringResource(R.plurals.stats_frequency_days, calendarDays, calendarDays),
+                stringResource(R.string.stats_percent_header),
+            ),
+        )
     }
 }
 
@@ -263,13 +267,17 @@ internal fun SourceRanking(
 private data class RankingRow(val name: String, val amount: String, val percent: String)
 
 @Composable
-private fun RankingTable(rows: List<RankingRow>, indicator: @Composable (Int) -> Unit = {}) {
+private fun RankingTable(
+    rows: List<RankingRow>,
+    header: RankingRow? = null,
+    indicator: @Composable (Int) -> Unit = {},
+) {
     val measurer = rememberTextMeasurer()
     val base = MaterialTheme.typography.bodyMedium
     val valueColor = if (LocalKbzhulikDarkTheme.current) Color.White else MaterialTheme.colorScheme.onSurface
     val density = LocalDensity.current
     // Tabular digits and a common unit make the longest formatted value the widest.
-    val longestAmount = rows.maxBy { it.amount.length }.amount
+    val longestAmount = header?.amount ?: rows.maxBy { it.amount.length }.amount
     val longestPercent = rows.maxBy { it.percent.length }.percent
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Reserve at least a third for names. Scale all three columns together when space is tight.
@@ -285,18 +293,24 @@ private fun RankingTable(rows: List<RankingRow>, indicator: @Composable (Int) ->
         }
         val amountWidth = with(density) { amount.toDp() }
         val percentWidth = with(density) { percent.toDp() }
+        @Composable
+        fun TableRow(item: RankingRow, isHeader: Boolean = false) {
+            val numberColor = if (isHeader) MaterialTheme.colorScheme.onSurfaceVariant else valueColor
+            Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { if (isHeader) heading() },
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+                Text(item.name, Modifier.weight(1f).alignByBaseline(), style = style,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(item.amount, Modifier.width(amountWidth).alignByBaseline(), style = style,
+                    color = numberColor, textAlign = TextAlign.End, maxLines = 1)
+                Text(item.percent, Modifier.width(percentWidth).alignByBaseline(), style = style,
+                    color = numberColor, textAlign = TextAlign.End, maxLines = 1)
+            }
+        }
         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
+            if (header != null) TableRow(header, isHeader = true)
             rows.forEachIndexed { index, item ->
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
-                    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                        Text(item.name, Modifier.weight(1f).alignByBaseline(), style = style,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(item.amount, Modifier.width(amountWidth).alignByBaseline(), style = style,
-                            color = valueColor, textAlign = TextAlign.End, maxLines = 1)
-                        Text(item.percent, Modifier.width(percentWidth).alignByBaseline(), style = style,
-                            color = valueColor, textAlign = TextAlign.End, maxLines = 1)
-                    }
+                    TableRow(item)
                     indicator(index)
                 }
             }
