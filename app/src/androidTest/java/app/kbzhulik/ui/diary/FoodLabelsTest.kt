@@ -31,7 +31,7 @@ class FoodLabelsTest {
     @Test
     fun labelsShareTheCardNodeAndDisappearWhenHidden() {
         val name = "Запеканка с орехами и сухофруктами"
-        val values = Nutrients(350.0, 20.0, 15.0, 30.0)
+        val values = Nutrients(410.0, 20.0, 15.0, 30.0)
         val food = FoodSummary(FoodKind.Recipe, "1", name, false, null, values)
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val titles = listOf(R.string.label_protein, R.string.label_fat, R.string.label_carbs,

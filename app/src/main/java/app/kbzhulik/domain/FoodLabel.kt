@@ -17,6 +17,6 @@ fun foodLabels(per100: Nutrients): Set<FoodLabel> = buildSet {
     if (carbs >= 30 || (carbs >= 15 && energy > 0 && 4 * carbs / energy >= 0.50)) add(FoodLabel.Carbs)
     when {
         kcal < 80 -> add(FoodLabel.LowCalorie)
-        kcal >= 300 -> add(FoodLabel.HighCalorie)
+        kcal > 400 -> add(FoodLabel.HighCalorie)
     }
 }

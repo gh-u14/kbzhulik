@@ -34,10 +34,10 @@ class FoodLabelTest {
 
     @Test
     fun caloriesAndZeroEnergy() {
-        for (kcal in listOf(0.0, 79.999, 80.0, 80.001, 299.999, 300.0, 300.001)) {
+        for (kcal in listOf(0.0, 79.999, 80.0, 80.001, 300.0, 399.999, 400.0, 400.001)) {
             val expected = when (kcal) {
                 0.0, 79.999 -> setOf(FoodLabel.LowCalorie)
-                300.0, 300.001 -> setOf(FoodLabel.HighCalorie)
+                400.001 -> setOf(FoodLabel.HighCalorie)
                 else -> emptySet()
             }
             assertEquals(expected, foodLabels(Nutrients.Zero.copy(kcal = kcal)))
@@ -48,7 +48,7 @@ class FoodLabelTest {
     fun fourLabelsTogether() {
         assertEquals(
             setOf(FoodLabel.Protein, FoodLabel.Fat, FoodLabel.Carbs, FoodLabel.HighCalorie),
-            foodLabels(Nutrients(300.0, 15.0, 10.0, 30.0)),
+            foodLabels(Nutrients(401.0, 15.0, 10.0, 30.0)),
         )
     }
 }

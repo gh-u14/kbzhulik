@@ -13,8 +13,8 @@ class DiaryServiceTest {
     private var counter = 0
     private val service = DiaryService(store, now = { clock++ }, newId = { "id-${++counter}" })
 
-    private suspend fun oatmealPorridge(): Pair<String, String> {
-        val oatmeal = service.saveProduct(ProductInput(name = "Овсянка", kcal = 370.0, protein = 13.0, fat = 7.0, carbs = 62.0))
+    private suspend fun oatmealPorridge(kcal: Double = 370.0): Pair<String, String> {
+        val oatmeal = service.saveProduct(ProductInput(name = "Овсянка", kcal = kcal, protein = 13.0, fat = 7.0, carbs = 62.0))
         val water = service.saveProduct(ProductInput(name = "Вода", kcal = 0.0, protein = 0.0, fat = 0.0, carbs = 0.0))
         val porridge = service.saveRecipe(
             RecipeInput(
@@ -648,7 +648,7 @@ class DiaryServiceTest {
     )
     @Test
     fun `метки готового блюда и продукта сохраняются при правке словаря и переносе`() = runTest {
-        val (oats, recipe) = oatmealPorridge()
+        val (oats, recipe) = oatmealPorridge(kcal = 401.0)
         val day = "2026-12-01"
         val foods = service.listFoodSummaries().associateBy { it.id }
         val grainLabels = setOf(FoodLabel.Carbs, FoodLabel.HighCalorie)
