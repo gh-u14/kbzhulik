@@ -15,7 +15,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -68,7 +67,7 @@ private fun IntervalTabs(interval: StatisticsInterval, onInterval: (StatisticsIn
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
     val style = MaterialTheme.typography.labelLarge
-    Row(Modifier.fillMaxWidth().selectableGroup().background(colors.surfaceContainerHighest)) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup().background(colors.surfaceContainerHighest)) {
         StatisticsInterval.entries.forEach { option ->
             val selected = option == interval
             val label = when (option) {
@@ -77,16 +76,20 @@ private fun IntervalTabs(interval: StatisticsInterval, onInterval: (StatisticsIn
                 StatisticsInterval.Month -> R.string.stats_month
             }
             Box(
-                Modifier.weight(1f).clip(shape)
-                    .background(if (selected) colors.surfaceContainer else colors.surfaceContainerHigh)
-                    .selectable(selected, role = Role.Tab) {
+                Modifier.weight(1f).fillMaxHeight().heightIn(min = 36.dp)
+                    .then(if (selected) Modifier.background(colors.surfaceContainer, shape) else Modifier)
+                    .selectable(
+                        selected = selected,
+                        interactionSource = null,
+                        indication = null,
+                        role = Role.Tab,
+                    ) {
                         if (!selected) onInterval(option)
-                    }
-                    .heightIn(min = 48.dp),
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    stringResource(label), Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                    stringResource(label), Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
                     color = if (selected) colors.primary else colors.onSurfaceVariant,
                     style = style, maxLines = 1,
                     autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize),
@@ -94,8 +97,6 @@ private fun IntervalTabs(interval: StatisticsInterval, onInterval: (StatisticsIn
                 if (selected) {
                     Spacer(Modifier.align(Alignment.TopCenter).width(32.dp).height(3.dp)
                         .background(colors.primary, MaterialTheme.shapes.small))
-                } else {
-                    HorizontalDivider(Modifier.align(Alignment.BottomCenter))
                 }
             }
         }
