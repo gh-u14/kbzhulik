@@ -2,7 +2,10 @@ package app.kbzhulik.data
 
 import android.content.SharedPreferences
 import app.kbzhulik.domain.AccentPosition
+import app.kbzhulik.domain.StatisticsPeriod
+import app.kbzhulik.domain.StatisticsSelection
 import app.kbzhulik.domain.ThemeMode
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,6 +57,19 @@ class ThemePreferences(private val prefs: SharedPreferences) {
     fun setShowFoodLabels(enabled: Boolean) {
         _showFoodLabels.value = enabled
         prefs.edit().putBoolean(SHOW_FOOD_LABELS, enabled).apply()
+    }
+
+    fun initialStatisticsSelection(today: LocalDate): StatisticsSelection {
+        val saved = prefs.getString(STATISTICS_PERIOD, null)
+        val period = StatisticsPeriod.entries.firstOrNull {
+            it != StatisticsPeriod.Custom && it.name == saved
+        } ?: StatisticsPeriod.Month
+        return StatisticsSelection(period, today)
+    }
+
+    fun setStatisticsPeriod(period: StatisticsPeriod) {
+        val next = if (period == StatisticsPeriod.Custom) StatisticsPeriod.Month else period
+        prefs.edit().putString(STATISTICS_PERIOD, next.name).apply()
     }
 
     private val _goalGradient = MutableStateFlow(prefs.getBoolean(GOAL_GRADIENT, true))
@@ -124,6 +140,7 @@ class ThemePreferences(private val prefs: SharedPreferences) {
         private const val PORTION_TOTALS = "diary_portion_totals"
         private const val COLORED_FOOD_LABELS = "colored_food_labels"
         private const val SHOW_FOOD_LABELS = "show_food_labels"
+        private const val STATISTICS_PERIOD = "statistics_period"
         private const val GOAL_GRADIENT = "statistics_goal_gradient"
         private const val NUTRIENT_AVERAGE = "statistics_nutrient_average"
         private const val GOAL_SIGNS = "diary_goal_signs"

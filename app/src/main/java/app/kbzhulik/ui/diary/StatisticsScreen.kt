@@ -75,8 +75,9 @@ internal fun StatisticsScreen(
 ) {
     val goalGradient by preferences.goalGradient.collectAsStateWithLifecycle()
     val showAverage by preferences.nutrientAverage.collectAsStateWithLifecycle()
+    var today by remember(date) { mutableStateOf(LocalDate.parse(DateKeys.today())) }
     var window by rememberSaveable(date) {
-        mutableStateOf(StatisticsSelection(StatisticsPeriod.Week, LocalDate.parse(date)))
+        mutableStateOf(preferences.initialStatisticsSelection(today))
     }
     var chooseDates by rememberSaveable { mutableStateOf(false) }
     var metric by rememberSaveable { mutableStateOf(StatisticsMetric.Calories) }
@@ -85,7 +86,6 @@ internal fun StatisticsScreen(
     var weightLine by rememberSaveable { mutableStateOf(WeightLine.None) }
     var groupedLine by rememberSaveable { mutableStateOf(WeightLine.None) }
     var revision by remember { mutableIntStateOf(0) }
-    var today by remember { mutableStateOf(LocalDate.parse(DateKeys.today())) }
     fun refreshToday(): LocalDate = LocalDate.parse(DateKeys.today()).also { today = it }
     LifecycleEventEffect(Lifecycle.Event.ON_START) {
         refreshToday()
@@ -95,6 +95,7 @@ internal fun StatisticsScreen(
 
     fun select(next: StatisticsSelection) {
         if (next == window) return
+        if (next.period != window.period) preferences.setStatisticsPeriod(next.period)
         window = next
         view.haptic(HapticEvent.Period)
     }

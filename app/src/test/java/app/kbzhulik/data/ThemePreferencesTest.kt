@@ -2,7 +2,10 @@ package app.kbzhulik.data
 
 import android.content.SharedPreferences
 import app.kbzhulik.domain.AccentPosition
+import app.kbzhulik.domain.StatisticsPeriod
+import app.kbzhulik.domain.StatisticsSelection
 import java.lang.reflect.Proxy
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -24,6 +27,36 @@ class ThemePreferencesTest {
                 else -> error(name)
             }
         }
+    }
+
+    @Test
+    fun standardPeriodsReopenRelativeToToday() {
+        val prefs = preferences()
+        val december = LocalDate.parse("2026-12-31")
+        val january = december.plusDays(1)
+        val settings = ThemePreferences(prefs)
+        assertEquals(StatisticsPeriod.Month, settings.initialStatisticsSelection(december).period)
+        for (period in StatisticsPeriod.entries.filterNot { it == StatisticsPeriod.Custom }) {
+            settings.setStatisticsPeriod(period)
+            assertEquals(StatisticsSelection(period, december), settings.initialStatisticsSelection(december))
+            val restored = ThemePreferences(prefs).initialStatisticsSelection(january)
+            assertEquals(StatisticsSelection(period, january), restored)
+            assertEquals(period.dates(january), restored.dates)
+        }
+        settings.setStatisticsPeriod(StatisticsPeriod.Week)
+        val monday = LocalDate.parse("2027-01-04")
+        assertEquals(monday, ThemePreferences(prefs).initialStatisticsSelection(monday).dates.start)
+    }
+
+    @Test
+    fun applyingCustomDatesReplacesLast60WithCurrentMonthOnReopen() {
+        val prefs = preferences()
+        val settings = ThemePreferences(prefs)
+        val today = LocalDate.parse("2027-01-01")
+        settings.setStatisticsPeriod(StatisticsPeriod.Last60)
+        assertEquals(today.minusDays(59)..today, ThemePreferences(prefs).initialStatisticsSelection(today).dates)
+        settings.setStatisticsPeriod(StatisticsPeriod.Custom)
+        assertEquals(today..today.plusDays(30), ThemePreferences(prefs).initialStatisticsSelection(today).dates)
     }
 
     @Test
