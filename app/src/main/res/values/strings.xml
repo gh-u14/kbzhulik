@@ -374,7 +374,6 @@
   <string name="stats_macros">Соотношение БЖУ за период</string>
   <string name="stats_macro_percent">%1$s %%</string>
   <string name="stats_macros_empty">Нет данных о БЖУ за этот период</string>
-  <string name="stats_macros_hint">Доли рассчитаны по сумме граммов за период. Белки и углеводы дают по 4 ккал на грамм, жиры — 9 ккал. Калорийность в сводке взята из дневника.</string>
   <string name="stats_sources">Источники · %1$s</string>
   <string name="stats_sources_zero">Итог за период равен нулю</string>
   <string name="stats_source_value">%1$s · %2$s %%</string>

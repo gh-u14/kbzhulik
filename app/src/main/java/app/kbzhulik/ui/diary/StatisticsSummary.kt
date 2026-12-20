@@ -3,6 +3,7 @@ package app.kbzhulik.ui.diary
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,15 +12,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import app.kbzhulik.R
 import app.kbzhulik.domain.*
 import app.kbzhulik.ui.common.AppCard
+import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
 import app.kbzhulik.ui.theme.NutrientAccent
@@ -108,8 +115,9 @@ internal fun StatisticsSummary(data: DiaryStatistics, metric: StatisticsMetric, 
         }
     }
     val nutrient = metric.nutrient ?: return
-    if (nutrient == NutrientMetric.Calories) MacroChart(data.macroShares)
-    val sources = data.nutrients.getValue(nutrient).sources
+    val stats = data.nutrients.getValue(nutrient)
+    if (nutrient == NutrientMetric.Calories) MacroChart(data.macroShares, stats.average?.let(metric::format) ?: missing)
+    val sources = stats.sources
     val accent = requireNotNull(metric.accent).color()
     FoodRanking(stringResource(R.string.stats_sources, name), sources, metric, dates) { source ->
         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
@@ -131,40 +139,72 @@ internal fun StatisticsSummary(data: DiaryStatistics, metric: StatisticsMetric, 
     }
 }
 
+private data class MacroSlice(val metric: NutrientMetric, val fraction: Double, val color: Color, val icon: ImageVector)
+
 @Composable
-private fun MacroChart(shares: MacroShares?) {
+internal fun MacroChart(shares: MacroShares?, average: String) {
     AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
+        Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
             Text(stringResource(R.string.stats_macros), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             if (shares == null) {
                 Text(stringResource(R.string.stats_macros_empty), style = MaterialTheme.typography.bodyMedium)
-            } else {
-                val slices = listOf(
-                    Triple(NutrientMetric.Protein, shares.protein, NutrientAccent.Protein.color()),
-                    Triple(NutrientMetric.Fat, shares.fat, NutrientAccent.Fat.color()),
-                    Triple(NutrientMetric.Carbs, shares.carbs, NutrientAccent.Carbs.color()),
-                )
-                Canvas(Modifier.size(144.dp).align(Alignment.CenterHorizontally).padding(12.dp)) {
-                    var start = -90f
-                    for ((_, fraction, color) in slices) {
-                        val sweep = (fraction * 360).toFloat()
-                        if (sweep > 0f) drawArc(color, start, sweep, false, style = Stroke(24.dp.toPx()))
-                        start += sweep
-                    }
+                return@Column
+            }
+            val slices = listOf(
+                MacroSlice(NutrientMetric.Protein, shares.protein, NutrientAccent.Protein.color(), AppIcons.Protein),
+                MacroSlice(NutrientMetric.Fat, shares.fat, NutrientAccent.Fat.color(), AppIcons.Fat),
+                MacroSlice(NutrientMetric.Carbs, shares.carbs, NutrientAccent.Carbs.color(), AppIcons.Carbs),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
+                MacroRing(slices, average, Modifier.widthIn(max = 324.dp).fillMaxWidth(0.38f))
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+                    for (slice in slices) MacroLegendRow(slice)
                 }
-                for ((metric, fraction, color) in slices) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                        Spacer(Modifier.size(12.dp).background(color, CapsuleShape))
-                        val percent = Format.macro(fraction * 100).removeSuffix(",0")
-                        SummaryRow(stringResource(metric.label), stringResource(R.string.stats_macro_percent, percent))
-                    }
-                }
-                Text(
-                    stringResource(R.string.stats_macros_hint), style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
+    }
+}
+
+@Composable
+private fun MacroRing(slices: List<MacroSlice>, average: String, modifier: Modifier) {
+    Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize().padding(6.dp)) {
+            val stroke = Stroke(12.dp.toPx())
+            val separated = slices.count { it.fraction > 0 } > 1
+            var start = -90f
+            for ((_, fraction, color) in slices) {
+                val sweep = (fraction * 360).toFloat()
+                val gap = if (separated) minOf(4f, sweep / 3) else 0f
+                if (sweep > 0f) drawArc(color, start + gap / 2, sweep - gap, false, style = stroke)
+                start += sweep
+            }
+        }
+        Column(Modifier.fillMaxWidth(0.6f).aspectRatio(1.3f).semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(average, Modifier.weight(1.3f, fill = false), maxLines = 1,
+                style = MaterialTheme.typography.titleLarge.copy(lineHeight = 1.1.em),
+                autoSize = TextAutoSize.StepBased(6.sp, 22.sp))
+            Text(stringResource(R.string.total_kcal), Modifier.weight(1f, fill = false), maxLines = 1,
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 1.1.em),
+                autoSize = TextAutoSize.StepBased(6.sp, 12.sp))
+        }
+    }
+}
+
+@Composable
+private fun MacroLegendRow(slice: MacroSlice) {
+    val (metric, fraction, color, icon) = slice
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
+        Icon(icon, null, Modifier.size(18.dp), tint = color)
+        Text(stringResource(metric.label), Modifier.weight(0.6f), maxLines = 1,
+            style = MaterialTheme.typography.bodyMedium,
+            autoSize = TextAutoSize.StepBased(6.sp, 14.sp))
+        val percent = Format.macro(fraction * 100).removeSuffix(",0")
+        Text(stringResource(R.string.stats_macro_percent, percent), Modifier.weight(0.4f),
+            maxLines = 1, textAlign = TextAlign.End,
+            style = MaterialTheme.typography.titleSmall,
+            autoSize = TextAutoSize.StepBased(6.sp, 14.sp))
     }
 }
 

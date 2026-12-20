@@ -32,6 +32,35 @@ class StatisticsChartGestureTest {
     @get:Rule val ui = createComposeRule()
 
     @Test
+    fun macroChartFitsNarrowCardsWithLargeText() {
+        var dark by mutableStateOf(false)
+        var shares by mutableStateOf<MacroShares?>(null)
+        ui.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                KbzhulikTheme(darkTheme = dark) {
+                    Column(Modifier.width(280.dp).verticalScroll(rememberScrollState())) {
+                        MacroChart(shares, "2145")
+                    }
+                }
+            }
+        }
+        for (theme in listOf(false, true)) {
+            ui.runOnIdle { dark = theme; shares = MacroShares(0.001, 0.25, 0.749) }
+            for (text in listOf("2145", "ккал", "Белки", "Жиры", "Углеводы", "0,1\u00a0%", "25\u00a0%", "74,9\u00a0%")) {
+                val layouts = mutableListOf<TextLayoutResult>()
+                ui.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed()
+                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                assertTrue(!layouts.single().hasVisualOverflow, text)
+            }
+            ui.runOnIdle { shares = MacroShares(1.0, 0.0, 0.0) }
+            ui.onNodeWithText("100\u00a0%").assertIsDisplayed()
+            ui.runOnIdle { shares = null }
+            ui.onNodeWithText("Нет данных о БЖУ за этот период").assertIsDisplayed()
+            ui.onNodeWithText("2145").assertDoesNotExist()
+        }
+    }
+
+    @Test
     fun intervalTabsFitAndSwitchOnNarrowChartsWithLargeText() {
         val today = LocalDate.parse("2026-12-20")
         val range = StatisticsSelection(StatisticsPeriod.Custom, today, today.minusDays(59))
