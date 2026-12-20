@@ -81,7 +81,63 @@ import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.topLevelContentPadding
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, onAppearance: () -> Unit, onDiarySettings: () -> Unit, onHaptics: () -> Unit, onBackup: () -> Unit) {
+fun SettingsScreen(
+    onDiarySettings: () -> Unit,
+    onStatistics: () -> Unit,
+    onAppearance: () -> Unit,
+    onFoodIcons: () -> Unit,
+    onHaptics: () -> Unit,
+    onBackup: () -> Unit,
+    onAbout: () -> Unit,
+) {
+    val divider = Modifier.padding(horizontal = AppSpacing.cardPadding)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(topLevelContentPadding()),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),
+    ) {
+        Text(
+            stringResource(R.string.settings_title),
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() },
+        )
+        SettingsHeading(R.string.settings_tracking)
+        AppCard(Modifier.fillMaxWidth()) {
+            SettingsRow(AppIcons.NotebookPen, stringResource(R.string.nav_diary), onDiarySettings)
+            HorizontalDivider(divider)
+            SettingsRow(AppIcons.ChartColumn, stringResource(R.string.diary_statistics), onStatistics)
+        }
+        SettingsHeading(R.string.settings_general)
+        AppCard(Modifier.fillMaxWidth()) {
+            SettingsRow(AppIcons.Palette, stringResource(R.string.appearance_title), onAppearance)
+            HorizontalDivider(divider)
+            SettingsRow(AppIcons.Apple, stringResource(R.string.food_icons_title), onFoodIcons)
+            HorizontalDivider(divider)
+            SettingsRow(AppIcons.Vibrate, stringResource(R.string.haptics_title), onHaptics)
+        }
+        SettingsHeading(R.string.settings_data)
+        AppCard(Modifier.fillMaxWidth()) {
+            SettingsRow(AppIcons.DatabaseBackup, stringResource(R.string.backup_title), onBackup)
+            HorizontalDivider(divider)
+            SettingsRow(
+                AppIcons.BookOpen, stringResource(R.string.about_title), onAbout,
+                stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsHeading(@androidx.annotation.StringRes label: Int) {
+    Text(
+        stringResource(label),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.semantics { heading() },
+    )
+}
+
+@Composable
+fun AboutScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -114,24 +170,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, onAppearance: () -> Unit, onDia
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(topLevelContentPadding()),
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),
-    ) {
-        Text(
-            stringResource(R.string.settings_title),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.semantics { heading() },
-        )
-        AppCard(Modifier.fillMaxWidth()) {
-            SettingsRow(AppIcons.Palette, stringResource(R.string.appearance_title), onAppearance)
-            HorizontalDivider(Modifier.padding(horizontal = AppSpacing.cardPadding))
-            SettingsRow(AppIcons.NotebookPen, stringResource(R.string.nav_diary), onDiarySettings)
-            HorizontalDivider(Modifier.padding(horizontal = AppSpacing.cardPadding))
-            SettingsRow(AppIcons.Vibrate, stringResource(R.string.haptics_title), onHaptics)
-            HorizontalDivider(Modifier.padding(horizontal = AppSpacing.cardPadding))
-            SettingsRow(AppIcons.DatabaseBackup, stringResource(R.string.backup_title), onBackup)
-        }
+    FlowScreen(stringResource(R.string.about_title), onBack) {
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 KbzhulikLogo(
@@ -216,34 +255,9 @@ private fun cardsLabel(compact: Boolean) =
     if (compact) R.string.entry_cards_compact else R.string.entry_cards_detailed
 
 @Composable
-fun AppearanceScreen(
-    viewModel: SettingsViewModel,
-    onTheme: () -> Unit,
-    onCards: () -> Unit,
-    onFoodLabels: () -> Unit,
-    onAccents: () -> Unit,
-    onIcon: () -> Unit,
-    onBack: () -> Unit,
-) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+fun StatisticsSettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val gradient by viewModel.goalGradient.collectAsStateWithLifecycle()
-    val compact by viewModel.compactCards.collectAsStateWithLifecycle()
-    val position = LocalAccentPosition.current
-    FlowScreen(stringResource(R.string.appearance_title), onBack) {
-        AppCard(Modifier.fillMaxWidth()) {
-            val divider = Modifier.padding(horizontal = AppSpacing.cardPadding)
-            SettingsRow(null, stringResource(R.string.theme_title), onTheme,
-                stringResource(themeOptions.first { it.first == state.themeMode }.second))
-            HorizontalDivider(divider)
-            SettingsRow(null, stringResource(R.string.entry_cards_title), onCards, stringResource(cardsLabel(compact)))
-            HorizontalDivider(divider)
-            SettingsRow(null, stringResource(R.string.food_labels), onFoodLabels)
-            HorizontalDivider(divider)
-            SettingsRow(null, stringResource(R.string.color_accents), onAccents,
-                stringResource(accentOptions.first { it.first == position }.second))
-            HorizontalDivider(divider)
-            SettingsRow(null, stringResource(R.string.app_icon_title), onIcon, stringResource(iconLabel(state.launcherIcon)))
-        }
+    FlowScreen(stringResource(R.string.diary_statistics), onBack) {
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding)) {
                 Text(stringResource(R.string.stats_goal_style), style = MaterialTheme.typography.titleMedium)
@@ -258,14 +272,33 @@ fun AppearanceScreen(
 }
 
 @Composable
-fun FoodLabelsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+fun FoodIconsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val showLabels by viewModel.showFoodLabels.collectAsStateWithLifecycle()
-    FlowScreen(stringResource(R.string.food_labels), onBack) {
+    FlowScreen(stringResource(R.string.food_icons_title), onBack) {
+        SettingsHeading(R.string.food_labels)
         AppCard(Modifier.fillMaxWidth()) {
             SettingsSwitch(R.string.show_food_labels, showLabels, viewModel::setShowFoodLabels)
             HorizontalDivider(Modifier.padding(horizontal = AppSpacing.cardPadding))
             SettingsSwitch(R.string.colored_food_labels, LocalColoredFoodLabels.current, viewModel::setColoredFoodLabels)
             FoodLabelLegend()
+        }
+        SettingsHeading(R.string.food_kind_icons)
+        AppCard(Modifier.fillMaxWidth()) {
+            val colored = LocalColoredFoodIcons.current
+            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .toggleable(colored, role = Role.Switch, onValueChange = viewModel::setColoredFoodIcons),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.colored_food_icons), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Switch(checked = colored, onCheckedChange = null)
+                }
+                HorizontalDivider()
+                FoodRow(FoodKind.Product, stringResource(R.string.kind_product))
+                FoodRow(FoodKind.Recipe, stringResource(R.string.kind_recipe))
+            }
         }
     }
 }
@@ -277,10 +310,24 @@ private fun iconLabel(icon: LauncherIcon?) = when (icon) {
 }
 
 @Composable
-fun AppIconScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+fun AppearanceScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    FlowScreen(stringResource(R.string.app_icon_title), onBack) {
+    FlowScreen(stringResource(R.string.appearance_title), onBack) {
+        SettingsHeading(R.string.theme_title)
+        AppCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(AppSpacing.cardPadding)) {
+                AppearanceChoice(state.themeMode, viewModel::setThemeMode, themeOptions, segmentedWidth = 312)
+            }
+        }
+        SettingsHeading(R.string.color_accents)
+        AppCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+                DaySummary(Nutrients(1820.0, 95.0, 60.0, 225.0), weightKg = 72.5)
+                AppearanceChoice(LocalAccentPosition.current, viewModel::setAccentPosition, accentOptions, segmentedWidth = 520)
+            }
+        }
+        SettingsHeading(R.string.app_icon_title)
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.selectableGroup()) {
                 for (icon in LauncherIcon.entries) {
@@ -313,62 +360,57 @@ fun AppIconScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-fun ThemeScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    FlowScreen(stringResource(R.string.theme_title), onBack) {
-        AppCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(AppSpacing.cardPadding)) {
-                AppearanceChoice(state.themeMode, viewModel::setThemeMode, themeOptions, segmentedWidth = 312)
-            }
-        }
-    }
-}
-
-@Composable
-fun DiaryCardsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+private fun DiaryCards(viewModel: SettingsViewModel) {
     val compactCards by viewModel.compactCards.collectAsStateWithLifecycle()
     val showLabels by viewModel.showFoodLabels.collectAsStateWithLifecycle()
     val samplePer100 = Nutrients(154.0, 9.8, 3.5, 20.8)
     val sampleGrams = 250.0
-    FlowScreen(stringResource(R.string.entry_cards_title), onBack) {
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
-            for (compact in listOf(false, true)) {
-                val selected = compactCards == compact
-                Column(
-                    Modifier.fillMaxWidth()
-                        .selectable(selected, role = Role.RadioButton, onClick = { viewModel.setCompactCards(compact) }),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.group),
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
+        for (compact in listOf(false, true)) {
+            val selected = compactCards == compact
+            Column(
+                Modifier.fillMaxWidth()
+                    .selectable(selected, role = Role.RadioButton, onClick = { viewModel.setCompactCards(compact) }),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.group),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
-                    ) {
-                        RadioButton(selected, onClick = null)
-                        Text(stringResource(cardsLabel(compact)))
-                    }
-                    EntryCard(
-                        name = stringResource(R.string.entry_sample),
-                        grams = sampleGrams,
-                        nutrients = Nutrition.portion(samplePer100, sampleGrams),
-                        labels = if (showLabels) foodLabels(samplePer100) else emptySet(),
-                        compact = compact,
-                    )
+                    RadioButton(selected, onClick = null)
+                    Text(stringResource(cardsLabel(compact)))
                 }
+                EntryCard(
+                    name = stringResource(R.string.entry_sample),
+                    grams = sampleGrams,
+                    nutrients = Nutrition.portion(samplePer100, sampleGrams),
+                    labels = if (showLabels) foodLabels(samplePer100) else emptySet(),
+                    compact = compact,
+                )
             }
         }
     }
 }
 
 @Composable
-fun DiarySettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
+fun DiarySettingsScreen(viewModel: SettingsViewModel, onGoals: () -> Unit, onBack: () -> Unit) {
     val totals by viewModel.portionTotals.collectAsStateWithLifecycle()
     val signs by viewModel.goalSigns.collectAsStateWithLifecycle()
     val enabled by viewModel.goalLines.collectAsStateWithLifecycle()
     FlowScreen(stringResource(R.string.nav_diary), onBack) {
+        SettingsHeading(R.string.daily_totals_title)
         AppCard(Modifier.fillMaxWidth()) {
             SettingsSwitch(R.string.diary_goal_lines, enabled, viewModel::setGoalLines)
             SettingsSwitch(R.string.diary_goal_signs, signs, viewModel::setGoalSigns)
+        }
+        SettingsHeading(R.string.entry_cards_title)
+        DiaryCards(viewModel)
+        SettingsHeading(R.string.portion_settings_title)
+        AppCard(Modifier.fillMaxWidth()) {
             SettingsSwitch(R.string.diary_portion_totals, totals, viewModel::setPortionTotals)
+        }
+        AppCard(Modifier.fillMaxWidth()) {
+            SettingsRow(null, stringResource(R.string.edit_today_goals), onGoals)
         }
     }
 }
@@ -416,35 +458,6 @@ fun HapticsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-fun ColorAccentsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
-    FlowScreen(stringResource(R.string.color_accents), onBack) {
-        AppCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                DaySummary(Nutrients(1820.0, 95.0, 60.0, 225.0), weightKg = 72.5)
-                AppearanceChoice(LocalAccentPosition.current, viewModel::setAccentPosition, accentOptions, segmentedWidth = 520)
-            }
-        }
-        AppCard(Modifier.fillMaxWidth()) {
-            val colored = LocalColoredFoodIcons.current
-            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .toggleable(colored, role = Role.Switch, onValueChange = viewModel::setColoredFoodIcons),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.colored_food_icons), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    Switch(checked = colored, onCheckedChange = null)
-                }
-                HorizontalDivider()
-                FoodRow(FoodKind.Product, stringResource(R.string.kind_product))
-                FoodRow(FoodKind.Recipe, stringResource(R.string.kind_recipe))
-            }
-        }
-    }
-}
-
-@Composable
 fun BackupScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -470,6 +483,7 @@ fun BackupScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     }
 
     FlowScreen(stringResource(R.string.backup_title), onBack) {
+        SettingsHeading(R.string.create_backup_title)
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 Text(
@@ -477,6 +491,11 @@ fun BackupScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                PrimaryButton(
+                    stringResource(R.string.save_to_device),
+                    { createDocument.launch(Backup.filename(DateKeys.today())) },
+                )
+                state.exportMessage?.let { Text(stringResource(it)) }
                 SecondaryButton(
                     stringResource(R.string.share_backup),
                     viewModel::share,
@@ -485,11 +504,11 @@ fun BackupScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 state.shareMessage?.let {
                     Text(stringResource(it), color = MaterialTheme.colorScheme.error)
                 }
-                PrimaryButton(
-                    stringResource(R.string.save_to_device),
-                    { createDocument.launch(Backup.filename(DateKeys.today())) },
-                )
-                state.exportMessage?.let { Text(stringResource(it)) }
+            }
+        }
+        SettingsHeading(R.string.restore_title)
+        AppCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 SecondaryButton(
                     stringResource(R.string.restore_from_file),
                     { openDocument.launch(arrayOf("*/*")) },

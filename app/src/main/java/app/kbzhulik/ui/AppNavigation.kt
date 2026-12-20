@@ -89,6 +89,7 @@ import androidx.navigation.navArgument
 import app.kbzhulik.BuildConfig
 import app.kbzhulik.R
 import app.kbzhulik.appContainer
+import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.bottomScrim
@@ -109,13 +110,11 @@ import app.kbzhulik.ui.food.FoodListViewModel
 import app.kbzhulik.ui.food.FoodPickerScreen
 import app.kbzhulik.ui.food.PortionScreen
 import app.kbzhulik.ui.food.PortionViewModel
-import app.kbzhulik.ui.settings.AppIconScreen
+import app.kbzhulik.ui.settings.AboutScreen
+import app.kbzhulik.ui.settings.FoodIconsScreen
+import app.kbzhulik.ui.settings.StatisticsSettingsScreen
 import app.kbzhulik.ui.settings.AppearanceScreen
 import app.kbzhulik.ui.settings.BackupScreen
-import app.kbzhulik.ui.settings.ThemeScreen
-import app.kbzhulik.ui.settings.DiaryCardsScreen
-import app.kbzhulik.ui.settings.FoodLabelsScreen
-import app.kbzhulik.ui.settings.ColorAccentsScreen
 import app.kbzhulik.ui.settings.DiarySettingsScreen
 import app.kbzhulik.ui.settings.HapticsScreen
 import app.kbzhulik.ui.settings.SettingsScreen
@@ -133,11 +132,9 @@ import dev.chrisbanes.haze.rememberHazeState
 private object Routes {
     const val DIARY = "diary"
     const val APPEARANCE = "settings/appearance"
-    const val THEME = "$APPEARANCE/theme"
-    const val FOOD_LABELS = "$APPEARANCE/food-labels"
-    const val CARDS = "$APPEARANCE/cards"
-    const val APP_ICON = "$APPEARANCE/icon"
-    const val ACCENTS = "$APPEARANCE/accents"
+    const val FOOD_ICONS = "settings/food-icons"
+    const val STATISTICS_SETTINGS = "settings/statistics"
+    const val ABOUT = "settings/about"
     const val DIARY_SETTINGS = "settings/diary"
     const val HAPTICS = "settings/haptics"
     const val BACKUP = "settings/backup"
@@ -504,7 +501,9 @@ private fun AppNavHost(
                         )
                     }
                     SettingsSection -> SettingsScreen(
-                        viewModel = settingsViewModel(entry),
+                        onStatistics = { controller.from(entry) { navigate(Routes.STATISTICS_SETTINGS) } },
+                        onFoodIcons = { controller.from(entry) { navigate(Routes.FOOD_ICONS) } },
+                        onAbout = { controller.from(entry) { navigate(Routes.ABOUT) } },
                         onAppearance = { controller.from(entry) { navigate(Routes.APPEARANCE) } },
                         onDiarySettings = { controller.from(entry) { navigate(Routes.DIARY_SETTINGS) } },
                         onHaptics = { controller.from(entry) { navigate(Routes.HAPTICS) } },
@@ -515,47 +514,35 @@ private fun AppNavHost(
         }
         screen(Routes.DIARY_SETTINGS) { entry ->
             val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
-            DiarySettingsScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
+            DiarySettingsScreen(
+                settingsViewModel(owner),
+                onGoals = { controller.from(entry) { navigate(Routes.goals(DateKeys.today())) } },
+                onBack = { controller.from(entry) { popBackStack() } },
+            )
+        }
+        screen(Routes.STATISTICS_SETTINGS) { entry ->
+            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
+            StatisticsSettingsScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
+        }
+        screen(Routes.APPEARANCE) { entry ->
+            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
+            AppearanceScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
+        }
+        screen(Routes.FOOD_ICONS) { entry ->
+            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
+            FoodIconsScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
         }
         screen(Routes.HAPTICS) { entry ->
             val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
             HapticsScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
         }
-        screen(Routes.APPEARANCE) { entry ->
-            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
-            AppearanceScreen(
-                viewModel = settingsViewModel(owner),
-                onTheme = { controller.from(entry) { navigate(Routes.THEME) } },
-                onFoodLabels = { controller.from(entry) { navigate(Routes.FOOD_LABELS) } },
-                onCards = { controller.from(entry) { navigate(Routes.CARDS) } },
-                onIcon = { controller.from(entry) { navigate(Routes.APP_ICON) } },
-                onAccents = { controller.from(entry) { navigate(Routes.ACCENTS) } },
-                onBack = { controller.from(entry) { popBackStack() } },
-            )
-        }
-        screen(Routes.THEME) { entry ->
-            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
-            ThemeScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
-        }
-        screen(Routes.FOOD_LABELS) { entry ->
-            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
-            FoodLabelsScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
-        }
-        screen(Routes.CARDS) { entry ->
-            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
-            DiaryCardsScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
-        }
-        screen(Routes.APP_ICON) { entry ->
-            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
-            AppIconScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
-        }
-        screen(Routes.ACCENTS) { entry ->
-            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
-            ColorAccentsScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
-        }
         screen(Routes.BACKUP) { entry ->
             val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
             BackupScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
+        }
+        screen(Routes.ABOUT) { entry ->
+            val owner = remember(entry) { controller.getBackStackEntry(Routes.DIARY) }
+            AboutScreen(settingsViewModel(owner), onBack = { controller.from(entry) { popBackStack() } })
         }
         screen(Routes.ARCHIVE) { entry ->
             val vm: ArchiveViewModel = viewModel(factory = viewModelFactory { initializer { ArchiveViewModel(service) } })

@@ -179,9 +179,20 @@
   <string name="archive_failed">Не удалось архивировать</string>
 
   <!-- Настройки -->
+  <string name="settings_tracking">Дневник и статистика</string>
+  <string name="settings_general">Общее для приложения</string>
+  <string name="settings_data">Данные и приложение</string>
+  <string name="about_title">О приложении и обновления</string>
+  <string name="food_icons_title">Иконки еды</string>
+  <string name="food_kind_icons">Иконки продуктов и блюд</string>
+  <string name="daily_totals_title">Суточные итоги</string>
+  <string name="portion_settings_title">Добавление и редактирование еды</string>
+  <string name="edit_today_goals">Изменить цели КБЖУ на сегодня</string>
+  <string name="create_backup_title">Создать копию</string>
+  <string name="restore_title">Восстановление</string>
   <string name="settings_title">Настройки</string>
   <string name="appearance_title">Оформление</string>
-  <string name="color_accents">Цветовые акценты</string>
+  <string name="color_accents">Цветовые акценты КБЖУ</string>
   <string name="app_icon_title">Иконка приложения</string>
   <string name="app_icon_green">Зелёная</string>
   <string name="app_icon_dark">Тёмная</string>
