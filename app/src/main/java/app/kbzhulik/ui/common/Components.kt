@@ -277,38 +277,30 @@ private fun AccentSlot(visible: Boolean, color: Color, fraction: Float?, middle:
 
 /** Четыре нейтральные плашки КБЖУ для подробной записи. */
 @Composable
-internal fun EntryNutrients(nutrients: Nutrients, labels: Set<FoodLabel>, modifier: Modifier = Modifier) {
+internal fun EntryNutrients(nutrients: Nutrients, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-        val calorieLabel = labels.firstOrNull { it == FoodLabel.LowCalorie || it == FoodLabel.HighCalorie }
-        EntryNutrientsCell(R.string.total_kcal, Format.kcal(nutrients.kcal), calorieLabel)
-        EntryNutrientsCell(R.string.total_protein, Format.macro(nutrients.protein), FoodLabel.Protein.takeIf { it in labels })
-        EntryNutrientsCell(R.string.total_fat, Format.macro(nutrients.fat), FoodLabel.Fat.takeIf { it in labels })
-        EntryNutrientsCell(R.string.total_carbs, Format.macro(nutrients.carbs), FoodLabel.Carbs.takeIf { it in labels })
+        EntryNutrientsCell(R.string.total_kcal, Format.kcal(nutrients.kcal))
+        EntryNutrientsCell(R.string.total_protein, Format.macro(nutrients.protein))
+        EntryNutrientsCell(R.string.total_fat, Format.macro(nutrients.fat))
+        EntryNutrientsCell(R.string.total_carbs, Format.macro(nutrients.carbs))
     }
 }
 
 @Composable
-private fun RowScope.EntryNutrientsCell(@StringRes labelRes: Int, value: String, label: FoodLabel?) {
-    Column(
-        Modifier.weight(1f),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AppSpacing.related),
+private fun RowScope.EntryNutrientsCell(@StringRes labelRes: Int, value: String) {
+    Surface(
+        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
+        Column(
+            Modifier.padding(AppSpacing.related).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(
-                Modifier.padding(AppSpacing.related).fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                FittingText(value, MaterialTheme.typography.entryValue)
-                FittingText(stringResource(labelRes), MaterialTheme.typography.labelSmall)
-            }
+            FittingText(value, MaterialTheme.typography.entryValue)
+            FittingText(stringResource(labelRes), MaterialTheme.typography.labelSmall)
         }
-        if (label != null) FoodLabelIcon(label)
     }
 }
 

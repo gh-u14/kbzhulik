@@ -46,7 +46,6 @@ internal fun EntryCard(
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
 ) {
-    val portion = stringResource(R.string.grams_value, Format.grams(grams))
     AppCard(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth()) {
             val edit = if (onEdit == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onEdit)
@@ -61,12 +60,8 @@ internal fun EntryCard(
                     maxLines = if (compact) 1 else Int.MAX_VALUE,
                     overflow = if (compact) TextOverflow.Ellipsis else TextOverflow.Clip,
                 )
-                if (compact) {
-                    CompactNutrition(portion, nutrients, labels)
-                } else {
-                    Text(portion, style = MaterialTheme.typography.bodyMedium)
-                    EntryNutrients(nutrients, labels)
-                }
+                EntryPortion(grams, labels, energy = if (compact) nutrients.kcal else null)
+                if (compact) CompactMacros(nutrients) else EntryNutrients(nutrients)
             }
             val trash = @Composable {
                 Icon(
@@ -87,10 +82,12 @@ internal fun EntryCard(
 }
 
 @Composable
-private fun CompactNutrition(portion: String, nutrients: Nutrients, labels: Set<FoodLabel>) {
+private fun EntryPortion(grams: Double, labels: Set<FoodLabel>, energy: Double?) {
     val style = MaterialTheme.typography.bodyMedium
     val autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = style.fontSize)
-    val energy = stringResource(R.string.entry_energy, Format.kcal(nutrients.kcal))
+    val mass = stringResource(R.string.grams_value, Format.grams(grams))
+    val portion = if (labels.isEmpty()) mass else stringResource(R.string.entry_labeled_portion, mass)
+    val calories = energy?.let { stringResource(R.string.entry_energy, Format.kcal(it)) }
     Row(
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.related),
         verticalAlignment = Alignment.CenterVertically,
@@ -103,13 +100,20 @@ private fun CompactNutrition(portion: String, nutrients: Nutrients, labels: Set<
         Text(
             buildAnnotatedString {
                 append(portion)
-                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(energy) }
+                if (calories != null) {
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(calories) }
+                }
             },
             style = style,
             maxLines = 1,
             autoSize = autoSize,
         )
     }
+}
+
+@Composable
+private fun CompactMacros(nutrients: Nutrients) {
+    val style = MaterialTheme.typography.bodyMedium
     Text(
         stringResource(
             R.string.entry_macros,
@@ -119,6 +123,6 @@ private fun CompactNutrition(portion: String, nutrients: Nutrients, labels: Set<
         ),
         style = style,
         maxLines = 1,
-        autoSize = autoSize,
+        autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = style.fontSize),
     )
 }

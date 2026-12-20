@@ -104,7 +104,7 @@ class FoodLabelsTest {
             for (show in listOf(false, true)) {
                 ui.runOnIdle { dark = theme; marked = show }
                 val title = line(if (show) long else short, truncated = show)
-                val portion = line("126 г · 513 ккал")
+                val portion = line(if (show) "· 126 г · 513 ккал" else "126 г · 513 ккал")
                 val macros = line("24,5 / 12,3 / 44,2")
                 assertTrue(title.bottom <= portion.top && portion.bottom <= macros.top)
                 if (show) {
@@ -126,14 +126,14 @@ class FoodLabelsTest {
     }
 
     @Test
-    fun detailedLabelsStayBelowTheirOwnCells() {
+    fun detailedLabelsPrecedePortionWithoutAddingHeight() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val cells = mapOf(
-            FoodLabel.LowCalorie to (R.string.total_kcal to R.string.label_low_calorie),
-            FoodLabel.HighCalorie to (R.string.total_kcal to R.string.label_high_calorie),
-            FoodLabel.Protein to (R.string.total_protein to R.string.label_protein),
-            FoodLabel.Fat to (R.string.total_fat to R.string.label_fat),
-            FoodLabel.Carbs to (R.string.total_carbs to R.string.label_carbs),
+        val titles = mapOf(
+            FoodLabel.LowCalorie to R.string.label_low_calorie,
+            FoodLabel.HighCalorie to R.string.label_high_calorie,
+            FoodLabel.Protein to R.string.label_protein,
+            FoodLabel.Fat to R.string.label_fat,
+            FoodLabel.Carbs to R.string.label_carbs,
         )
         val name = "Рис с курицей"
         var labels by mutableStateOf(emptySet<FoodLabel>())
@@ -151,24 +151,24 @@ class FoodLabelsTest {
             }
         }
         fun height() = ui.onNodeWithText(name).fetchSemanticsNode().boundsInRoot.height
-        val full = cells.keys - FoodLabel.LowCalorie
+        val full = titles.keys - FoodLabel.LowCalorie
         for (theme in listOf(false, true)) {
             ui.runOnIdle { dark = theme; labels = emptySet() }
+            ui.onNodeWithText("100 г", useUnmergedTree = true).assertIsDisplayed()
             val plain = height()
-            for (shown in cells.keys.map { setOf(it) } + listOf(full)) {
+            for (shown in titles.keys.map { setOf(it) } + listOf(full)) {
                 ui.runOnIdle { labels = shown }
-                assertTrue(height() > plain)
-                for ((label, ids) in cells) {
-                    val icon = ui.onNodeWithText(context.getString(ids.second), useUnmergedTree = true)
+                assertEquals(plain, height(), 0f)
+                val portion = ui.onNodeWithText("· 100 г", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                for ((label, title) in titles) {
+                    val icon = ui.onNodeWithText(context.getString(title), useUnmergedTree = true)
                     if (label !in shown) {
                         icon.assertDoesNotExist()
                         continue
                     }
                     val bounds = icon.fetchSemanticsNode().boundsInRoot
-                    val caption = ui.onNodeWithText(context.getString(ids.first), useUnmergedTree = true)
-                        .fetchSemanticsNode().boundsInRoot
-                    assertEquals(caption.center.x, bounds.center.x, 1f)
-                    assertTrue(bounds.top >= caption.bottom)
+                    assertTrue(bounds.right < portion.left)
+                    assertEquals(portion.center.y, bounds.center.y, 1f)
                 }
             }
             ui.runOnIdle { labels = emptySet() }
