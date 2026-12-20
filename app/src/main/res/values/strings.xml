@@ -362,6 +362,11 @@
   <string name="stats_average">Среднее</string>
   <string name="stats_trend">Линия тренда</string>
   <string name="stats_trend_hint">Для тренда нужны хотя бы две точки на графике</string>
+  <string name="stats_sources">Источники · %1$s</string>
+  <string name="stats_sources_zero">Итог за период равен нулю</string>
+  <string name="stats_source_value">%1$s · %2$s %%</string>
+  <string name="stats_sources_all">Показать все (%1$d)</string>
+  <string name="stats_sources_less">Свернуть</string>
   <string name="stats_summary">Сводка · %1$s</string>
   <string name="stats_mean">Среднее за день</string>
   <string name="stats_min">Минимум за день</string>

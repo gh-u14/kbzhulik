@@ -130,4 +130,54 @@ class DiaryStatisticsTest {
         assertEquals(50.0, load().kcal.average)
         assertEquals(GoalResults(1, 1), load().kcal.goals)
     }
+
+    @Test
+    fun sourcesCountRecipeOnceAndCombineOnlySeparateProductPortions() = runTest {
+        val id = service.saveProduct(product)
+        val dish = service.saveRecipe(
+            RecipeInput(name = "Блюдо", ingredients = listOf(RecipeIngredient(id, 200.0)), cookedWeightGrams = 100.0),
+        )
+        service.addEntry("2026-01-05", FoodKind.Product, id, 25.0)
+        service.addEntry("2026-01-06", FoodKind.Product, id, 75.0)
+        service.addEntry("2026-01-06", FoodKind.Recipe, dish, 150.0)
+        val data = service.loadStatistics("2026-01-06", StatisticsPeriod.Week, "2026-01-06")
+        assertEquals(listOf(
+            NutrientSource(FoodRef(FoodKind.Recipe, dish), "Блюдо", 300.0, 0.75),
+            NutrientSource(FoodRef(FoodKind.Product, id), "Тест", 100.0, 0.25),
+        ), data.kcal.sources)
+        assertEquals(listOf(30.0, 10.0), data.nutrients.getValue(NutrientMetric.Protein).sources.map { it.amount })
+        assertEquals(listOf(15.0, 5.0), data.nutrients.getValue(NutrientMetric.Carbs).sources.map { it.amount })
+        assertTrue(data.nutrients.getValue(NutrientMetric.Fat).sources.isEmpty())
+    }
+
+    @Test
+    fun identicalNamesAndOverlappingIdsRemainDistinctAndIgnoreLabels() = runTest {
+        val date = "2026-01-06"
+        val refs = listOf(FoodRef(FoodKind.Product, "a"), FoodRef(FoodKind.Product, "b"), FoodRef(FoodKind.Recipe, "a"))
+        refs.forEachIndexed { index, ref ->
+            store.putEntry(DiaryEntry(
+                index.toString(), date, ref.kind, ref.id, "Тест", (index + 1) * 10.0,
+                Nutrients(100.0, 0.0, 0.0, 0.0), 0, 0, labelPer100 = Nutrients(500.0, 0.0, 0.0, 0.0),
+            ))
+        }
+        val sources = service.loadStatistics(date, StatisticsPeriod.Week, date).kcal.sources
+        assertEquals(refs.reversed(), sources.map { it.food })
+        assertEquals(listOf(30.0, 20.0, 10.0), sources.map { it.amount })
+        assertEquals(0.5, sources.first().fraction)
+    }
+
+    @Test
+    fun sourcesFollowPeriodAndExcludeComparisonAndFuture() = runTest {
+        val id = service.saveProduct(product)
+        service.addEntry("2026-01-04", FoodKind.Product, id, 50.0)
+        service.addEntry("2026-01-05", FoodKind.Product, id, 100.0)
+        service.addEntry("2026-01-07", FoodKind.Product, id, 200.0)
+        val today = "2026-01-06"
+        val week = service.loadStatistics(today, StatisticsPeriod.Week, today)
+        assertEquals(100.0, week.kcal.sources.single().amount)
+        assertEquals(1.0, week.kcal.sources.single().fraction)
+        assertEquals(150.0, service.loadStatistics(today, StatisticsPeriod.Month, today).kcal.sources.single().amount)
+        val empty = service.loadStatistics("2025-12-01", StatisticsPeriod.Month, today)
+        assertTrue(empty.nutrients.values.all { it.sources.isEmpty() })
+    }
 }

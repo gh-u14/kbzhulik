@@ -99,12 +99,26 @@ data class GoalResults(val met: Int, val eligible: Int) {
     val fraction: Double? get() = if (eligible == 0) null else met.toDouble() / eligible
 }
 
+data class NutrientSource(val food: FoodRef, val name: String, val amount: Double, val fraction: Double)
+
+private data class FoodTotal(val food: FoodRef, val name: String, val nutrients: Nutrients)
+
+private fun List<FoodTotal>.sources(metric: NutrientMetric): List<NutrientSource> {
+    val total = sumOf { metric.valueIn(it.nutrients) }
+    if (total == 0.0) return emptyList()
+    return mapNotNull {
+        val amount = metric.valueIn(it.nutrients)
+        if (amount > 0) NutrientSource(it.food, it.name, amount, amount / total) else null
+    }.sortedWith(compareByDescending<NutrientSource> { it.amount }.thenBy { it.name })
+}
+
 data class NutrientStatistics(
     val average: Double?,
     val minimum: Double?,
     val maximum: Double?,
     val previousAverage: Double?,
     val goals: GoalResults,
+    val sources: List<NutrientSource> = emptyList(),
 ) {
     val change: Double? get() = if (average != null && previousAverage != null) average - previousAverage else null
 }
@@ -164,6 +178,7 @@ internal class StatisticsWindow(selection: StatisticsSelection, val today: Local
         totals: Map<String, Nutrients>,
         weights: List<WeightRecord>,
         history: List<GoalChange>,
+        entries: Map<String, List<DiaryEntry>> = emptyMap(),
     ): DiaryStatistics {
         val changes = history.sortedBy { it.date }
         var index = 0
@@ -190,6 +205,9 @@ internal class StatisticsWindow(selection: StatisticsSelection, val today: Local
             val keys = DateKeys.format(range.start)..DateKeys.format(range.endInclusive)
             totals.filterKeys { it in keys }.values
         }.orEmpty()
+        val foods = foodDays.flatMap { entries[DateKeys.format(it.date)].orEmpty() }
+            .groupBy { FoodRef(it.foodKind, it.foodId) }
+            .map { (food, portions) -> FoodTotal(food, portions.last().nameSnapshot, Nutrition.summarize(portions)) }
         val completed = foodDays.filter { it.date < today }
         val summaries = NutrientMetric.entries.associateWith { metric ->
             val values = foodDays.map { metric.valueIn(requireNotNull(it.nutrients)) }
@@ -197,6 +215,7 @@ internal class StatisticsWindow(selection: StatisticsSelection, val today: Local
             NutrientStatistics(
                 values.mean(), values.minOrNull(), values.maxOrNull(), previousFood.map(metric::valueIn).mean(),
                 GoalResults(statuses.count { it == GoalStatus.Met }, statuses.count { it != GoalStatus.Unrated }),
+                foods.sources(metric),
             )
         }
         return DiaryStatistics(

@@ -364,11 +364,10 @@ class DiaryService(
             val current = foods()
             val first = DateKeys.format(window.previous?.start ?: window.dates.start)
             val last = DateKeys.format(minOf(window.today, window.dates.endInclusive))
-            val totals = store.entriesBetween(first, last)
-                .groupBy({ it.date }, current::present)
-                .mapValues { Nutrition.summarize(it.value) }
+            val entries = store.entriesBetween(first, last).groupBy({ it.date }, current::present)
+            val totals = entries.mapValues { Nutrition.summarize(it.value) }
             val weights = store.weightsBetween(if (selection.period.calendar) DateKeys.format(window.dates.start) else first, last)
-            window.calculate(totals, weights, store.goalHistory())
+            window.calculate(totals, weights, store.goalHistory(), entries)
         }
     }
 

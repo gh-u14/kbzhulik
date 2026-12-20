@@ -1,9 +1,15 @@
 package app.kbzhulik.ui.diary
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -11,6 +17,7 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.*
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.theme.AppSpacing
+import app.kbzhulik.ui.theme.CapsuleShape
 import java.time.LocalDate
 import kotlin.math.abs
 
@@ -95,7 +102,39 @@ internal fun StatisticsSummary(data: DiaryStatistics, metric: StatisticsMetric, 
             }
         }
     }
+    val nutrient = metric.nutrient ?: return
+    val sources = data.nutrients.getValue(nutrient).sources
+    val accent = requireNotNull(metric.accent).color()
+    var expanded by rememberSaveable(metric, dates) { mutableStateOf(false) }
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
+            Text(
+                stringResource(R.string.stats_sources, name), Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (sources.isEmpty()) {
+                Text(stringResource(R.string.stats_sources_zero), style = MaterialTheme.typography.bodyMedium)
+            }
+            for (source in if (expanded) sources else sources.take(SourcePreviewCount)) {
+                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
+                    val percent = Format.macro(source.fraction * 100).removeSuffix(",0")
+                    SummaryRow(source.name, stringResource(R.string.stats_source_value, value(source.amount), percent))
+                    Box(Modifier.fillMaxWidth().height(AppSpacing.related).clip(CapsuleShape).background(accent.copy(alpha = 0.12f))) {
+                        Spacer(Modifier.fillMaxHeight().fillMaxWidth(source.fraction.toFloat()).background(accent, CapsuleShape))
+                    }
+                }
+            }
+            if (sources.size > SourcePreviewCount) {
+                TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (expanded) stringResource(R.string.stats_sources_less)
+                        else stringResource(R.string.stats_sources_all, sources.size))
+                }
+            }
+        }
+    }
 }
+
+private const val SourcePreviewCount = 5
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
