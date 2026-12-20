@@ -23,11 +23,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.kbzhulik.R
+import app.kbzhulik.domain.FoodLabel
 import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.EntryNutrients
+import app.kbzhulik.ui.common.FoodTitle
 import app.kbzhulik.ui.theme.AppSpacing
 
 /** В примерах нет действий с записью, нажатие получает родительский переключатель. */
@@ -37,6 +39,7 @@ internal fun EntryCard(
     grams: Double,
     nutrients: Nutrients,
     compact: Boolean,
+    labels: Set<FoodLabel> = emptySet(),
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
 ) {
@@ -48,7 +51,7 @@ internal fun EntryCard(
                 Modifier.fillMaxWidth().then(edit).padding(AppSpacing.cardPadding),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.related),
             ) {
-                Text(name, Modifier.padding(end = 32.dp), style = MaterialTheme.typography.titleSmall)
+                FoodTitle(name, labels, Modifier.padding(end = 32.dp))
                 if (compact) {
                     CompactNutrition(portion, nutrients)
                 } else {

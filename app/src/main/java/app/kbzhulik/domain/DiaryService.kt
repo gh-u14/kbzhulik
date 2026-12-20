@@ -425,6 +425,7 @@ class DiaryService(
                         foodId = food.id,
                         nameSnapshot = snapshot.name,
                         per100 = snapshot.per100,
+                        labelPer100 = snapshot.per100,
                         updatedAt = at,
                     ),
                 )

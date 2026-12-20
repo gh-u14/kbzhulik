@@ -158,6 +158,7 @@ private fun DiaryEntryEntity.toDomain() = DiaryEntry(
     nameSnapshot = nameSnapshot,
     portionGrams = portionGrams,
     per100 = Nutrients(kcal100, protein100, fat100, carbs100),
+    labelPer100 = Nutrients(labelKcal, labelProtein, labelFat, labelCarbs),
     createdAt = createdAt,
     updatedAt = updatedAt,
 )
@@ -173,6 +174,10 @@ private fun DiaryEntry.toEntity() = DiaryEntryEntity(
     protein100 = per100.protein,
     fat100 = per100.fat,
     carbs100 = per100.carbs,
+    labelKcal = labelPer100.kcal,
+    labelProtein = labelPer100.protein,
+    labelFat = labelPer100.fat,
+    labelCarbs = labelPer100.carbs,
     createdAt = createdAt,
     updatedAt = updatedAt,
 )

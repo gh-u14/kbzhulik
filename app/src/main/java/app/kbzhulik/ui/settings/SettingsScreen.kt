@@ -69,6 +69,7 @@ import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.FlowScreen
+import app.kbzhulik.ui.common.FoodLabelLegend
 import app.kbzhulik.ui.common.FoodRow
 import app.kbzhulik.ui.common.KbzhulikLogo
 import app.kbzhulik.ui.common.PrimaryButton
@@ -221,6 +222,7 @@ fun AppearanceScreen(
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val showLabels by viewModel.showFoodLabels.collectAsStateWithLifecycle()
     val gradient by viewModel.goalGradient.collectAsStateWithLifecycle()
     val compact by viewModel.compactCards.collectAsStateWithLifecycle()
     val position = LocalAccentPosition.current
@@ -246,6 +248,10 @@ fun AppearanceScreen(
                     segmentedWidth = 408,
                 )
             }
+        }
+        AppCard(Modifier.fillMaxWidth()) {
+            SettingsSwitch(R.string.food_labels, showLabels, viewModel::setShowFoodLabels)
+            if (showLabels) FoodLabelLegend()
         }
     }
 }

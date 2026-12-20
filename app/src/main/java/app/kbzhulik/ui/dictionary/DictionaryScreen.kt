@@ -78,7 +78,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.LocalContext
+import app.kbzhulik.appContainer
 import app.kbzhulik.R
+import app.kbzhulik.domain.labels
 import app.kbzhulik.domain.DictionaryFilter
 import app.kbzhulik.domain.DictionaryResults
 import app.kbzhulik.domain.FoodKind
@@ -112,6 +115,7 @@ fun DictionaryScreen(
     onOpenArchive: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val showLabels by LocalContext.current.appContainer.themePreferences.showFoodLabels.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     var filterName by rememberSaveable { mutableStateOf(DictionaryFilter.All.name) }
     val filter = DictionaryFilter.valueOf(filterName)
@@ -223,7 +227,9 @@ fun DictionaryScreen(
                         icon = if (empty) AppIcons.BookOpen else AppIcons.SearchX,
                     )
                 }
-                else -> items(visible, key = { "${it.kind.json}:${it.id}" }) { food -> FoodCard(food, foodDisplayName(food), onOpen) }
+                else -> items(visible, key = { "${it.kind.json}:${it.id}" }) { food ->
+                    FoodCard(food, foodDisplayName(food), onOpen, if (showLabels) food.labels else emptySet())
+                }
             }
         }
         if (showCapsules) {

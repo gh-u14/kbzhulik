@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
+import app.kbzhulik.domain.labels
 import app.kbzhulik.data.HapticEvent
 import app.kbzhulik.ui.common.haptic
 import app.kbzhulik.appContainer
@@ -108,9 +109,11 @@ fun DiaryRoute(viewModel: DiaryViewModel, onStatistics: (String) -> Unit, onGoal
     }
     val goalSigns by preferences.goalSigns.collectAsStateWithLifecycle()
     val goalLines by preferences.goalLines.collectAsStateWithLifecycle()
+    val showLabels by preferences.showFoodLabels.collectAsStateWithLifecycle()
     val compactCards by preferences.compactCards.collectAsStateWithLifecycle()
     DiaryScreen(
         compactCards = compactCards,
+        showLabels = showLabels,
         goalLines = goalLines,
         goalSigns = goalSigns,
         state = state,
@@ -147,6 +150,7 @@ fun DiaryScreen(
     onRetry: () -> Unit,
     goalLines: Boolean = true,
     goalSigns: Boolean = true,
+    showLabels: Boolean = true,
 ) {
     var showPicker by rememberSaveable { mutableStateOf(false) }
     val slider = rememberDaySlider(state.date, onPrepare, onPickDate)
@@ -248,7 +252,7 @@ fun DiaryScreen(
                     when {
                         page == null -> item { CenteredMessage(stringResource(R.string.loading)) }
                         page.loadFailed -> item { ErrorWithRetry(R.string.diary_read_error, onRetry) }
-                        else -> dayContent(page, compactCards, onAdd, onEdit, onRequestDelete)
+                        else -> dayContent(page, compactCards, showLabels, onAdd, onEdit, onRequestDelete)
                     }
                 }
             }
@@ -315,6 +319,7 @@ private fun PinnedDiaryHeader(
 private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
     state: DayPage,
     compactCards: Boolean,
+    showLabels: Boolean,
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     onRequestDelete: (DiaryEntry) -> Unit,
@@ -352,6 +357,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
                 grams = entry.portionGrams,
                 nutrients = Nutrition.entry(entry),
                 compact = compactCards,
+                labels = if (showLabels) entry.labels else emptySet(),
                 onEdit = { onEdit(entry.id) },
                 onDelete = { onRequestDelete(entry) },
             )

@@ -27,6 +27,20 @@ class ThemePreferencesTest {
     }
 
     @Test
+    fun foodLabelsDefaultOnAndSurviveReopeningSettings() {
+        val prefs = preferences()
+        val settings = ThemePreferences(prefs)
+        assertTrue(settings.showFoodLabels.value)
+        for (enabled in listOf(false, true)) {
+            settings.setShowFoodLabels(enabled)
+            assertEquals(enabled, settings.showFoodLabels.value)
+            val restored = ThemePreferences(prefs)
+            assertEquals(enabled, restored.showFoodLabels.value)
+            assertTrue(restored.compactCards.value)
+        }
+    }
+
+    @Test
     fun gradientDefaultsOnAndRestoresIndependentlyOfAverage() {
         val prefs = preferences()
         val settings = ThemePreferences(prefs)

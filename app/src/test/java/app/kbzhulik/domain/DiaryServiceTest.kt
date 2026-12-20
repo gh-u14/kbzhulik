@@ -646,4 +646,32 @@ class DiaryServiceTest {
         ingredients = listOf(RecipeIngredient(productId, 10.0)),
         cookedWeightGrams = 10.0,
     )
+    @Test
+    fun `метки готового блюда и продукта сохраняются при правке словаря и переносе`() = runTest {
+        val (oats, recipe) = oatmealPorridge()
+        val day = "2026-12-01"
+        val foods = service.listFoodSummaries().associateBy { it.id }
+        val grainLabels = setOf(FoodLabel.Carbs, FoodLabel.HighCalorie)
+        val dishLabels = setOf(FoodLabel.Carbs)
+        assertEquals(grainLabels, foods.getValue(oats).labels)
+        assertEquals(dishLabels, foods.getValue(recipe).labels)
+        val small = service.addEntry(day, FoodKind.Product, oats, 10.0)
+        val large = service.addEntry(day, FoodKind.Product, oats, 200.0)
+        val dish = service.addEntry(day, FoodKind.Recipe, recipe, 250.0)
+        assertEquals(grainLabels, small.labels)
+        assertEquals(grainLabels, large.labels)
+        assertEquals(dishLabels, dish.labels)
+
+        service.saveProduct(ProductInput(id = oats, name = "Овсянка", kcal = 100.0, protein = 20.0, fat = 0.0, carbs = 0.0))
+        service.updateEntry(small.id, 500.0)
+        val parsed = Backup.parse(Backup.toJson(service.exportBackup())) as BackupReadResult.Ok
+        service.importBackup(parsed.data)
+        val entries = service.loadDay(day).entries.associateBy { it.id }
+        assertEquals(grainLabels, entries.getValue(small.id).labels)
+        assertEquals(grainLabels, entries.getValue(large.id).labels)
+        assertEquals(dishLabels, entries.getValue(dish.id).labels)
+        assertEquals(500.0, Nutrition.entry(entries.getValue(small.id)).kcal)
+        service.updateEntry(dish.id, 20.0, FoodRef(FoodKind.Product, oats))
+        assertEquals(setOf(FoodLabel.Protein), assertNotNull(service.getEntry(dish.id)).labels)
+    }
 }

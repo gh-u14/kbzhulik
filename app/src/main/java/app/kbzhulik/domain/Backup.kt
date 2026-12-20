@@ -166,6 +166,7 @@ object Backup {
                             put("nameSnapshot", e.nameSnapshot)
                             put("portionGrams", num(e.portionGrams))
                             put("per100", nutrients(e.per100))
+                            if (e.labelPer100 != e.per100) put("labelPer100", nutrients(e.labelPer100))
                             put("createdAt", e.createdAt)
                             put("updatedAt", e.updatedAt)
                         },
@@ -444,6 +445,7 @@ object Backup {
         val obj = value as? JsonObject ?: fail("$label: ожидается объект")
         val kindText = if (isString(obj["foodKind"])) (obj["foodKind"] as JsonPrimitive).content else null
         val kind = kindText?.let(FoodKind::fromJson) ?: fail("$label: неизвестный тип позиции")
+        val per100 = readNutrients(obj["per100"], "$label, снимок на 100 г")
         return DiaryEntry(
             id = readId(obj["id"], label),
             date = readDate(obj["date"], label),
@@ -451,7 +453,8 @@ object Backup {
             foodId = readId(obj["foodId"], "$label, позиция"),
             nameSnapshot = readName(obj["nameSnapshot"], label),
             portionGrams = positive(obj["portionGrams"], "$label, масса порции"),
-            per100 = readNutrients(obj["per100"], "$label, снимок на 100 г"),
+            per100 = per100,
+            labelPer100 = obj["labelPer100"]?.let { readNutrients(it, "$label, состав для меток") } ?: per100,
             createdAt = readTimestamp(obj["createdAt"], "$label, createdAt"),
             updatedAt = readTimestamp(obj["updatedAt"], "$label, updatedAt"),
         )

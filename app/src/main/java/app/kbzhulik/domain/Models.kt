@@ -75,6 +75,8 @@ data class DiaryEntry(
     val per100: Nutrients,
     val createdAt: Long,
     val updatedAt: Long,
+    /** Состав при выборе еды. Не меняется при обновлении словаря. */
+    val labelPer100: Nutrients = per100,
 )
 
 data class WeightRecord(

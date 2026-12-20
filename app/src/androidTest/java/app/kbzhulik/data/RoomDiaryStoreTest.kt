@@ -266,7 +266,7 @@ class RoomDiaryStoreTest {
         helper.close()
 
         val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
             .build()
         try {
             val migratedStore = RoomDiaryStore(migrated)
@@ -291,6 +291,9 @@ class RoomDiaryStoreTest {
 
     @Test
     fun migrationFromVersion3KeepsRowsAndStartsWithNoGoals() = checkMigration(3)
+
+    @Test
+    fun migrationFromVersion4KeepsLabelComposition() = checkMigration(4)
 
     private fun checkMigration(fromVersion: Int) = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -331,7 +334,8 @@ class RoomDiaryStoreTest {
                             "INSERT INTO diary_entries (id, date, foodKind, foodId, nameSnapshot, portionGrams, kcal100, protein100, fat100, carbs100, createdAt, updatedAt) VALUES ('e1', '2026-12-01', 'product', 'p1', 'Творог', 165, 100, 18, 5, 3, 1, 1)",
                         )
                         db.execSQL("INSERT INTO weights (date, kg, updatedAt) VALUES ('2026-12-01', 70.5, 1)")
-                        if (fromVersion == 3) {
+                        if (fromVersion >= 4) AppDatabase.MIGRATION_3_4.migrate(db)
+                        if (fromVersion >= 3) {
                             AppDatabase.MIGRATION_2_3.migrate(db)
                             db.execSQL("UPDATE products SET tags = '[\"завтрак\"]' WHERE id = 'p1'")
                         }
@@ -345,19 +349,20 @@ class RoomDiaryStoreTest {
         helper.close()
 
         val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
+            .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
             .build()
         try {
             val migratedStore = RoomDiaryStore(migrated)
             val product = assertNotNull(migratedStore.product("p1"))
             assertEquals("Творог", product.name)
             assertEquals(330.0, product.packageGrams)
-            assertEquals(if (fromVersion == 3) listOf("завтрак") else emptyList(), product.tags)
+            assertEquals(if (fromVersion >= 3) listOf("завтрак") else emptyList(), product.tags)
             assertEquals(100.0, product.kcal, 1e-9)
             val recipe = assertNotNull(migratedStore.recipe("r1"))
             assertEquals(80.0, recipe.ingredients.single().grams, 1e-9)
             assertEquals(emptyList(), recipe.tags)
             val entry = assertNotNull(migratedStore.entry("e1"))
+            assertEquals(entry.per100, entry.labelPer100)
             assertEquals("Творог", entry.nameSnapshot)
             assertEquals(165.0, entry.portionGrams, 1e-9)
             assertEquals(70.5, assertNotNull(migratedStore.weight("2026-12-01")).kg, 1e-9)

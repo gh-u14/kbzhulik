@@ -116,6 +116,9 @@ class SettingsViewModel(
     val goalLines = theme.goalLines
     fun setGoalLines(enabled: Boolean) = theme.setGoalLines(enabled)
 
+    val showFoodLabels = theme.showFoodLabels
+    fun setShowFoodLabels(enabled: Boolean) = theme.setShowFoodLabels(enabled)
+
     val goalGradient = theme.goalGradient
     fun setGoalGradient(enabled: Boolean) = theme.setGoalGradient(enabled)
 

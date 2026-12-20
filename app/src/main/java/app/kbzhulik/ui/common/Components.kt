@@ -88,6 +88,7 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.AccentPosition
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodSummary
+import app.kbzhulik.domain.FoodLabel
 import app.kbzhulik.domain.Format
 import androidx.compose.animation.Crossfade
 import app.kbzhulik.domain.GoalStatus
@@ -606,12 +607,13 @@ fun ConfirmDialog(
 }
 
 @Composable
-fun FoodCard(food: FoodSummary, name: String, onClick: (FoodSummary) -> Unit) {
+fun FoodCard(food: FoodSummary, name: String, onClick: (FoodSummary) -> Unit, labels: Set<FoodLabel> = emptySet()) {
     AppCard(Modifier.fillMaxWidth()) {
         FoodRow(
             kind = food.kind,
             name = name,
             per100 = food.per100,
+            labels = labels,
             modifier = Modifier.heightIn(min = 56.dp)
                 .clickable(role = Role.Button) { onClick(food) }
                 .padding(horizontal = AppSpacing.compactHorizontal, vertical = AppSpacing.compactVertical),
@@ -620,7 +622,13 @@ fun FoodCard(food: FoodSummary, name: String, onClick: (FoodSummary) -> Unit) {
 }
 
 @Composable
-fun FoodRow(kind: FoodKind, name: String, modifier: Modifier = Modifier, per100: Nutrients? = null) {
+fun FoodRow(
+    kind: FoodKind,
+    name: String,
+    modifier: Modifier = Modifier,
+    per100: Nutrients? = null,
+    labels: Set<FoodLabel> = emptySet(),
+) {
     val type = kindLabel(kind)
     Row(
         modifier.fillMaxWidth().semantics(mergeDescendants = true) { stateDescription = type },
@@ -628,7 +636,7 @@ fun FoodRow(kind: FoodKind, name: String, modifier: Modifier = Modifier, per100:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
-            Text(name, style = MaterialTheme.typography.titleSmall)
+            FoodTitle(name, labels)
             per100?.let {
                 Text(
                     stringResource(R.string.kcal_per_100, Format.kcal(it.kcal)),

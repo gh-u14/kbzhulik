@@ -20,7 +20,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WeightEntity::class,
         GoalChangeEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -59,9 +59,23 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                for (column in listOf("labelKcal", "labelProtein", "labelFat", "labelCarbs")) {
+                    db.execSQL("ALTER TABLE diary_entries ADD COLUMN $column REAL NOT NULL DEFAULT 0")
+                }
+                db.execSQL(
+                    """
+                    UPDATE diary_entries SET labelKcal = kcal100, labelProtein = protein100,
+                        labelFat = fat100, labelCarbs = carbs100
+                    """.trimIndent(),
+                )
+            }
+        }
+
         fun open(context: Context): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
     }
 }

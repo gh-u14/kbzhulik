@@ -73,6 +73,10 @@ data class DiaryEntryEntity(
     val protein100: Double,
     val fat100: Double,
     val carbs100: Double,
+    @ColumnInfo(defaultValue = "0") val labelKcal: Double,
+    @ColumnInfo(defaultValue = "0") val labelProtein: Double,
+    @ColumnInfo(defaultValue = "0") val labelFat: Double,
+    @ColumnInfo(defaultValue = "0") val labelCarbs: Double,
     val createdAt: Long,
     val updatedAt: Long,
 )
