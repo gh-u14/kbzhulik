@@ -129,7 +129,12 @@
   <string name="new_product">Новый продукт</string>
   <string name="new_recipe">Новое блюдо</string>
   <string name="dictionary_search">Поиск</string>
-  <string name="dictionary_filter">Фильтр по типу</string>
+  <string name="dictionary_filter">Фильтр по типу и классам</string>
+  <string name="filter_no_class">Без класса</string>
+  <string name="filter_ignore">Не учитывать</string>
+  <string name="filter_include">Включить</string>
+  <string name="filter_exclude">Исключить</string>
+  <string name="filter_reset_classes">Сбросить классы</string>
   <string name="filter_all">Все</string>
   <string name="filter_products">Продукты</string>
   <string name="filter_recipes">Блюда</string>

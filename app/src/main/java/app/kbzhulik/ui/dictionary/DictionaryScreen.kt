@@ -1,26 +1,22 @@
 package app.kbzhulik.ui.dictionary
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
@@ -28,10 +24,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,49 +48,48 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.platform.LocalContext
-import app.kbzhulik.appContainer
 import app.kbzhulik.R
-import app.kbzhulik.domain.labels
+import app.kbzhulik.appContainer
 import app.kbzhulik.domain.DictionaryFilter
 import app.kbzhulik.domain.DictionaryResults
 import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.domain.FoodLabel
+import app.kbzhulik.domain.FoodLabelFilter
 import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
+import app.kbzhulik.domain.LabelMode
+import app.kbzhulik.domain.labels
 import app.kbzhulik.ui.common.AppIcons
-import app.kbzhulik.ui.common.CapsuleButtonHeight
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ErrorWithRetry
 import app.kbzhulik.ui.common.FoodCard
+import app.kbzhulik.ui.common.LabelIcon
 import app.kbzhulik.ui.common.PrimaryButton
-import app.kbzhulik.ui.common.foodDisplayName
 import app.kbzhulik.ui.common.SearchCapsule
+import app.kbzhulik.ui.common.foodDisplayName
 import app.kbzhulik.ui.common.pinnedHeaderGlass
+import app.kbzhulik.ui.common.title
+import app.kbzhulik.ui.food.FoodListState
 import app.kbzhulik.ui.food.FoodListViewModel
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
@@ -106,7 +100,6 @@ import dev.chrisbanes.haze.rememberHazeState
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DictionaryScreen(
     viewModel: FoodListViewModel,
@@ -116,14 +109,32 @@ fun DictionaryScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val showLabels by LocalContext.current.appContainer.themePreferences.showFoodLabels.collectAsStateWithLifecycle()
-    var query by rememberSaveable { mutableStateOf("") }
-    var filterName by rememberSaveable { mutableStateOf(DictionaryFilter.All.name) }
-    val filter = DictionaryFilter.valueOf(filterName)
     // Обновляем уже при появлении под уходящей формой, сохраняя прежние данные до ответа.
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.reload() }
 
+    DictionaryContent(
+        state, showLabels, viewModel::selectType, viewModel::selectClasses, viewModel::reload,
+        onNew, onOpen, onOpenArchive,
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun DictionaryContent(
+    state: FoodListState,
+    showLabels: Boolean,
+    onType: (DictionaryFilter) -> Unit,
+    onClasses: (FoodLabelFilter) -> Unit,
+    onRetry: () -> Unit,
+    onNew: (FoodKind) -> Unit,
+    onOpen: (FoodSummary) -> Unit,
+    onOpenArchive: () -> Unit,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val filter = state.type
+    val classes = state.classes
     val foods = state.foods
-    val results = remember(foods, query) { foods?.let { FoodSearch.dictionary(it, query) } }
+    val results = remember(foods, query, classes) { foods?.let { FoodSearch.dictionary(it, query, classes) } }
     val visible = results?.get(filter).orEmpty()
 
     val list = rememberLazyListState()
@@ -165,7 +176,6 @@ fun DictionaryScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val counts = if (state.failed) null else results
     val updateQuery: (String) -> Unit = { query = it }
-    val selectFilter: (DictionaryFilter) -> Unit = { filterName = it.name }
 
     val bottom = topLevelContentPadding().calculateBottomPadding()
     val density = LocalDensity.current
@@ -196,7 +206,7 @@ fun DictionaryScreen(
             verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),
         ) {
             item(key = "dictionaryHeader") {
-                MorphingHeader(Modifier.padding(top = systemTop), { progress.value }, showCapsules, filter) {
+                MorphingHeader(Modifier.padding(top = systemTop), { progress.value }, showCapsules) {
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -214,11 +224,10 @@ fun DictionaryScreen(
                     PrimaryButton(stringResource(R.string.new_product), { onNew(FoodKind.Product) }, compact = true)
                     PrimaryButton(stringResource(R.string.new_recipe), { onNew(FoodKind.Recipe) }, compact = true)
                     Box { SearchCapsule(stringResource(R.string.dictionary_search), query, updateQuery, searchFocus, searchInteractions) }
-                    DictionaryFilters(filter, counts, selectFilter)
                 }
             }
             when {
-                foods == null && state.failed -> item { ErrorWithRetry(R.string.dictionary_read_error, viewModel::reload) }
+                foods == null && state.failed -> item { ErrorWithRetry(R.string.dictionary_read_error, onRetry) }
                 foods == null -> item { CenteredMessage(stringResource(R.string.loading)) }
                 visible.isEmpty() -> item {
                     val empty = foods.none { !it.archived }
@@ -245,15 +254,22 @@ fun DictionaryScreen(
                         keyboard?.show()
                     }
                 },
-                filter = filter,
-                results = counts,
-                onSelect = selectFilter,
             )
+        }
+        // Общий якорь меню остаётся в композиции, даже если фильтрация развернула шапку.
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(top = systemTop, end = AppSpacing.screen)
+                .offset {
+                    val distance = (list.layoutInfo.visibleItemsInfo.firstOrNull()?.size ?: 0) - pinnedHeight
+                    val travel = (progress.value / IconArrival).coerceAtMost(1f)
+                    IntOffset(0, (distance.coerceAtLeast(0) * (1f - travel)).roundToInt())
+                },
+        ) {
+            DictionaryFilterMenu(filter, classes, counts, onType, onClasses)
         }
     }
 }
 
-// Высота первого элемента учитывает переносы текста и вертикальную раскладку фильтров.
 // Сам элемент остаётся в списке и после смены шапки, поэтому смещения карточек постоянны.
 private fun LazyListState.headerProgress(pinnedHeight: Int): Float {
     val first = layoutInfo.visibleItemsInfo.firstOrNull() ?: return 0f
@@ -292,7 +308,6 @@ private fun MorphingHeader(
     modifier: Modifier,
     progress: () -> Float,
     pinned: Boolean,
-    filter: DictionaryFilter,
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -302,7 +317,6 @@ private fun MorphingHeader(
             NewFoodIcon(FoodKind.Product, null)
             NewFoodIcon(FoodKind.Recipe, null)
             Icon(AppIcons.Search, null, tint = colors.onSurface)
-            Icon(AppIcons.ListFilter, null, tint = if (filter == DictionaryFilter.All) colors.onSurfaceVariant else colors.primary)
         },
         modifier = if (pinned) modifier.clearAndSetSemantics {} else modifier,
     ) { children, constraints ->
@@ -313,16 +327,15 @@ private fun MorphingHeader(
         val title = children[0].measure(full)
         val product = children[1].measure(button)
         val recipe = children[2].measure(button)
-        val search = children[3].measure(full)
-        val filters = children[4].measure(full)
-        val icons = children.drop(5).map { it.measure(Constraints()) }
         val touch = TouchHeight.roundToPx()
+        val searchWidth = (width - touch - AppSpacing.related.roundToPx()).coerceAtLeast(0)
+        val search = children[3].measure(Constraints.fixedWidth(searchWidth))
+        val icons = children.drop(4).map { it.measure(Constraints()) }
         val top = AppSpacing.screen.roundToPx()
         val gap = AppSpacing.related.roundToPx()
         val actionsY = top + title.height + AppSpacing.cards.roundToPx()
         val searchY = actionsY + maxOf(product.height, recipe.height) + gap
-        val filtersY = searchY + search.height + gap
-        val height = filtersY + filters.height
+        val height = searchY + maxOf(search.height, touch)
         layout(width, height) {
             if (pinned) return@layout
             val p = progress()
@@ -355,7 +368,6 @@ private fun MorphingHeader(
             product.move(0, actionsY, 0, icons[0])
             recipe.move(width - half, actionsY, touch, icons[1])
             search.move(0, searchY, width - 2 * touch, icons[2])
-            filters.move(0, filtersY, width - touch, icons[3])
         }
     }
 }
@@ -366,9 +378,6 @@ private fun CompactDictionaryHeader(
     backgroundAlpha: () -> Float,
     onNew: (FoodKind) -> Unit,
     onSearch: () -> Unit,
-    filter: DictionaryFilter,
-    results: DictionaryResults?,
-    onSelect: (DictionaryFilter) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val capsule = Modifier.clip(CapsuleShape).drawBehind {
@@ -388,7 +397,7 @@ private fun CompactDictionaryHeader(
                 IconButton(onClick = onSearch, modifier = Modifier.size(TouchHeight)) {
                     Icon(AppIcons.Search, stringResource(R.string.search_label))
                 }
-                DictionaryFilterMenu(filter, results, onSelect)
+                Spacer(Modifier.size(TouchHeight))
             }
         }
     }
@@ -397,17 +406,20 @@ private fun CompactDictionaryHeader(
 @Composable
 private fun DictionaryFilterMenu(
     filter: DictionaryFilter,
+    classes: FoodLabelFilter,
     results: DictionaryResults?,
     onSelect: (DictionaryFilter) -> Unit,
+    onClasses: (FoodLabelFilter) -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val filtered = filter != DictionaryFilter.All || classes.active
     var expanded by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { expanded = true }, modifier = Modifier.size(TouchHeight)) {
+        IconButton(onClick = { expanded = true }, modifier = Modifier.size(TouchHeight).semantics { selected = filtered }) {
             Icon(
                 AppIcons.ListFilter,
                 stringResource(R.string.dictionary_filter),
-                tint = if (filter == DictionaryFilter.All) MaterialTheme.colorScheme.onSurfaceVariant
-                else MaterialTheme.colorScheme.primary,
+                tint = if (filtered) colors.primary else colors.onSurfaceVariant,
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -424,6 +436,44 @@ private fun DictionaryFilterMenu(
                     },
                 )
             }
+            HorizontalDivider()
+            (FoodLabel.entries + null).forEach { label ->
+                val mode = classes[label]
+                val included = mode == LabelMode.Include
+                val description = stringResource(
+                    when (mode) {
+                        LabelMode.Ignore -> R.string.filter_ignore
+                        LabelMode.Include -> R.string.filter_include
+                        LabelMode.Exclude -> R.string.filter_exclude
+                    },
+                )
+                DropdownMenuItem(
+                    modifier = Modifier.background(if (included) colors.primaryContainer else Color.Transparent)
+                        .semantics { stateDescription = description },
+                    text = {
+                        Text(
+                            stringResource(label?.title() ?: R.string.filter_no_class),
+                            color = if (included) colors.onPrimaryContainer else colors.onSurface,
+                            textDecoration = if (mode == LabelMode.Exclude) TextDecoration.LineThrough else null,
+                        )
+                    },
+                    leadingIcon = { if (label != null) LabelIcon(label) },
+                    trailingIcon = {
+                        when (mode) {
+                            LabelMode.Include -> Icon(AppIcons.Plus, null, tint = colors.onPrimaryContainer)
+                            LabelMode.Exclude -> Icon(AppIcons.X, null)
+                            LabelMode.Ignore -> Unit
+                        }
+                    },
+                    onClick = { onClasses(classes.cycle(label)) },
+                )
+            }
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.filter_reset_classes)) },
+                enabled = classes.active,
+                onClick = { onClasses(FoodLabelFilter()) },
+            )
         }
     }
 }
@@ -449,7 +499,6 @@ private fun NewFoodIcon(kind: FoodKind, label: String?) {
 }
 
 private val TouchHeight = 48.dp
-private val CapsuleInset = (TouchHeight - CapsuleButtonHeight) / 2
 
 @Composable
 private fun filterLabel(filter: DictionaryFilter): String = stringResource(
@@ -459,86 +508,3 @@ private fun filterLabel(filter: DictionaryFilter): String = stringResource(
         DictionaryFilter.Recipes -> R.string.filter_recipes
     },
 )
-
-@Composable
-private fun DictionaryFilters(
-    selected: DictionaryFilter,
-    results: DictionaryResults?,
-    onSelect: (DictionaryFilter) -> Unit,
-) {
-    val filters = DictionaryFilter.entries
-    val labels = filters.map { filterLabel(it) }
-    val colors = MaterialTheme.colorScheme
-    val style = MaterialTheme.typography.labelLarge
-    val countStyle = MaterialTheme.typography.labelSmall.toSpanStyle()
-    val counted = results?.let {
-        filters.map { filter ->
-            buildAnnotatedString {
-                append(labels[filter.ordinal])
-                withStyle(countStyle) {
-                    append('\u00A0')
-                    append(results[filter].size.toString())
-                }
-            }
-        }
-    }
-    val measurer = rememberTextMeasurer()
-    val position by animateFloatAsState(selected.ordinal.toFloat(), tween(220), label = "dictionaryFilter")
-    BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
-        val widest = labels.maxOf { measurer.measure(it, style).size.width }
-        val segment = constraints.maxWidth / filters.size
-        val vertical = segment < widest + with(LocalDensity.current) { 16.dp.roundToPx() }
-        val available = (if (vertical) constraints.maxWidth else segment) - with(LocalDensity.current) { 8.dp.roundToPx() }
-        val fitting = counted?.takeIf { options ->
-            options.all { measurer.measure(it, style).size.width <= available }
-        }
-        val track = Modifier.fillMaxWidth().drawBehind {
-            val width = if (vertical) size.width else size.width / filters.size
-            val inset = CapsuleInset.toPx()
-            val step = if (vertical) size.height / filters.size else size.height
-            val height = step - 2 * inset
-            val radius = CornerRadius(height / 2)
-            drawRoundRect(colors.surfaceContainerHigh, Offset(0f, inset), Size(size.width, size.height - 2 * inset), radius)
-            val index = if (layoutDirection == LayoutDirection.Rtl) filters.lastIndex - position else position
-            val origin = if (vertical) Offset(0f, inset + position * step) else Offset(index * width, inset)
-            val edge = 1.dp.toPx()
-            drawRoundRect(colors.primary, origin, Size(width, height), radius)
-            drawRoundRect(
-                colors.primaryContainer,
-                origin + Offset(edge, edge),
-                Size(width - 2 * edge, height - 2 * edge),
-                CornerRadius(height / 2 - edge),
-            )
-        }
-        val option: @Composable (DictionaryFilter, Modifier) -> Unit = { filter, modifier ->
-            val interactions = remember { MutableInteractionSource() }
-            Box(
-                modifier.heightIn(min = TouchHeight)
-                    .selectable(
-                        selected = selected == filter,
-                        interactionSource = interactions,
-                        indication = null,
-                        role = Role.RadioButton,
-                        onClick = { onSelect(filter) },
-                    )
-                    // Только подсветка ограничена капсулой, касание остаётся на всей высоте строки.
-                    .padding(vertical = CapsuleInset)
-                    .clip(CapsuleShape)
-                    .indication(interactions, LocalIndication.current)
-                    .padding(vertical = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    fitting?.get(filter.ordinal) ?: AnnotatedString(labels[filter.ordinal]),
-                    style = style,
-                    color = if (filter == selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
-                )
-            }
-        }
-        if (vertical) {
-            Column(track) { filters.forEach { option(it, Modifier.fillMaxWidth()) } }
-        } else {
-            Row(track) { filters.forEach { option(it, Modifier.weight(1f)) } }
-        }
-    }
-}

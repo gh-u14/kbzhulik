@@ -23,7 +23,7 @@ import app.kbzhulik.ui.theme.LocalColoredFoodLabels
 import app.kbzhulik.ui.theme.NutrientAccent
 import app.kbzhulik.ui.theme.highCalorieTint
 
-private fun FoodLabel.title() = when (this) {
+internal fun FoodLabel.title() = when (this) {
     FoodLabel.Protein -> R.string.label_protein
     FoodLabel.Fat -> R.string.label_fat
     FoodLabel.Carbs -> R.string.label_carbs
@@ -32,7 +32,7 @@ private fun FoodLabel.title() = when (this) {
 }
 
 @Composable
-private fun LabelIcon(label: FoodLabel, modifier: Modifier = Modifier) {
+internal fun LabelIcon(label: FoodLabel, modifier: Modifier = Modifier) {
     val vector = when (label) {
         FoodLabel.Protein -> AppIcons.Protein
         FoodLabel.Fat -> AppIcons.Fat

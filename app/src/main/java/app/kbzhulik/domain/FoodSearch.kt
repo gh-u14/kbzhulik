@@ -5,7 +5,7 @@ import java.util.Locale
 
 enum class DictionaryFilter { All, Products, Recipes }
 
-/** Совпадения одного запроса в порядке словаря, до выбора фильтра. */
+/** Совпадения по запросу и классам в порядке словаря, до выбора типа. */
 class DictionaryResults internal constructor(private val all: List<FoodSummary>) {
     private val groups = all.partition { it.kind == FoodKind.Product }
 
@@ -45,17 +45,27 @@ object FoodSearch {
             .distinctBy { it.kind to it.id }
             .take(limit)
 
-    fun dictionary(foods: List<FoodSummary>, query: String): DictionaryResults =
-        DictionaryResults(select(foods, query, archived = false))
+    fun dictionary(
+        foods: List<FoodSummary>,
+        query: String,
+        classes: FoodLabelFilter = FoodLabelFilter(),
+    ): DictionaryResults =
+        DictionaryResults(select(foods, query, archived = false, classes = classes))
 
     /** Архив словаря: только архивные позиции, тот же фильтр и порядок, что у [dictionary]. */
     fun archived(foods: List<FoodSummary>, query: String, filter: DictionaryFilter): List<FoodSummary> =
         DictionaryResults(select(foods, query, archived = true))[filter]
 
-    private fun select(foods: List<FoodSummary>, query: String, archived: Boolean): List<FoodSummary> {
+    private fun select(
+        foods: List<FoodSummary>,
+        query: String,
+        archived: Boolean,
+        classes: FoodLabelFilter = FoodLabelFilter(),
+    ): List<FoodSummary> {
         val needle = normalize(query)
-        return foods
-            .filter { it.archived == archived && (needle.isEmpty() || matches(it, needle)) }
-            .sortedWith(byName)
+        return foods.filter {
+            it.archived == archived && (needle.isEmpty() || matches(it, needle)) &&
+                (!classes.active || classes.matches(it.labels))
+        }.sortedWith(byName)
     }
 }

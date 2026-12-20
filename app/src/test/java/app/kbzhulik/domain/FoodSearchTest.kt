@@ -121,4 +121,60 @@ class FoodSearchTest {
         assertEquals(listOf("3"), FoodSearch.archived(tagged, "хлопья", DictionaryFilter.All).map { it.id })
         assertEquals("4", FoodSearch.recent(tagged, 5).first().id)
     }
+
+    @Test
+    fun `каждый пункт проходит три состояния`() {
+        for (label in FoodLabel.entries + null) {
+            val include = FoodLabelFilter().cycle(label)
+            val exclude = include.cycle(label)
+            assertEquals(LabelMode.Include, include[label])
+            assertEquals(LabelMode.Exclude, exclude[label])
+            assertEquals(false, exclude.cycle(label).active)
+        }
+    }
+
+    @Test
+    fun `без класса заменяет обязательные классы и сохраняет исключения`() {
+        val filter = FoodLabelFilter().cycle(FoodLabel.Protein).cycle(FoodLabel.Fat)
+            .cycle(FoodLabel.Carbs).cycle(FoodLabel.Carbs).cycle(null)
+        assertEquals(true, filter.matches(emptySet()))
+        assertEquals(false, filter.matches(setOf(FoodLabel.Protein)))
+        val required = filter.cycle(FoodLabel.Fat)
+        assertEquals(LabelMode.Ignore, required[null])
+        assertEquals(true, required.matches(setOf(FoodLabel.Fat)))
+        assertEquals(false, required.matches(setOf(FoodLabel.Fat, FoodLabel.Carbs)))
+        val anyClass = filter.cycle(null)
+        assertEquals(false, anyClass.matches(emptySet()))
+        assertEquals(true, anyClass.matches(setOf(FoodLabel.Protein)))
+    }
+
+    @Test
+    fun `из двух обязательных калорийностей остаётся последняя`() {
+        val low = FoodLabel.LowCalorie
+        val high = FoodLabel.HighCalorie
+        val filter = FoodLabelFilter().cycle(low).cycle(high)
+        assertEquals(LabelMode.Ignore, filter[low])
+        assertEquals(LabelMode.Ignore, filter.cycle(low)[high])
+        assertEquals(LabelMode.Exclude, filter.cycle(high).cycle(low)[high])
+    }
+
+    @Test
+    fun `счётчики учитывают запрос все требования и каждое исключение до выбора типа`() {
+        val product = food("1", "Сыр").copy(per100 = Nutrients(300.0, 20.0, 15.0, 0.0))
+        val recipe = food("2", "Омлет", FoodKind.Recipe, tags = listOf("сыр")).copy(per100 = product.per100)
+        val items = listOf(product, recipe, product.copy(name = "Молоко"),
+            product.copy(archived = true), product.copy(per100 = Nutrients(450.0, 20.0, 15.0, 0.0)),
+            product.copy(per100 = Nutrients(350.0, 20.0, 15.0, 30.0)),
+            product.copy(per100 = Nutrients(150.0, 20.0, 0.0, 0.0)), recipe.copy(per100 = null))
+        val filter = FoodLabelFilter().cycle(FoodLabel.Protein).cycle(FoodLabel.Fat)
+            .cycle(FoodLabel.HighCalorie).cycle(FoodLabel.HighCalorie)
+            .cycle(FoodLabel.Carbs).cycle(FoodLabel.Carbs)
+        val results = FoodSearch.dictionary(items, " СЫР ", filter)
+        assertEquals(listOf(recipe, product), results[DictionaryFilter.All])
+        assertEquals(listOf(product), results[DictionaryFilter.Products])
+        assertEquals(listOf(recipe), results[DictionaryFilter.Recipes])
+        assertEquals(emptyList(), FoodSearch.dictionary(items, "сыр", filter.cycle(FoodLabel.LowCalorie))[DictionaryFilter.All])
+        assertEquals(listOf(recipe.copy(per100 = null)), FoodSearch.dictionary(items, "сыр", filter.cycle(null))[DictionaryFilter.Recipes])
+        assertEquals(2, FoodSearch.dictionary(items, "сыр", FoodLabelFilter())[DictionaryFilter.Recipes].size)
+    }
 }
