@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,7 +31,7 @@ import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.EntryNutrients
-import app.kbzhulik.ui.common.FoodLabelIcon
+import app.kbzhulik.ui.common.FoodLabelRow
 import app.kbzhulik.ui.theme.AppSpacing
 
 /** В примерах нет действий с записью, нажатие получает родительский переключатель. */
@@ -86,17 +85,8 @@ private fun EntryPortion(grams: Double, labels: Set<FoodLabel>, energy: Double?)
     val style = MaterialTheme.typography.bodyMedium
     val autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = style.fontSize)
     val mass = stringResource(R.string.grams_value, Format.grams(grams))
-    val portion = if (labels.isEmpty()) mass else stringResource(R.string.entry_labeled_portion, mass)
     val calories = energy?.let { stringResource(R.string.entry_energy, Format.kcal(it)) }
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.related),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (labels.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                for (label in labels) FoodLabelIcon(label)
-            }
-        }
+    FoodLabelRow(labels, mass) { portion ->
         Text(
             buildAnnotatedString {
                 append(portion)

@@ -192,7 +192,7 @@
   <string name="entry_cards_detailed">Подробные</string>
   <string name="entry_cards_compact">Компактные</string>
   <string name="entry_sample">Рис с курицей</string>
-  <string name="entry_labeled_portion">· %s</string>
+  <string name="food_labeled_value">· %s</string>
   <string name="entry_energy">" · %s ккал"</string>
   <string name="entry_macros">%1$s / %2$s / %3$s</string>
   <string name="theme_title">Тема оформления</string>

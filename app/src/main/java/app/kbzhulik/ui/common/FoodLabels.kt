@@ -51,26 +51,24 @@ private fun LabelIcon(label: FoodLabel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun FoodLabelIcon(label: FoodLabel) {
-    // Текст объединяется с названием и порцией в узле кликабельной карточки.
+private fun FoodLabelIcon(label: FoodLabel) {
+    // Текст объединяется с названием и значением в узле кликабельной карточки.
     val description = AnnotatedString(stringResource(label.title()))
     LabelIcon(label, Modifier.semantics { text = description })
 }
 
 @Composable
-internal fun FoodTitle(name: String, labels: Set<FoodLabel>, modifier: Modifier = Modifier) {
-    val style = MaterialTheme.typography.titleSmall
-    if (labels.isEmpty()) {
-        Text(name, modifier, style = style)
-        return
-    }
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
-        Text(name, Modifier.align(Alignment.CenterVertically), style = style)
-        Row(Modifier.align(Alignment.CenterVertically), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            for (label in labels) {
-                FoodLabelIcon(label)
+internal fun FoodLabelRow(labels: Set<FoodLabel>, value: String, content: @Composable (String) -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.related),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (labels.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                for (label in labels) FoodLabelIcon(label)
             }
         }
+        content(if (labels.isEmpty()) value else stringResource(R.string.food_labeled_value, value))
     }
 }
 

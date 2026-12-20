@@ -636,13 +636,16 @@ fun FoodRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
-            FoodTitle(name, labels)
+            Text(name, style = MaterialTheme.typography.titleSmall)
             per100?.let {
-                Text(
-                    stringResource(R.string.kcal_per_100, Format.kcal(it.kcal)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                val calories = stringResource(R.string.kcal_per_100, Format.kcal(it.kcal))
+                FoodLabelRow(labels, calories) { value ->
+                    Text(
+                        value,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         Icon(AppIcons.forFood(kind), contentDescription = null, tint = foodIconTint(kind))

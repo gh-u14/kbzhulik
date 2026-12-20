@@ -44,25 +44,44 @@ class FoodLabelsTest {
         val titles = listOf(R.string.label_protein, R.string.label_fat, R.string.label_carbs,
             R.string.label_high_calorie).map { context.getString(it) }
         val labels = listOf(FoodLabel.Protein, FoodLabel.Fat, FoodLabel.Carbs, FoodLabel.HighCalorie)
+        var kind by mutableStateOf(FoodKind.Recipe)
         var diary by mutableStateOf(false)
         var count by mutableStateOf(0)
         ui.setContent {
-            KbzhulikTheme(darkTheme = diary) {
+            KbzhulikTheme(darkTheme = diary, coloredFoodLabels = kind == FoodKind.Recipe) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {
                     Box(Modifier.width(250.dp)) {
                         val shown = labels.take(count).toSet()
                         if (diary) EntryCard(name, 100.0, values, compact = true, labels = shown, onEdit = {})
-                        else FoodCard(food, name, {}, shown)
+                        else FoodCard(food.copy(kind = kind), name, {}, shown)
                     }
                 }
             }
         }
-        for (isDiary in listOf(false, true)) {
+        fun bounds(text: String) = ui.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        for (cardKind in listOf(FoodKind.Product, FoodKind.Recipe, null)) {
             for (size in listOf(0, 1, 2, 3, 4, 0)) {
-                ui.runOnIdle { diary = isDiary; count = size }
+                ui.runOnIdle {
+                    diary = cardKind == null
+                    kind = cardKind ?: FoodKind.Recipe
+                    count = size
+                }
                 ui.onNodeWithText(name).assertIsDisplayed()
                 titles.take(size).forEach { ui.onNode(hasText(name) and hasText(it)).assertIsDisplayed() }
                 titles.drop(size).forEach { ui.onNodeWithText(it).assertDoesNotExist() }
+                if (cardKind != null) {
+                    val calories = bounds(if (size == 0) "410 ккал / 100 г" else "· 410 ккал / 100 г")
+                    val title = bounds(name)
+                    assertTrue(title.bottom <= calories.top)
+                    if (size == 0) assertEquals(title.left, calories.left, 1f)
+                    var left = title.left
+                    for (label in titles.take(size)) {
+                        val icon = bounds(label)
+                        assertTrue(icon.left >= left && icon.right < calories.left)
+                        assertEquals(calories.center.y, icon.center.y, 1f)
+                        left = icon.right
+                    }
+                }
             }
         }
     }
