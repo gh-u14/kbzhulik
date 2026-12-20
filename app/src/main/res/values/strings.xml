@@ -192,7 +192,7 @@
   <string name="example_protein">За день набрано 105 г белка при минимуме 100 г. Линия заполняется полностью уже при 100 г.</string>
   <string name="example_fat">За день набрано 60 г жиров при лимите 50 г. Это на 10 г больше лимита.</string>
   <string name="choose_accents">Выбрать положение линий в «Оформлении»</string>
-  <string name="hidden_goal_lines">Выбрано «Без акцентов». Линии КБЖУ скрыты. Настройка прогресса сохранена.</string>
+  <string name="hidden_goal_lines">Без акцентов в дневнике скрыты и линии КБЖУ, и прогресс по целям. Настройка прогресса сохранена.</string>
   <string name="daily_totals_title">Суточные итоги</string>
   <string name="portion_example">Пример порции · 150 ккал на 100 г</string>
   <string name="portion_example_day">Пример порции · 150 ккал на 100 г\nДо порции за день — 1 200 ккал</string>
@@ -208,6 +208,7 @@
   <string name="app_icon_title">Иконка приложения</string>
   <string name="app_icon_green">Зелёная</string>
   <string name="app_icon_dark">Тёмная</string>
+  <string name="app_icon_action">Выбор изменит иконку КБЖУлика на рабочем столе.</string>
   <string name="app_icon_hint">Иконка не зависит от темы. Рабочий стол может обновиться с задержкой. Если ярлык исчезнет, добавьте его снова из списка приложений.</string>
   <string name="app_icon_error">Не удалось сменить иконку. Попробуйте ещё раз.</string>
   <string name="app_icon_unknown">Не удалось определить текущую иконку</string>
@@ -223,6 +224,11 @@
   <string name="food_labeled_value">· %s</string>
   <string name="entry_energy">" · %s ккал"</string>
   <string name="entry_macros">%1$s / %2$s / %3$s</string>
+  <string name="theme_device_light">Сейчас на устройстве светлая тема</string>
+  <string name="theme_device_dark">Сейчас на устройстве тёмная тема</string>
+  <string name="theme_example">Пример дневника</string>
+  <string name="expand_entry">Развернуть запись</string>
+  <string name="collapse_entry">Свернуть запись</string>
   <string name="theme_title">Тема оформления</string>
   <string name="theme_system">Системная</string>
   <string name="theme_light">Светлая</string>

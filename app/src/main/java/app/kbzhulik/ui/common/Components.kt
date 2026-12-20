@@ -225,13 +225,14 @@ internal fun SummaryCellText(
     fraction: Float? = null,
     status: GoalStatus? = null,
     contribution: String? = null,
+    valueStyle: TextStyle = MaterialTheme.typography.totalValue,
 ) {
     val position = LocalAccentPosition.current
     // Все три места вместе занимают прежние 16 dp вертикальных отступов.
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         AccentSlot(position == AccentPosition.Top, accent, fraction)
         FittingText(
-            value, MaterialTheme.typography.totalValue,
+            value, valueStyle,
             Modifier.padding(horizontal = AppSpacing.related)
                 .clearAndSetSemantics { text = AnnotatedString(accessibleValue) },
         )
@@ -284,32 +285,26 @@ internal fun AccentSlot(visible: Boolean, color: Color, fraction: Float?, middle
     }
 }
 
-/** Четыре нейтральные плашки КБЖУ для подробной записи. */
+/** Акценты подробной записи повторяют итоги дня без прогресса по целям. */
 @Composable
 internal fun EntryNutrients(nutrients: Nutrients, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-        EntryNutrientsCell(R.string.total_kcal, Format.kcal(nutrients.kcal))
-        EntryNutrientsCell(R.string.total_protein, Format.macro(nutrients.protein))
-        EntryNutrientsCell(R.string.total_fat, Format.macro(nutrients.fat))
-        EntryNutrientsCell(R.string.total_carbs, Format.macro(nutrients.carbs))
+        EntryNutrientsCell(R.string.total_kcal, NutrientAccent.Calories, Format.kcal(nutrients.kcal))
+        EntryNutrientsCell(R.string.total_protein, NutrientAccent.Protein, Format.macro(nutrients.protein))
+        EntryNutrientsCell(R.string.total_fat, NutrientAccent.Fat, Format.macro(nutrients.fat))
+        EntryNutrientsCell(R.string.total_carbs, NutrientAccent.Carbs, Format.macro(nutrients.carbs))
     }
 }
 
 @Composable
-private fun RowScope.EntryNutrientsCell(@StringRes labelRes: Int, value: String) {
+private fun RowScope.EntryNutrientsCell(@StringRes labelRes: Int, accent: NutrientAccent, value: String) {
     Surface(
         modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-        Column(
-            Modifier.padding(AppSpacing.related).fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            FittingText(value, MaterialTheme.typography.entryValue)
-            FittingText(stringResource(labelRes), MaterialTheme.typography.labelSmall)
-        }
+        SummaryCellText(labelRes, value, accent.color(), valueStyle = MaterialTheme.typography.entryValue)
     }
 }
 

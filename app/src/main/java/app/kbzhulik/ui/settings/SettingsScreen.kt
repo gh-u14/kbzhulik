@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -393,10 +394,38 @@ private fun iconLabel(icon: LauncherIcon?) = when (icon) {
 }
 
 @Composable
+private fun SampleEntry(compact: Boolean, showLabels: Boolean) {
+    val samplePer100 = Nutrients(154.0, 9.8, 3.5, 20.8)
+    val sampleGrams = 250.0
+    EntryCard(
+        name = stringResource(R.string.entry_sample),
+        grams = sampleGrams,
+        nutrients = Nutrition.portion(samplePer100, sampleGrams),
+        labels = if (showLabels) foodLabels(samplePer100) else emptySet(),
+        compact = compact,
+    )
+}
+
+@Composable
+private fun ThemePreview(showLabels: Boolean) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Text(stringResource(R.string.theme_example), style = MaterialTheme.typography.titleLarge)
+    SampleEntry(compact = !expanded, showLabels = showLabels)
+    PrimaryButton(
+        text = stringResource(if (expanded) R.string.collapse_entry else R.string.expand_entry),
+        onClick = { expanded = !expanded },
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
 fun AppearanceScreen(viewModel: SettingsViewModel, openAccents: Boolean, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scroll = rememberScrollState()
+    val showLabels by viewModel.showFoodLabels.collectAsStateWithLifecycle()
+    val goalLines by viewModel.goalLines.collectAsStateWithLifecycle()
+    val position = LocalAccentPosition.current
     var accentOffset by rememberSaveable { mutableIntStateOf(if (openAccents) -1 else 0) }
     LaunchedEffect(accentOffset) {
         if (accentOffset > 0) {
@@ -407,20 +436,37 @@ fun AppearanceScreen(viewModel: SettingsViewModel, openAccents: Boolean, onBack:
     SettingsPage(stringResource(R.string.appearance_title), onBack, scroll) {
         SettingsHeading(R.string.theme_title, first = true)
         AppCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(AppSpacing.cardPadding)) {
+            Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 SettingsChoice(state.themeMode, viewModel::setThemeMode, themeOptions, segmentedWidth = 312)
+                if (state.themeMode == ThemeMode.System) {
+                    Text(
+                        stringResource(if (isSystemInDarkTheme()) R.string.theme_device_dark else R.string.theme_device_light),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
+        ThemePreview(showLabels)
         SettingsHeading(R.string.color_accents, Modifier.onPlaced {
             if (accentOffset < 0) accentOffset = it.positionInParent().y.toInt()
         })
+        DaySummary(CompletedDayExample.totals, weightKg = 72.5, goals = CompletedDayExample.goals(goalLines))
+        SampleEntry(compact = false, showLabels = showLabels)
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                DaySummary(Nutrients(1820.0, 95.0, 60.0, 225.0), weightKg = 72.5)
-                SettingsChoice(LocalAccentPosition.current, viewModel::setAccentPosition, accentOptions, segmentedWidth = 520)
+                SettingsChoice(position, viewModel::setAccentPosition, accentOptions, segmentedWidth = 520)
+                if (position == AccentPosition.None) {
+                    Text(
+                        stringResource(R.string.hidden_goal_lines),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         SettingsHeading(R.string.app_icon_title)
+        Text(stringResource(R.string.app_icon_action), style = MaterialTheme.typography.bodyMedium)
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.selectableGroup()) {
                 for (icon in LauncherIcon.entries) {
@@ -436,7 +482,10 @@ fun AppearanceScreen(viewModel: SettingsViewModel, openAccents: Boolean, onBack:
                         horizontalArrangement = Arrangement.spacedBy(AppSpacing.cards),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Image(preview, contentDescription = null, modifier = Modifier.size(56.dp))
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Image(preview, contentDescription = null, modifier = Modifier.size(56.dp))
+                            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.labelMedium)
+                        }
                         Text(stringResource(iconLabel(icon)), Modifier.weight(1f))
                         RadioButton(selected, onClick = null)
                     }
@@ -456,8 +505,6 @@ fun AppearanceScreen(viewModel: SettingsViewModel, openAccents: Boolean, onBack:
 private fun DiaryCards(viewModel: SettingsViewModel) {
     val compactCards by viewModel.compactCards.collectAsStateWithLifecycle()
     val showLabels by viewModel.showFoodLabels.collectAsStateWithLifecycle()
-    val samplePer100 = Nutrients(154.0, 9.8, 3.5, 20.8)
-    val sampleGrams = 250.0
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
         for (compact in listOf(false, true)) {
             val selected = compactCards == compact
@@ -473,13 +520,7 @@ private fun DiaryCards(viewModel: SettingsViewModel) {
                     RadioButton(selected, onClick = null)
                     Text(stringResource(cardsLabel(compact)))
                 }
-                EntryCard(
-                    name = stringResource(R.string.entry_sample),
-                    grams = sampleGrams,
-                    nutrients = Nutrition.portion(samplePer100, sampleGrams),
-                    labels = if (showLabels) foodLabels(samplePer100) else emptySet(),
-                    compact = compact,
-                )
+                SampleEntry(compact, showLabels)
             }
         }
     }
