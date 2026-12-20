@@ -213,7 +213,7 @@ private fun SettingsHeading(
         stringResource(label),
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(top = if (first) 0.dp else AppSpacing.group).semantics { heading() },
+        modifier = modifier.padding(top = if (first) 0.dp else AppSpacing.cards).semantics { heading() },
     )
 }
 
