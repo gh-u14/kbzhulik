@@ -39,7 +39,7 @@ class StatisticsChartGestureTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
                 KbzhulikTheme(darkTheme = dark) {
                     Column(Modifier.width(280.dp).verticalScroll(rememberScrollState())) {
-                        MacroChart(shares, "2145")
+                        MacroChart(shares, "2145", goalFraction = 0.75f)
                     }
                 }
             }

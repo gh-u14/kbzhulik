@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.kbzhulik.R
 import app.kbzhulik.domain.*
+import app.kbzhulik.ui.common.AccentSlot
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.theme.AppSpacing
@@ -116,7 +117,9 @@ internal fun StatisticsSummary(data: DiaryStatistics, metric: StatisticsMetric, 
     }
     val nutrient = metric.nutrient ?: return
     val stats = data.nutrients.getValue(nutrient)
-    if (nutrient == NutrientMetric.Calories) MacroChart(data.macroShares, stats.average?.let(metric::format) ?: missing)
+    if (nutrient == NutrientMetric.Calories) {
+        MacroChart(data.macroShares, stats.average?.let(metric::format) ?: missing, data.calorieGoalFraction)
+    }
     val sources = stats.sources
     val accent = requireNotNull(metric.accent).color()
     FoodRanking(stringResource(R.string.stats_sources, name), sources, metric, dates) { source ->
@@ -142,7 +145,7 @@ internal fun StatisticsSummary(data: DiaryStatistics, metric: StatisticsMetric, 
 private data class MacroSlice(val metric: NutrientMetric, val fraction: Double, val color: Color, val icon: ImageVector)
 
 @Composable
-internal fun MacroChart(shares: MacroShares?, average: String) {
+internal fun MacroChart(shares: MacroShares?, average: String, goalFraction: Float?) {
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
             Text(stringResource(R.string.stats_macros), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
@@ -156,7 +159,7 @@ internal fun MacroChart(shares: MacroShares?, average: String) {
                 MacroSlice(NutrientMetric.Carbs, shares.carbs, NutrientAccent.Carbs.color(), AppIcons.Carbs),
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
-                MacroRing(slices, average, Modifier.widthIn(max = 324.dp).fillMaxWidth(0.38f))
+                MacroRing(slices, average, goalFraction, Modifier.widthIn(max = 324.dp).fillMaxWidth(0.38f))
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                     for (slice in slices) MacroLegendRow(slice)
                 }
@@ -166,7 +169,7 @@ internal fun MacroChart(shares: MacroShares?, average: String) {
 }
 
 @Composable
-private fun MacroRing(slices: List<MacroSlice>, average: String, modifier: Modifier) {
+private fun MacroRing(slices: List<MacroSlice>, average: String, goalFraction: Float?, modifier: Modifier) {
     Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize().padding(6.dp)) {
             val stroke = Stroke(12.dp.toPx())
@@ -184,6 +187,7 @@ private fun MacroRing(slices: List<MacroSlice>, average: String, modifier: Modif
             Text(average, Modifier.weight(1.3f, fill = false), maxLines = 1,
                 style = MaterialTheme.typography.titleLarge.copy(lineHeight = 1.1.em),
                 autoSize = TextAutoSize.StepBased(6.sp, 22.sp))
+            AccentSlot(visible = true, color = NutrientAccent.Calories.color(), fraction = goalFraction, middle = true)
             Text(stringResource(R.string.total_kcal), Modifier.weight(1f, fill = false), maxLines = 1,
                 style = MaterialTheme.typography.bodySmall.copy(lineHeight = 1.1.em),
                 autoSize = TextAutoSize.StepBased(6.sp, 12.sp))

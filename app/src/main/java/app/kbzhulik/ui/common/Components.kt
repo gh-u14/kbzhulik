@@ -262,7 +262,7 @@ internal fun SummaryCellText(
 }
 
 @Composable
-private fun AccentSlot(visible: Boolean, color: Color, fraction: Float?, middle: Boolean = false) {
+internal fun AccentSlot(visible: Boolean, color: Color, fraction: Float?, middle: Boolean = false) {
     Box(Modifier.fillMaxWidth(0.5f).height(if (middle) 4.dp else 6.dp), contentAlignment = Alignment.Center) {
         if (visible) {
             val track = if (fraction == null) color else color.copy(alpha = 0.2f)

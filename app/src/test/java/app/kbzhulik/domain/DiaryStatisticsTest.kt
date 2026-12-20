@@ -15,6 +15,22 @@ class DiaryStatisticsTest {
     private val DiaryStatistics.kcal get() = nutrients.getValue(calories)
 
     @Test
+    fun pastPeriodAverageUsesTodaysCalorieGoal() = runTest {
+        val id = service.saveProduct(product)
+        service.addEntry("2026-01-01", FoodKind.Product, id, 100.0)
+        service.addEntry("2026-01-02", FoodKind.Product, id, 200.0)
+        suspend fun load() = service.loadStatistics("2026-01-01", StatisticsPeriod.Month, "2026-02-10")
+        assertNull(load().calorieGoalFraction)
+        service.setGoal(calories, GoalCondition(GoalMode.Minimum, lower = 100.0), "2026-01-01")
+        assertEquals(1f, load().calorieGoalFraction)
+        service.setGoal(calories, GoalCondition(GoalMode.Range, 120.0, 200.0), "2026-02-10")
+        service.setGoal(calories, GoalCondition(GoalMode.Maximum, upper = 300.0), "2026-02-11")
+        assertEquals(0.75f, load().calorieGoalFraction)
+        service.setGoal(calories, GoalCondition(GoalMode.None), "2026-02-10")
+        assertNull(load().calorieGoalFraction)
+    }
+
+    @Test
     fun onlyProteinAccountsForAllEnergy() = runTest {
         val id = service.saveProduct(product.copy(carbs = 0.0))
         service.addEntry("2026-01-01", FoodKind.Product, id, 50.0)

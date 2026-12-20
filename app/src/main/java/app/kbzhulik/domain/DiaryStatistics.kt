@@ -161,6 +161,7 @@ data class DiaryStatistics(
     val nutrients: Map<NutrientMetric, NutrientStatistics>,
     val weight: WeightStatistics,
     val frequentFoods: List<FoodFrequency> = emptyList(),
+    val calorieGoalFraction: Float? = null,
 ) {
     val macroShares = Nutrition.sum(days.mapNotNull { it.nutrients }).energyShares()
 
@@ -252,10 +253,14 @@ internal class StatisticsWindow(selection: StatisticsSelection, val today: Local
                 foods.sources(metric),
             )
         }
+        // Даже для прошлых периодов сравниваем среднее с сегодняшней целью.
+        val todayKey = DateKeys.format(today)
+        val calorieGoal = changes.lastOrNull { it.metric == NutrientMetric.Calories && it.date <= todayKey }?.condition
         return DiaryStatistics(
             dates, included, previous, interval, days, days.find { it.date == today }, foodDays.size, summaries,
             WeightStatistics(measured.map { it.kg }.mean(), measured.firstOrNull(), measured.lastOrNull(), measured.size, previousWeight),
             foods.map { it.frequency }.sortedWith(compareByDescending<FoodFrequency> { it.days }.thenBy { it.name }),
+            calorieGoalFraction = calorieGoal?.fraction(summaries.getValue(NutrientMetric.Calories).average),
         )
     }
 }
