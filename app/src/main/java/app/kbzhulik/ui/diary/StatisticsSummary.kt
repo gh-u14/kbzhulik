@@ -1,5 +1,6 @@
 package app.kbzhulik.ui.diary
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -8,7 +9,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -18,6 +22,7 @@ import app.kbzhulik.domain.*
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
+import app.kbzhulik.ui.theme.NutrientAccent
 import java.time.LocalDate
 import kotlin.math.abs
 
@@ -103,6 +108,7 @@ internal fun StatisticsSummary(data: DiaryStatistics, metric: StatisticsMetric, 
         }
     }
     val nutrient = metric.nutrient ?: return
+    if (nutrient == NutrientMetric.Calories) MacroChart(data.macroShares)
     val sources = data.nutrients.getValue(nutrient).sources
     val accent = requireNotNull(metric.accent).color()
     FoodRanking(stringResource(R.string.stats_sources, name), sources, metric, dates) { source ->
@@ -121,6 +127,43 @@ internal fun StatisticsSummary(data: DiaryStatistics, metric: StatisticsMetric, 
         ) { food ->
             val percent = Format.macro(food.fraction * 100).removeSuffix(",0")
             SummaryRow(food.name, stringResource(R.string.stats_frequency_value, food.days, food.calendarDays, percent))
+        }
+    }
+}
+
+@Composable
+private fun MacroChart(shares: MacroShares?) {
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
+            Text(stringResource(R.string.stats_macros), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+            if (shares == null) {
+                Text(stringResource(R.string.stats_macros_empty), style = MaterialTheme.typography.bodyMedium)
+            } else {
+                val slices = listOf(
+                    Triple(NutrientMetric.Protein, shares.protein, NutrientAccent.Protein.color()),
+                    Triple(NutrientMetric.Fat, shares.fat, NutrientAccent.Fat.color()),
+                    Triple(NutrientMetric.Carbs, shares.carbs, NutrientAccent.Carbs.color()),
+                )
+                Canvas(Modifier.size(144.dp).align(Alignment.CenterHorizontally).padding(12.dp)) {
+                    var start = -90f
+                    for ((_, fraction, color) in slices) {
+                        val sweep = (fraction * 360).toFloat()
+                        if (sweep > 0f) drawArc(color, start, sweep, false, style = Stroke(24.dp.toPx()))
+                        start += sweep
+                    }
+                }
+                for ((metric, fraction, color) in slices) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+                        Spacer(Modifier.size(12.dp).background(color, CapsuleShape))
+                        val percent = Format.macro(fraction * 100).removeSuffix(",0")
+                        SummaryRow(stringResource(metric.label), stringResource(R.string.stats_macro_percent, percent))
+                    }
+                }
+                Text(
+                    stringResource(R.string.stats_macros_hint), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

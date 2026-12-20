@@ -15,6 +15,38 @@ class DiaryStatisticsTest {
     private val DiaryStatistics.kcal get() = nutrients.getValue(calories)
 
     @Test
+    fun onlyProteinAccountsForAllEnergy() = runTest {
+        val id = service.saveProduct(product.copy(carbs = 0.0))
+        service.addEntry("2026-01-01", FoodKind.Product, id, 50.0)
+        val stats = service.loadStatistics("2026-01-01", StatisticsPeriod.Month, "2026-01-01")
+        assertEquals(MacroShares(1.0, 0.0, 0.0), stats.macroShares)
+    }
+
+    @Test
+    fun zeroMacrosKeepLabelCaloriesWithoutShares() = runTest {
+        val id = service.saveProduct(product.copy(protein = 0.0, carbs = 0.0))
+        service.addEntry("2026-01-01", FoodKind.Product, id, 100.0)
+        val stats = service.loadStatistics("2026-01-01", StatisticsPeriod.Month, "2026-01-01")
+        assertNull(stats.macroShares)
+        assertEquals(100.0, stats.kcal.average)
+    }
+
+    @Test
+    fun sharesUsePeriodGramsIncludingCookedPortions() = runTest {
+        val id = service.saveProduct(product)
+        val dish = service.saveRecipe(
+            RecipeInput(name = "Блюдо", ingredients = listOf(RecipeIngredient(id, 200.0)), cookedWeightGrams = 100.0),
+        )
+        val oil = service.saveProduct(product.copy(name = "Масло", kcal = 900.0, protein = 0.0, fat = 100.0, carbs = 0.0))
+        service.addEntry("2026-01-01", FoodKind.Recipe, dish, 50.0)
+        service.addEntry("2026-01-02", FoodKind.Product, oil, 20.0)
+        service.addEntry("2026-01-03", FoodKind.Product, id, 100.0)
+        val stats = service.loadStatistics("2026-01-01", StatisticsPeriod.Month, "2026-01-02")
+        assertEquals(MacroShares(40.0 / 240, 180.0 / 240, 20.0 / 240), stats.macroShares)
+        assertEquals(140.0, stats.kcal.average)
+    }
+
+    @Test
     fun weekSpansYearsAndDistinguishesZeroFromGaps() = runTest {
         val id = service.saveProduct(product)
         service.addEntry("2025-12-29", FoodKind.Product, id, 100.0)

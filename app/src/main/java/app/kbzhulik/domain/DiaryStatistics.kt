@@ -138,6 +138,17 @@ data class WeightStatistics(
     val change: Double? get() = if (count > 1 && first != null && last != null) last.kg - first.kg else null
 }
 
+data class MacroShares(val protein: Double, val fat: Double, val carbs: Double)
+
+private fun Nutrients.energyShares(): MacroShares? {
+    val proteinEnergy = protein * 4
+    val fatEnergy = fat * 9
+    val carbEnergy = carbs * 4
+    val total = proteinEnergy + fatEnergy + carbEnergy
+    if (total == 0.0) return null
+    return MacroShares(proteinEnergy / total, fatEnergy / total, carbEnergy / total)
+}
+
 data class DiaryStatistics(
     val dates: ClosedRange<LocalDate>,
     val included: ClosedRange<LocalDate>?,
@@ -150,6 +161,8 @@ data class DiaryStatistics(
     val weight: WeightStatistics,
     val frequentFoods: List<FoodFrequency> = emptyList(),
 ) {
+    val macroShares = Nutrition.sum(days.mapNotNull { it.nutrients }).energyShares()
+
     val points: List<StatisticsPoint> = days.groupBy { interval.start(it.date) }.values.map { group ->
         val food = group.mapNotNull { it.nutrients }
         val mass = group.mapNotNull { it.weightKg }
