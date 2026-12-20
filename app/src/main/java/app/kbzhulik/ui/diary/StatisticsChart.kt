@@ -1,7 +1,12 @@
 package app.kbzhulik.ui.diary
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -10,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -29,6 +35,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.kbzhulik.R
 import app.kbzhulik.domain.*
 import app.kbzhulik.ui.common.AppCard
@@ -57,6 +64,45 @@ internal fun chartIndex(x: Float, width: Int, count: Int) =
     (x / width.coerceAtLeast(1) * count).toInt().coerceIn(0, count - 1)
 
 @Composable
+private fun IntervalTabs(interval: StatisticsInterval, onInterval: (StatisticsInterval) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+    val style = MaterialTheme.typography.labelLarge
+    Row(Modifier.fillMaxWidth().selectableGroup().background(colors.surfaceContainerHighest)) {
+        StatisticsInterval.entries.forEach { option ->
+            val selected = option == interval
+            val label = when (option) {
+                StatisticsInterval.Day -> R.string.stats_day
+                StatisticsInterval.Week -> R.string.stats_week
+                StatisticsInterval.Month -> R.string.stats_month
+            }
+            Box(
+                Modifier.weight(1f).clip(shape)
+                    .background(if (selected) colors.surfaceContainer else colors.surfaceContainerHigh)
+                    .selectable(selected, role = Role.Tab) {
+                        if (!selected) onInterval(option)
+                    }
+                    .heightIn(min = 48.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(label), Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                    color = if (selected) colors.primary else colors.onSurfaceVariant,
+                    style = style, maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize),
+                )
+                if (selected) {
+                    Spacer(Modifier.align(Alignment.TopCenter).width(32.dp).height(3.dp)
+                        .background(colors.primary, MaterialTheme.shapes.small))
+                } else {
+                    HorizontalDivider(Modifier.align(Alignment.BottomCenter))
+                }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun StatisticsChart(
     data: DiaryStatistics,
     metric: StatisticsMetric,
@@ -73,6 +119,7 @@ internal fun StatisticsChart(
     resize: (Int) -> Unit,
     pick: (Int) -> Unit,
     open: (ClosedRange<LocalDate>) -> Unit,
+    onInterval: (StatisticsInterval) -> Unit,
 ) {
     val bars = remember(data, metric, weightLine) { data.bars(metric, weightLine == WeightLine.Rolling) }
     val trend = remember(metric, bars, weightLine) {
@@ -84,6 +131,7 @@ internal fun StatisticsChart(
     val singleDay = dates.start == dates.endInclusive
     val action = stringResource(if (singleDay) R.string.stats_open_day else R.string.stats_open_interval)
     AppCard(Modifier.fillMaxWidth()) {
+        IntervalTabs(data.interval, onInterval)
         Column(Modifier.padding(AppSpacing.cardPadding)) {
             val weight = metric == StatisticsMetric.Weight
             val average = if (showLine && !weight) metric.average(data) else null

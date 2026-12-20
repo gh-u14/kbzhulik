@@ -6,11 +6,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
@@ -24,6 +30,51 @@ import org.junit.Test
 
 class StatisticsChartGestureTest {
     @get:Rule val ui = createComposeRule()
+
+    @Test
+    fun intervalTabsFitAndSwitchOnNarrowChartsWithLargeText() {
+        val today = LocalDate.parse("2026-12-20")
+        val range = StatisticsSelection(StatisticsPeriod.Custom, today, today.minusDays(59))
+        val data = StatisticsWindow(range, today).calculate(
+            mapOf(today.toString() to Nutrients(420.0, 20.0, 12.0, 60.0)),
+            listOf(WeightRecord(today.toString(), 70.0, 1)), emptyList(),
+        )
+        var interval by mutableStateOf(StatisticsInterval.Day)
+        var metric by mutableStateOf(StatisticsMetric.Calories)
+        var dark by mutableStateOf(false)
+        ui.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                KbzhulikTheme(darkTheme = dark) {
+                    Column(Modifier.width(280.dp).verticalScroll(rememberScrollState())) {
+                        val grouped = data.copy(interval = interval)
+                        val viewport = ChartViewport(grouped.points.size, 30)
+                        StatisticsChart(
+                            grouped, metric, true, grouped.points.lastIndex, true, false, {}, WeightLine.None, {},
+                            viewport, viewport.lastStart, {}, {}, {}, {}, onInterval = { interval = it },
+                        )
+                    }
+                }
+            }
+        }
+        val tabs = mapOf(
+            "Неделя" to StatisticsInterval.Week,
+            "Месяц" to StatisticsInterval.Month,
+            "День" to StatisticsInterval.Day,
+        )
+        for (theme in listOf(false, true)) {
+            for (item in listOf(StatisticsMetric.Calories, StatisticsMetric.Weight)) {
+                ui.runOnIdle { dark = theme; metric = item }
+                for ((label, expected) in tabs) {
+                    ui.onNodeWithText(label).assertIsDisplayed().performClick().assertIsSelected()
+                    ui.runOnIdle { assertEquals(expected, interval) }
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    ui.onNodeWithText(label, useUnmergedTree = true)
+                        .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                    assertTrue(!layouts.single().hasVisualOverflow)
+                }
+            }
+        }
+    }
 
     @Test
     fun swipesDoNotSelectAndAdjacentTapsUseTheScrolledDates() {
@@ -42,7 +93,7 @@ class StatisticsChartGestureTest {
                 Column(Modifier.width(300.dp).verticalScroll(page)) {
                     StatisticsChart(
                         data, StatisticsMetric.Calories, true, selected, true, false, {}, WeightLine.None, {},
-                        viewport, first, { first = it }, {}, { selected = it }, {},
+                        viewport, first, { first = it }, {}, { selected = it }, {}, onInterval = {},
                     )
                     Spacer(Modifier.height(800.dp))
                 }

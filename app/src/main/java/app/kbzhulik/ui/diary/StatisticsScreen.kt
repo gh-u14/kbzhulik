@@ -330,17 +330,6 @@ private fun StatisticsValues(
     }
     val name = stringResource(metric.nutrient?.label ?: R.string.stats_mass)
     Text(stringResource(header, name, stringResource(metric.unit)), style = MaterialTheme.typography.titleMedium)
-    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
-        listOf(
-            StatisticsInterval.Day to R.string.stats_day,
-            StatisticsInterval.Week to R.string.stats_week,
-            StatisticsInterval.Month to R.string.stats_month,
-        ).forEach { (option, label) ->
-            PeriodTab(Modifier.weight(1f), label, option == data.interval) {
-                if (option != data.interval) onInterval(option)
-            }
-        }
-    }
     val exactDayLabels = !period.calendar || period == StatisticsPeriod.Year
     val viewport = ChartViewport(data.points.size, visible)
     val index = data.points.indexOfFirst { selection in it.dates }.coerceAtLeast(0)
@@ -357,6 +346,7 @@ private fun StatisticsValues(
             pick(data.points[next].dates.start)
         },
         open = open,
+        onInterval = onInterval,
     )
     StatisticsSummary(data, metric, name, compareWeight = !period.calendar)
 }
