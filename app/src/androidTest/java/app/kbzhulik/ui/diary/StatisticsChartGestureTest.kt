@@ -114,16 +114,22 @@ class StatisticsChartGestureTest {
             for (choice in StatisticsMetric.entries.filter { it.nutrient != null }) {
                 ui.runOnIdle { dark = theme; metric = choice; single = false }
                 val unit = if (choice == StatisticsMetric.Calories) "ккал" else "г"
-                fun amount(index: Int) = bounds("${choice.format(sources[index].amount)} $unit")
+                fun amount(index: Int) = bounds(choice.format(sources[index].amount))
                 ui.onNodeWithText("Абсолютные").assertIsSelected()
                 ui.onNodeWithText("Относительные").performScrollTo().performClick().assertIsSelected()
                 val first = amount(0)
-                val share = bounds("89,5\u00a0%")
+                val share = bounds("89,5")
+                assertEquals(bounds("Название").top, bounds(unit).top)
+                assertEquals(bounds(unit).top, bounds("%").top)
+                assertEquals(bounds("Название").left, bounds(longName).left)
+                assertEquals(bounds(unit).right, first.right)
+                assertEquals(bounds("%").right, share.right)
+                assertTrue(bounds(unit).bottom < first.top)
                 assertEquals(bounds(longName).top, first.top)
                 assertEquals(first.top, share.top)
                 assertTrue(bounds(longName).right < first.left && first.right < share.left)
                 assertEquals(first.right, amount(1).right)
-                assertEquals(share.right, bounds("10,1\u00a0%").right)
+                assertEquals(share.right, bounds("10,1").right)
                 ui.onNodeWithText("Еда 5").assertDoesNotExist()
                 ui.onNodeWithText("Показать все (6)").performScrollTo().performClick()
                 assertEquals(first.right, amount(5).right)
@@ -131,7 +137,7 @@ class StatisticsChartGestureTest {
                 ui.onNodeWithText("Относительные").assertIsSelected()
                 ui.onNodeWithText("Абсолютные").performScrollTo().performClick()
                 ui.runOnIdle { single = true }
-                assertEquals(amount(0).top, bounds("100\u00a0%").top)
+                assertEquals(amount(0).top, bounds("100").top)
             }
         }
     }

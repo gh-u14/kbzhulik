@@ -142,11 +142,7 @@ internal fun FrequencyRanking(foods: List<FoodFrequency>, dates: ClosedRange<Loc
                 RankingRow(food.name, food.days.toString(), rankingPercent(food.fraction))
             },
             amountAlign = TextAlign.Center,
-            header = RankingRow(
-                stringResource(R.string.food_name),
-                pluralStringResource(R.plurals.stats_frequency_days, calendarDays, calendarDays),
-                stringResource(R.string.stats_percent_header),
-            ),
+            amountHeader = pluralStringResource(R.plurals.stats_frequency_days, calendarDays, calendarDays),
         )
     }
 }
@@ -251,11 +247,11 @@ internal fun SourceRanking(
         val rows = visible.map { source ->
             RankingRow(
                 source.name,
-                stringResource(R.string.stats_value, metric.format(source.amount), unit),
-                stringResource(R.string.stats_macro_percent, rankingPercent(source.fraction)),
+                metric.format(source.amount),
+                rankingPercent(source.fraction),
             )
         }
-        RankingTable(rows) { index ->
+        RankingTable(rows, amountHeader = unit) { index ->
             Box(Modifier.fillMaxWidth().height(AppSpacing.related).clip(CapsuleShape).background(accent.copy(alpha = 0.12f))) {
                 Spacer(Modifier.fillMaxHeight().fillMaxWidth(scale.fill(visible[index], maximum)).background(accent, CapsuleShape))
             }
@@ -268,7 +264,7 @@ private data class RankingRow(val name: String, val amount: String, val percent:
 @Composable
 private fun RankingTable(
     rows: List<RankingRow>,
-    header: RankingRow? = null,
+    amountHeader: String,
     amountAlign: TextAlign = TextAlign.End,
     indicator: @Composable (Int) -> Unit = {},
 ) {
@@ -276,20 +272,21 @@ private fun RankingTable(
     val base = MaterialTheme.typography.bodyMedium
     val valueColor = if (LocalKbzhulikDarkTheme.current) Color.White else MaterialTheme.colorScheme.onSurface
     val density = LocalDensity.current
-    // Tabular digits and a common unit make the longest formatted value the widest.
-    val longestAmount = header?.amount ?: rows.maxBy { it.amount.length }.amount
+    val header = RankingRow(stringResource(R.string.food_name), amountHeader, stringResource(R.string.stats_percent_header))
+    val longestAmount = rows.maxBy { it.amount.length }.amount
     val longestPercent = rows.maxBy { it.percent.length }.percent
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Reserve at least a third for names. Scale all three columns together when space is tight.
         val budget = (constraints.maxWidth - 2 * with(density) { AppSpacing.group.roundToPx() }) * 2 / 3
         var style = base.copy(fontFeatureSettings = "tnum")
         fun width(text: String) = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width
-        var amount = width(longestAmount)
-        fun percentWidthPx() = maxOf(width(longestPercent), header?.let { width(it.percent) } ?: 0)
+        fun amountWidthPx() = maxOf(width(longestAmount), width(header.amount))
+        fun percentWidthPx() = maxOf(width(longestPercent), width(header.percent))
+        var amount = amountWidthPx()
         var percent = percentWidthPx()
         while (amount + percent > budget && style.fontSize > 6.sp) {
             style = style.copy(fontSize = (style.fontSize.value - 0.5f).sp, lineHeight = 1.4.em)
-            amount = width(longestAmount)
+            amount = amountWidthPx()
             percent = percentWidthPx()
         }
         val amountWidth = with(density) { amount.toDp() }
@@ -308,7 +305,10 @@ private fun RankingTable(
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
-            if (header != null) TableRow(header, isHeader = true)
+            Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
+                TableRow(header, isHeader = true)
+                HorizontalDivider()
+            }
             rows.forEachIndexed { index, item ->
                 Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
                     TableRow(item)
