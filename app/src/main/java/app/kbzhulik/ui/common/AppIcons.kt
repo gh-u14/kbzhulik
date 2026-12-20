@@ -21,15 +21,15 @@ internal object AppIcons {
         FoodKind.Recipe -> ChefHat
     }
 
-    // Метки состава: гантель, капля, колос и стрелки калорийности.
+    // Метки состава: гантель, капля, колос и шевроны калорийности.
     val Protein by lazy { icon("Protein", "M2 9v6 M6 6v12 M18 6v12 M22 9v6 M2 12h20", strokeWidth = 2.6f) }
     val Fat by lazy { icon("Fat", "M12 2C10 6 4 10 4 14a8 8 0 0 0 16 0c0-4-6-8-8-12Z M8 14q0 3 3 4") }
     val Carbs by lazy {
         icon("Carbs", "M12 22V9 M12 10Q6 6 12 2Q18 6 12 10Z M12 14Q5 14 4 8Q11 8 12 14Z M12 14Q19 14 20 8Q13 8 12 14Z",
             "M12 20Q5 20 4 14Q11 14 12 20Z M12 20Q19 20 20 14Q13 14 12 20Z")
     }
-    val LowCalorie by lazy { icon("LowCalorie", "M12 3v18 M4 13l8 8 8-8", strokeWidth = 2f) }
-    val HighCalorie by lazy { icon("HighCalorie", "M12 21V3 M4 11l8-8 8 8", strokeWidth = 3.5f) }
+    val LowCalorie by lazy { icon("LowCalorie", "M4 8L12 16L20 8", strokeWidth = 2.5f) }
+    val HighCalorie by lazy { icon("HighCalorie", "M5 10L12 3L19 10 M5 21L12 14L19 21", strokeWidth = 3.5f) }
 
     val GoalMet by lazy { icon("GoalMet", "M3 12l6 6L21 5", strokeWidth = 3.5f) }
     val GoalBelow by lazy { icon("GoalBelow", "M12 3v18 M4 13l8 8 8 -8", strokeWidth = 3.5f) }

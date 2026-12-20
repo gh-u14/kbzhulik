@@ -168,6 +168,9 @@ internal fun foodIconTint(kind: FoodKind): Color {
     }
 }
 
+@Composable
+internal fun highCalorieTint() = if (LocalKbzhulikDarkTheme.current) Color(0xFFE6A38C) else Color(0xFFA34F38)
+
 internal enum class NutrientAccent(private val light: Color, private val dark: Color) {
     Calories(Color(0xFF23694F), Color(0xFF94D5B2)),
     Protein(Color(0xFF5682A3), Color(0xFF91B4D0)),

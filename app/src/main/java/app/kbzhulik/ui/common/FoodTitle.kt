@@ -11,8 +11,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -23,6 +21,7 @@ import app.kbzhulik.domain.FoodLabel
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.LocalColoredFoodLabels
 import app.kbzhulik.ui.theme.NutrientAccent
+import app.kbzhulik.ui.theme.highCalorieTint
 
 private fun FoodLabel.title() = when (this) {
     FoodLabel.Protein -> R.string.label_protein
@@ -45,12 +44,8 @@ private fun LabelIcon(label: FoodLabel, modifier: Modifier = Modifier) {
         FoodLabel.Protein -> NutrientAccent.Protein.color()
         FoodLabel.Fat -> NutrientAccent.Fat.color()
         FoodLabel.Carbs -> NutrientAccent.Carbs.color()
-        FoodLabel.HighCalorie -> NutrientAccent.Calories.color()
-        FoodLabel.LowCalorie -> {
-            val color = NutrientAccent.Calories.color()
-            val gray = 0.213f * color.red + 0.715f * color.green + 0.072f * color.blue
-            lerp(color, Color(gray, gray, gray), 0.55f)
-        }
+        FoodLabel.LowCalorie -> NutrientAccent.Calories.color()
+        FoodLabel.HighCalorie -> highCalorieTint()
     }
     Icon(vector, null, modifier.size(AppIcons.Small), tint = tint)
 }
