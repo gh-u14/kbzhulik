@@ -226,9 +226,6 @@
   <string name="entry_macros">%1$s / %2$s / %3$s</string>
   <string name="theme_device_light">Сейчас на устройстве светлая тема</string>
   <string name="theme_device_dark">Сейчас на устройстве тёмная тема</string>
-  <string name="theme_example">Пример дневника</string>
-  <string name="expand_entry">Развернуть запись</string>
-  <string name="collapse_entry">Свернуть запись</string>
   <string name="theme_title">Тема оформления</string>
   <string name="theme_system">Системная</string>
   <string name="theme_light">Светлая</string>

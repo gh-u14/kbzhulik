@@ -387,10 +387,9 @@ fun FoodIconsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     }
 }
 
-private fun iconLabel(icon: LauncherIcon?) = when (icon) {
+private fun iconLabel(icon: LauncherIcon) = when (icon) {
     LauncherIcon.Green -> R.string.app_icon_green
     LauncherIcon.Dark -> R.string.app_icon_dark
-    null -> R.string.app_icon_unknown
 }
 
 @Composable
@@ -403,18 +402,6 @@ private fun SampleEntry(compact: Boolean, showLabels: Boolean) {
         nutrients = Nutrition.portion(samplePer100, sampleGrams),
         labels = if (showLabels) foodLabels(samplePer100) else emptySet(),
         compact = compact,
-    )
-}
-
-@Composable
-private fun ThemePreview(showLabels: Boolean) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Text(stringResource(R.string.theme_example), style = MaterialTheme.typography.titleLarge)
-    SampleEntry(compact = !expanded, showLabels = showLabels)
-    PrimaryButton(
-        text = stringResource(if (expanded) R.string.collapse_entry else R.string.expand_entry),
-        onClick = { expanded = !expanded },
-        modifier = Modifier.fillMaxWidth(),
     )
 }
 
@@ -447,7 +434,6 @@ fun AppearanceScreen(viewModel: SettingsViewModel, openAccents: Boolean, onBack:
                 }
             }
         }
-        ThemePreview(showLabels)
         SettingsHeading(R.string.color_accents, Modifier.onPlaced {
             if (accentOffset < 0) accentOffset = it.positionInParent().y.toInt()
         })
@@ -468,26 +454,26 @@ fun AppearanceScreen(viewModel: SettingsViewModel, openAccents: Boolean, onBack:
         SettingsHeading(R.string.app_icon_title)
         Text(stringResource(R.string.app_icon_action), style = MaterialTheme.typography.bodyMedium)
         AppCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.selectableGroup()) {
+            Row(Modifier.fillMaxWidth().selectableGroup()) {
                 for (icon in LauncherIcon.entries) {
                     val selected = state.launcherIcon == icon
                     val preview = remember(context, icon) {
                         val id = if (icon == LauncherIcon.Green) R.mipmap.ic_kbzhulik else R.mipmap.ic_kbzhulik_dark
                         checkNotNull(context.getDrawable(id)).toBitmap().asImageBitmap()
                     }
-                    Row(
-                        Modifier.fillMaxWidth()
+                    Column(
+                        Modifier.weight(1f)
                             .selectable(selected, role = Role.RadioButton, onClick = { viewModel.setLauncherIcon(icon) })
-                            .padding(AppSpacing.cardPadding),
-                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.cards),
-                        verticalAlignment = Alignment.CenterVertically,
+                            .padding(vertical = AppSpacing.cards),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(AppSpacing.group),
                     ) {
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Image(preview, contentDescription = null, modifier = Modifier.size(56.dp))
-                            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.labelMedium)
+                        Image(preview, contentDescription = stringResource(iconLabel(icon)), modifier = Modifier.size(56.dp))
+                        Box(Modifier.size(AppIcons.Auxiliary)) {
+                            if (selected) {
+                                Icon(AppIcons.GoalMet, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            }
                         }
-                        Text(stringResource(iconLabel(icon)), Modifier.weight(1f))
-                        RadioButton(selected, onClick = null)
                     }
                 }
             }
