@@ -132,7 +132,7 @@ internal fun DrawScope.drawNutrients(
         // Между длинными штрихами среднего остаётся виден уровень совпавшей цели.
         val line = y(average)
         drawLine(
-            averageColor, Offset(0f, line), Offset(size.width, line), 2.dp.toPx(),
+            averageColor, Offset(0f, line), Offset(bars.size * slot, line), 2.dp.toPx(),
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(9.dp.toPx(), 7.dp.toPx())),
         )
     }

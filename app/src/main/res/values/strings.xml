@@ -326,6 +326,8 @@
   <string name="stats_open_interval">Показать по дням</string>
   <string name="stats_prev_point">Предыдущая точка</string>
   <string name="stats_next_point">Следующая точка</string>
+  <string name="stats_visible">На экране: %1$d</string>
+  <string name="stats_samples">%1$s: %2$d</string>
   <string name="stats_no_value">Нет записей</string>
   <string name="stats_mixed_goal">Цель менялась в этом интервале</string>
   <string name="stats_value">%1$s %2$s</string>

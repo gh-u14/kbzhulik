@@ -12,7 +12,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.pointer.PointerEventPass
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -54,18 +60,21 @@ internal fun StatisticsChart(
     data: DiaryStatistics,
     metric: StatisticsMetric,
     exactDayLabels: Boolean,
-    selection: LocalDate,
+    index: Int,
     goalGradient: Boolean,
     showLine: Boolean,
     onLineChange: (Boolean) -> Unit,
-    pick: (LocalDate) -> Unit,
+    viewport: ChartViewport,
+    first: Int,
+    scroll: (Int) -> Unit,
+    resize: (Int) -> Unit,
+    pick: (Int) -> Unit,
     open: (ClosedRange<LocalDate>) -> Unit,
 ) {
     val bars = remember(data, metric) { data.bars(metric) }
     val trend = remember(metric, bars) {
         if (metric == StatisticsMetric.Weight) bars.weightTrend() else null
     }
-    val index = data.points.indexOfFirst { selection in it.dates }.coerceAtLeast(0)
     val bar = bars[index]
     val unit = stringResource(metric.unit)
     val dates = data.points[index].dates
@@ -99,8 +108,35 @@ internal fun StatisticsChart(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (viewport.limit > 1) {
+                var expanded by remember { mutableStateOf(false) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { expanded = !expanded }) {
+                        Text(stringResource(R.string.stats_visible, viewport.count))
+                    }
+                    if (viewport.count < bars.size) {
+                        val from = data.points[first].dates.start
+                        val to = data.points[first + viewport.count - 1].dates.endInclusive
+                        Text(
+                            (from..to).summaryDates(), Modifier.weight(1f), textAlign = TextAlign.End,
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (expanded) {
+                    Slider(
+                        value = viewport.count.toFloat(),
+                        onValueChange = { resize(it.roundToInt()) },
+                        valueRange = 1f..viewport.limit.toFloat(),
+                        steps = viewport.limit - 2,
+                    )
+                }
+            }
             Spacer(Modifier.height(AppSpacing.group))
-            Plot(bars, metric, index, data.interval, exactDayLabels, if (showLine) trend else null, average, goalGradient) { pick(bars[it].date) }
+            Plot(
+                bars, metric, index, data.interval, exactDayLabels, if (showLine) trend else null,
+                average, goalGradient, viewport, first, scroll, pick,
+            )
             if (metric.nutrient != null && bars.any { it.value == 0.0 }) {
                 Text(
                     stringResource(R.string.stats_zero_hint), Modifier.padding(top = AppSpacing.group),
@@ -108,7 +144,7 @@ internal fun StatisticsChart(
                 )
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(enabled = index > 0, onClick = { pick(bars[index - 1].date) }) {
+                IconButton(enabled = index > 0, onClick = { pick(index - 1) }) {
                     Icon(AppIcons.ChevronLeft, stringResource(R.string.stats_prev_point))
                 }
                 Column(
@@ -131,12 +167,23 @@ internal fun StatisticsChart(
                             ?: stringResource(R.string.stats_no_value),
                         style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
                     )
+                    if (data.interval != StatisticsInterval.Day) {
+                        val point = data.points[index]
+                        Text(
+                            stringResource(
+                                R.string.stats_samples,
+                                stringResource(if (weight) R.string.stats_count else R.string.stats_food_count),
+                                if (weight) point.measurements else point.foodDays,
+                            ),
+                            style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+                        )
+                    }
                     if (metric.nutrient != null) Text(
                         goalCaption(bar, unit), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
                     )
                 }
-                IconButton(enabled = index < bars.lastIndex, onClick = { pick(bars[index + 1].date) }) {
+                IconButton(enabled = index < bars.lastIndex, onClick = { pick(index + 1) }) {
                     Icon(AppIcons.ChevronRight, stringResource(R.string.stats_next_point))
                 }
             }
@@ -154,6 +201,9 @@ private fun Plot(
     trend: WeightTrend?,
     average: Double?,
     goalGradient: Boolean,
+    viewport: ChartViewport,
+    first: Int,
+    scroll: (Int) -> Unit,
     pick: (Int) -> Unit,
 ) {
     val accent = metric.accent?.color() ?: MaterialTheme.colorScheme.primary
@@ -183,21 +233,50 @@ private fun Plot(
         ticks.maxOf { it.size.width }.toDp() + 6.dp
     }
     val onPick by rememberUpdatedState(pick)
+    val onScroll by rememberUpdatedState(scroll)
+    val start by rememberUpdatedState(first)
+    var dragging by remember(viewport, interval) { mutableStateOf<Float?>(null) }
     Canvas(
-        Modifier.fillMaxWidth().height(192.dp).padding(start = gutter).pointerInput(bars.size) {
-            awaitEachGesture {
-                var change = awaitFirstDown()
-                // Захватываем жест с первого касания, до порога перелистывания периода.
-                while (change.pressed) {
-                    change.consume()
-                    onPick(chartIndex(change.position.x, size.width, bars.size))
-                    val id = change.id
-                    change = awaitPointerEvent().changes.firstOrNull { it.id == id } ?: break
+        Modifier.fillMaxWidth().height(192.dp).padding(start = gutter)
+            .testTag("statisticsPlot")
+            .pointerInput(viewport, interval) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    var previous = down.position
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.singleOrNull() ?: break
+                            if (change.isConsumed || change.id != down.id) break
+                            val movement = change.position - down.position
+                            if (dragging == null && movement.getDistance() > viewConfiguration.touchSlop) {
+                                if (abs(movement.y) >= abs(movement.x)) break
+                                dragging = start.toFloat()
+                            }
+                            val position = dragging
+                            if (position != null) {
+                                // Даже на краю ряда свайп по графику не листает период.
+                                change.consume()
+                                dragging = viewport.scroll(position, change.position.x - previous.x, size.width)
+                                previous = change.position
+                            }
+                            if (!change.pressed) {
+                                change.consume()
+                                val offset = dragging
+                                if (offset == null) onPick(viewport.index(start, down.position.x, size.width))
+                                else onScroll(offset.roundToInt())
+                                break
+                            }
+                            if (position == null && awaitPointerEvent(PointerEventPass.Final).changes.any { it.isConsumed }) break
+                        }
+                    } finally {
+                        dragging = null
+                    }
                 }
-            }
-        },
+            },
     ) {
-        val slot = size.width / bars.size
+        val offset = dragging ?: first.toFloat()
+        val slot = size.width / viewport.count
         val bottom = size.height - labels.maxOf { it.size.height } - 8.dp.toPx()
         val top = maxOf(8.dp.toPx(), ticks.first().size.height / 2f)
         ticks.forEachIndexed { i, label ->
@@ -207,16 +286,22 @@ private fun Plot(
             }
             drawText(label, topLeft = Offset(-label.size.width - 6.dp.toPx(), y - label.size.height / 2f))
         }
-        drawRect(accent.copy(alpha = 0.14f), Offset(selected * slot, 0f), Size(slot, bottom))
         drawLine(ink.copy(alpha = 0.28f), Offset(0f, bottom), Offset(size.width, bottom))
-        if (metric.nutrient != null) {
-            drawNutrients(bars, selected, slot, top, bottom, accent, ink, scale, average, lineColor, goalGradient)
-        } else {
-            drawWeight(bars, selected, slot, top, bottom, accent, scale, trend, lineColor)
+        clipRect {
+            translate(left = -offset * slot) {
+                drawRect(accent.copy(alpha = 0.14f), Offset(selected * slot, 0f), Size(slot, bottom))
+                if (metric.nutrient != null) {
+                    drawNutrients(bars, selected, slot, top, bottom, accent, ink, scale, average, lineColor, goalGradient)
+                } else {
+                    drawWeight(bars, selected, slot, top, bottom, accent, scale, trend, lineColor)
+                }
+            }
         }
         var next = 0f
-        labels.forEachIndexed { i, label ->
-            val x = ((i + 0.5f) * slot - label.size.width / 2f)
+        val firstLabel = offset.roundToInt()
+        for (i in firstLabel until firstLabel + viewport.count) {
+            val label = labels[i]
+            val x = ((i - offset + 0.5f) * slot - label.size.width / 2f)
                 .coerceIn(0f, (size.width - label.size.width).coerceAtLeast(0f))
             if (x >= next) {
                 drawText(label, topLeft = Offset(x, bottom + 8.dp.toPx()))

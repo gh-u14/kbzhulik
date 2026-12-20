@@ -81,6 +81,7 @@ internal fun StatisticsScreen(
     var chooseDates by rememberSaveable { mutableStateOf(false) }
     var metric by rememberSaveable { mutableStateOf(StatisticsMetric.Calories) }
     var interval by rememberSaveable { mutableStateOf<StatisticsInterval?>(null) }
+    var visible by rememberSaveable { mutableIntStateOf(30) }
     var showTrend by rememberSaveable { mutableStateOf(false) }
     var revision by remember { mutableIntStateOf(0) }
     var today by remember { mutableStateOf(LocalDate.parse(DateKeys.today())) }
@@ -113,6 +114,7 @@ internal fun StatisticsScreen(
     key(window) {
         val period = window.period
         var selection by rememberSaveable { mutableStateOf(window.anchor) }
+        var first by rememberSaveable(interval) { mutableStateOf<Int?>(null) }
         var data by remember(revision, today) { mutableStateOf<DiaryStatistics?>(null) }
         var failed by remember(revision, today) { mutableStateOf(false) }
         LaunchedEffect(revision, today) {
@@ -158,7 +160,9 @@ internal fun StatisticsScreen(
                         val scale = interval ?: snapshot.interval
                         if (scale == snapshot.interval) snapshot else snapshot.copy(interval = scale)
                     },
-                    period, metric, selection,
+                    period, metric, selection, visible, first,
+                    resize = { visible = it },
+                    scroll = { first = it },
                     onInterval = {
                         interval = it
                         view.haptic(HapticEvent.Period)
@@ -268,6 +272,10 @@ private fun StatisticsValues(
     period: StatisticsPeriod,
     metric: StatisticsMetric,
     selection: LocalDate,
+    visible: Int,
+    first: Int?,
+    resize: (Int) -> Unit,
+    scroll: (Int) -> Unit,
     goalGradient: Boolean,
     showLine: Boolean,
     onLineChange: (Boolean) -> Unit,
@@ -325,6 +333,21 @@ private fun StatisticsValues(
         }
     }
     val exactDayLabels = !period.calendar || period == StatisticsPeriod.Year
-    StatisticsChart(data, metric, exactDayLabels, selection, goalGradient, showLine, onLineChange, pick, open)
+    val viewport = ChartViewport(data.points.size, visible)
+    val index = data.points.indexOfFirst { selection in it.dates }.coerceAtLeast(0)
+    val start = first ?: viewport.showing(viewport.lastStart, index)
+    StatisticsChart(
+        data, metric, exactDayLabels, index, goalGradient, showLine, onLineChange,
+        viewport, start, scroll,
+        resize = { count ->
+            scroll(ChartViewport(data.points.size, count).showing(start, index))
+            resize(count)
+        },
+        pick = { next ->
+            scroll(viewport.showing(start, next))
+            pick(data.points[next].dates.start)
+        },
+        open = open,
+    )
     StatisticsSummary(data, metric, name, compareWeight = !period.calendar)
 }
