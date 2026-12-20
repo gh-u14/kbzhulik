@@ -77,6 +77,45 @@ class StatisticsChartGestureTest {
     }
 
     @Test
+    fun weightModesFitOneRowAndExposeSelectionAndTooltips() {
+        var dark by mutableStateOf(false)
+        var interval by mutableStateOf(StatisticsInterval.Day)
+        var selected by mutableStateOf(WeightLine.None)
+        ui.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                KbzhulikTheme(darkTheme = dark) {
+                    Column(Modifier.width(160.dp)) {
+                        WeightLineSelector(interval, selected.forInterval(interval, WeightLine.None)) { selected = it }
+                    }
+                }
+            }
+        }
+        val labels = listOf("Без линии", "Тренд", "Среднее за 7 дней")
+        for (theme in listOf(false, true)) {
+            ui.runOnIdle { dark = theme }
+            val buttons = labels.map { ui.onNodeWithContentDescription(it) }
+            val top = buttons.first().getUnclippedBoundsInRoot().top
+            for ((index, button) in buttons.withIndex()) {
+                button.assertIsDisplayed().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+                assertEquals(top, button.getUnclippedBoundsInRoot().top)
+                button.performClick().assertIsSelected()
+                buttons.filter { it != button }.forEach { it.assertIsNotSelected() }
+                button.performTouchInput { longClick() }
+                ui.onNodeWithText(labels[index]).assertIsDisplayed()
+                ui.mainClock.advanceTimeBy(2000)
+            }
+            for (group in listOf(StatisticsInterval.Week, StatisticsInterval.Month)) {
+                ui.runOnIdle { interval = group }
+                buttons.first().assertIsSelected()
+                buttons[1].assertIsDisplayed()
+                buttons.last().assertDoesNotExist()
+            }
+            ui.runOnIdle { interval = StatisticsInterval.Day }
+            buttons.last().assertIsSelected()
+        }
+    }
+
+    @Test
     fun swipesDoNotSelectAndAdjacentTapsUseTheScrolledDates() {
         val today = LocalDate.parse("2026-12-20")
         val range = StatisticsSelection(StatisticsPeriod.Custom, today, today.minusDays(364))

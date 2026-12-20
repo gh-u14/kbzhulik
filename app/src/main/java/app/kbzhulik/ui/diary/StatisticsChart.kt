@@ -15,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -272,12 +273,36 @@ internal enum class WeightLine(val label: Int) {
         if (this == Rolling && interval != StatisticsInterval.Day) grouped else this
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WeightLineSelector(interval: StatisticsInterval, selected: WeightLine, select: (WeightLine) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+internal fun WeightLineSelector(interval: StatisticsInterval, selected: WeightLine, select: (WeightLine) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.Center) {
         for (line in WeightLine.entries) {
             if (line == WeightLine.Rolling && interval != StatisticsInterval.Day) continue
-            FilterChip(selected = selected == line, onClick = { select(line) }, label = { Text(stringResource(line.label)) })
+            val label = stringResource(line.label)
+            val active = selected == line
+            val icon = when (line) {
+                WeightLine.None -> AppIcons.WeightPoints
+                WeightLine.Trend -> AppIcons.WeightTrend
+                WeightLine.Rolling -> AppIcons.WeightRolling
+            }
+            TooltipBox(
+                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                tooltip = { PlainTooltip { Text(label) } },
+                state = rememberTooltipState(),
+            ) {
+                Box(
+                    Modifier.size(48.dp).clip(MaterialTheme.shapes.extraLarge)
+                        .selectable(active, role = Role.RadioButton) { select(line) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (active) {
+                        Spacer(Modifier.size(40.dp).background(colors.primary, MaterialTheme.shapes.extraLarge))
+                    }
+                    Icon(icon, label, tint = if (active) colors.onPrimary else colors.onSurfaceVariant)
+                }
+            }
         }
     }
 }

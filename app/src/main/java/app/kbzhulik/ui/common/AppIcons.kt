@@ -31,6 +31,10 @@ internal object AppIcons {
     val LowCalorie by lazy { icon("LowCalorie", "M4 8L12 16L20 8", strokeWidth = 2.5f) }
     val HighCalorie by lazy { icon("HighCalorie", "M5 10L12 3L19 10 M5 21L12 14L19 21", strokeWidth = 3.5f) }
 
+    val WeightPoints by lazy { icon("WeightPoints", "M4 17v0.1 M12 6v0.1 M20 12v0.1", strokeWidth = 4f) }
+    val WeightTrend by lazy { icon("WeightTrend", "M3 18l3 -2 M10.5 13l3 -2 M18 8l3 -2", strokeWidth = 2.5f) }
+    val WeightRolling by lazy { icon("WeightRolling", "M2 17C7 17 7 9 12 13S18 18 22 15 M14 3h7l-4 8") }
+
     val GoalMet by lazy { icon("GoalMet", "M3 12l6 6L21 5", strokeWidth = 3.5f) }
     val GoalBelow by lazy { icon("GoalBelow", "M12 3v18 M4 13l8 8 8 -8", strokeWidth = 3.5f) }
     val GoalAbove by lazy { icon("GoalAbove", "M12 3v11 M12 20v0.1", strokeWidth = 4f) }
