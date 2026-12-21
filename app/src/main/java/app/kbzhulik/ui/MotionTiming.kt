@@ -3,7 +3,8 @@ package app.kbzhulik.ui
 import androidx.lifecycle.SavedStateHandle
 import kotlin.math.roundToInt
 
-internal const val LaunchFadeMillis = 180
+internal const val LaunchFadeMillis = 400
+internal const val DiaryLoadingDelayMillis = 180
 internal const val DiaryTotalsMillis = 300
 internal const val OpenMillis = 320
 private const val BackMillis = 320

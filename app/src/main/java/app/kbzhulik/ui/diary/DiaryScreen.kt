@@ -78,7 +78,7 @@ import app.kbzhulik.domain.NutrientMetric
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.ui.DiaryTotalsMillis
-import app.kbzhulik.ui.LaunchFadeMillis
+import app.kbzhulik.ui.DiaryLoadingDelayMillis
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.CapsuleButtonHeight
 import app.kbzhulik.ui.common.CenteredMessage
@@ -325,7 +325,7 @@ private fun PinnedDiaryHeader(
 private fun DayLoading(date: String) {
     var visible by remember(date) { mutableStateOf(false) }
     LaunchedEffect(date) {
-        delay(LaunchFadeMillis.toLong())
+        delay(DiaryLoadingDelayMillis.toLong())
         visible = true
     }
     if (visible) CenteredMessage(stringResource(R.string.loading))
