@@ -1,5 +1,6 @@
 package app.kbzhulik.ui.diary
 
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -77,6 +78,7 @@ import app.kbzhulik.domain.NutrientMetric
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.ui.DiaryTotalsMillis
+import app.kbzhulik.ui.LaunchFadeMillis
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.CapsuleButtonHeight
 import app.kbzhulik.ui.common.CenteredMessage
@@ -93,11 +95,13 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import java.time.YearMonth
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
 @Composable
 fun DiaryRoute(viewModel: DiaryViewModel, onStatistics: (String) -> Unit, onGoals: (String) -> Unit, onAdd: (date: String) -> Unit, onEdit: (entryId: String) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ReportDrawnWhen { state.pages[state.date] != null }
     val view = LocalView.current
     val preferences = LocalContext.current.appContainer.themePreferences
     var deleteFeedback by remember { mutableStateOf(false) }
@@ -250,7 +254,7 @@ fun DiaryScreen(
                     ),
                 ) {
                     when {
-                        page == null -> item { CenteredMessage(stringResource(R.string.loading)) }
+                        page == null -> item { DayLoading(date) }
                         page.loadFailed -> item { ErrorWithRetry(R.string.diary_read_error, onRetry) }
                         else -> dayContent(page, compactCards, showLabels, onAdd, onEdit, onRequestDelete)
                     }
@@ -314,6 +318,17 @@ private fun PinnedDiaryHeader(
             )
         },
     ) { measured -> content(measured.calculateTopPadding()) }
+}
+
+// Откладывается только надпись. Готовая страница и ошибка показываются сразу.
+@Composable
+private fun DayLoading(date: String) {
+    var visible by remember(date) { mutableStateOf(false) }
+    LaunchedEffect(date) {
+        delay(LaunchFadeMillis.toLong())
+        visible = true
+    }
+    if (visible) CenteredMessage(stringResource(R.string.loading))
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(

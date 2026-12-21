@@ -193,8 +193,8 @@ internal fun topLevelContentPadding(): PaddingValues {
 }
 
 @Composable
-fun AppRoot() {
-    AppNavHost(rememberNavController(), rememberSectionSlider(), Modifier.fillMaxSize())
+fun AppRoot(diary: DiaryViewModel) {
+    AppNavHost(rememberNavController(), rememberSectionSlider(), diary, Modifier.fillMaxSize())
 }
 
 /** Капсула и градиент принадлежат корневой странице и перекрываются вместе с ней. */
@@ -445,6 +445,7 @@ private fun settingsViewModel(owner: NavBackStackEntry): SettingsViewModel {
 private fun AppNavHost(
     controller: NavHostController,
     slider: SectionSlider,
+    diary: DiaryViewModel,
     modifier: Modifier,
 ) {
     val container = LocalContext.current.appContainer
@@ -470,15 +471,12 @@ private fun AppNavHost(
             MainSections(slider, active = currentEntry == entry) { section ->
                 when (section) {
                     DiarySection -> {
-                        val vm: DiaryViewModel = viewModel(
-                            factory = viewModelFactory { initializer { DiaryViewModel(service, createSavedStateHandle()) } },
-                        )
                         LifecycleEventEffect(Lifecycle.Event.ON_START) {
-                            entry.savedStateHandle.remove<String>(KEY_CHART_DATE)?.let(vm::setDate)
-                            vm.refresh(entry.savedStateHandle.remove<Boolean>(KEY_ENTRY_SAVED) == true)
+                            entry.savedStateHandle.remove<String>(KEY_CHART_DATE)?.let(diary::setDate)
+                            diary.onStart(entry.savedStateHandle.remove<Boolean>(KEY_ENTRY_SAVED) == true)
                         }
                         DiaryRoute(
-                            viewModel = vm,
+                            viewModel = diary,
                             onStatistics = { date -> controller.from(entry) { navigate(Routes.statistics(date)) } },
                             onGoals = { date -> controller.from(entry) { navigate(Routes.goals(date)) } },
                             onAdd = { date -> controller.navigate(Routes.add(date)) },

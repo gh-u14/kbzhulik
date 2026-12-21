@@ -19,7 +19,10 @@ import app.kbzhulik.domain.WeightRecord
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-class RoomDiaryStore(private val db: AppDatabase) : DiaryStore {
+class RoomDiaryStore(openDatabase: () -> AppDatabase) : DiaryStore {
+    constructor(db: AppDatabase) : this({ db })
+
+    private val db by lazy(openDatabase)
     private val products get() = db.products()
     private val recipes get() = db.recipes()
     private val diary get() = db.diary()
@@ -27,6 +30,14 @@ class RoomDiaryStore(private val db: AppDatabase) : DiaryStore {
     private val goals get() = db.goals()
 
     override suspend fun products(): List<Product> = products.all().map { it.toDomain() }
+
+    override suspend fun productsById(ids: Set<String>) =
+        ids.chunked(900).flatMap { batch -> products.byIds(batch).map { it.toDomain() } }
+
+    override suspend fun recipesById(ids: Set<String>) = ids.chunked(900).flatMap { batch ->
+        val ingredients = recipes.ingredientsByIds(batch).groupBy { it.recipeId }
+        recipes.byIds(batch).map { it.toDomain(ingredients[it.id].orEmpty()) }
+    }
 
     override suspend fun product(id: String): Product? = products.get(id)?.toDomain()
 

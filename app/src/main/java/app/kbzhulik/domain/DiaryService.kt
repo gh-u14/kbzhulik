@@ -373,11 +373,20 @@ class DiaryService(
     }
 
     suspend fun loadDay(date: String): DayData {
-        val current = foods()
-        return DayData(
-            entries = store.entriesOn(date).map(current::present),
-            weight = store.weight(date),
-        )
+        val entries = store.entriesOn(date)
+        if (entries.none { it.foodKind != null }) return DayData(entries, store.weight(date))
+
+        // Для страницы нужны только её позиции, включая архивные, и ингредиенты её блюд.
+        fun ids(kind: FoodKind) = entries.mapNotNullTo(mutableSetOf()) {
+            if (it.foodKind == kind) it.foodId else null
+        }
+        val recipeIds = ids(FoodKind.Recipe)
+        val recipes = if (recipeIds.isEmpty()) emptyList() else store.recipesById(recipeIds)
+        val productIds = ids(FoodKind.Product)
+        for (recipe in recipes) recipe.ingredients.mapTo(productIds) { it.productId }
+        val products = if (productIds.isEmpty()) emptyList() else store.productsById(productIds)
+        val current = Foods(products.associateBy { it.id }, recipes.associateBy { it.id })
+        return DayData(entries.map(current::present), store.weight(date))
     }
 
     suspend fun saveManual(

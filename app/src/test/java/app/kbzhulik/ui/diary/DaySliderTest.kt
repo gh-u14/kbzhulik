@@ -215,4 +215,90 @@ class DaySliderTest {
             Dispatchers.resetMain()
         }
     }
+
+    @Test
+    fun firstStartReadsEachEmptyDayOnceWithoutDictionary() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val memory = InMemoryDiaryStore()
+            val reads = mutableListOf<String>()
+            val store = object : DiaryStore by memory {
+                override suspend fun products() = memory.products().also { reads += "products" }
+                override suspend fun recipes() = memory.recipes().also { reads += "recipes" }
+                override suspend fun entriesOn(date: String) = memory.entriesOn(date).also { reads += date }
+            }
+            val vm = DiaryViewModel(DiaryService(store), SavedStateHandle()) { today }
+            advanceUntilIdle()
+            vm.onStart(entryChanged = false)
+            advanceUntilIdle()
+            assertEquals(dayWindow(today), reads)
+            reads.clear()
+            vm.onStart(entryChanged = false)
+            advanceUntilIdle()
+            assertEquals(dayWindow(today), reads)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun slowInitialLoadIsNotRestartedAndDoesNotAnimateFromZero() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val memory = InMemoryDiaryStore()
+            val gate = CompletableDeferred<Unit>()
+            var count = 0
+            val store = object : DiaryStore by memory {
+                override suspend fun entriesOn(date: String) = memory.entriesOn(date).also {
+                    if (date == today) {
+                        count++
+                        gate.await()
+                    }
+                }
+            }
+            val service = DiaryService(store)
+            service.saveManual(today, app.kbzhulik.domain.ManualMeal(510.0))
+            val vm = DiaryViewModel(service, SavedStateHandle()) { today }
+            runCurrent()
+            vm.onStart(entryChanged = false)
+            runCurrent()
+            assertEquals(1, count)
+            assertNull(vm.state.value.pages[today])
+            gate.complete(Unit)
+            advanceUntilIdle()
+            val page = vm.state.value.pages.getValue(today)
+            assertEquals(510.0, Nutrition.summarize(page.entries).kcal)
+            assertEquals(false, page.animateTotals)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun restoredDayWaitsForItsScreenAndAllowsRetry() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val memory = InMemoryDiaryStore()
+            var fail = true
+            val store = object : DiaryStore by memory {
+                override suspend fun entriesOn(date: String) = memory.entriesOn(date).also {
+                    if (fail && date == previous) error("read error")
+                }
+            }
+            val saved = SavedStateHandle(mapOf("date" to previous))
+            val vm = DiaryViewModel(DiaryService(store), saved, startImmediately = false) { today }
+            advanceUntilIdle()
+            assertEquals(previous, vm.state.value.date)
+            assertEquals(emptyMap(), vm.state.value.pages)
+            vm.onStart(entryChanged = false)
+            advanceUntilIdle()
+            assertEquals(true, vm.state.value.pages.getValue(previous).loadFailed)
+            fail = false
+            vm.retry()
+            advanceUntilIdle()
+            assertEquals(DayPage(), vm.state.value.pages.getValue(previous))
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
 }

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -45,6 +46,7 @@ class PinnedDiaryHeaderTest {
         page: () -> DayPage?,
         compact: Boolean = false,
         retry: () -> Unit = {},
+        add: () -> Unit = {},
         onEdit: (String) -> Unit = {},
     ) {
         ui.setContent {
@@ -55,7 +57,7 @@ class PinnedDiaryHeaderTest {
                             state = DiaryUiState(date, date, page()?.let { mapOf(date to it) }.orEmpty()),
                             filledDates = { kotlinx.coroutines.flow.flowOf(emptySet()) },
                             compactCards = compact, onPrepare = {}, onPickDate = {}, onStatistics = {}, onGoals = {},
-                            onAdd = {}, onEdit = onEdit, onRequestDelete = {}, onCancelDelete = {},
+                            onAdd = add, onEdit = onEdit, onRequestDelete = {}, onCancelDelete = {},
                             onConfirmDelete = {}, onPickWeight = {}, onRetry = retry,
                         )
                     }
@@ -135,9 +137,25 @@ class PinnedDiaryHeaderTest {
         assertTrue(card.getUnclippedBoundsInRoot().bottom <= bottomLimit + 1.dp)
     }
 
+    @Test fun fastPageSkipsLoadingAndAcceptsFirstTap() {
+        ui.mainClock.autoAdvance = false
+        var page by mutableStateOf<DayPage?>(null)
+        var taps = 0
+        show(page = { page }, add = { taps++ })
+        ui.mainClock.advanceTimeBy(32)
+        node(R.string.loading).assertDoesNotExist()
+        ui.runOnIdle { page = DayPage() }
+        ui.mainClock.advanceTimeBy(48)
+        node(R.string.loading).assertDoesNotExist()
+        node(R.string.diary_add_food).performTouchInput { click(center) }
+        ui.mainClock.autoAdvance = true
+        ui.runOnIdle { assertEquals(1, taps) }
+    }
+
     @Test fun failedDayDoesNotShowOldTotalsAndWeightErrorIsMeasured() {
         var page by mutableStateOf<DayPage?>(null)
         show(page = { page }, retry = { page = DayPage() })
+        ui.waitUntil(2000) { ui.onAllNodesWithText(text(R.string.loading)).fetchSemanticsNodes().isNotEmpty() }
         node(R.string.loading).assertIsDisplayed()
         node(R.string.diary_body_mass).assertDoesNotExist()
         ui.runOnIdle { page = DayPage(loadFailed = true) }

@@ -9,6 +9,9 @@ interface ProductDao {
     @Query("SELECT * FROM products")
     suspend fun all(): List<ProductEntity>
 
+    @Query("SELECT * FROM products WHERE id IN (:ids)")
+    suspend fun byIds(ids: List<String>): List<ProductEntity>
+
     @Query("SELECT * FROM products WHERE id = :id")
     suspend fun get(id: String): ProductEntity?
 
@@ -32,6 +35,12 @@ interface ProductDao {
 interface RecipeDao {
     @Query("SELECT * FROM recipes")
     suspend fun all(): List<RecipeEntity>
+
+    @Query("SELECT * FROM recipes WHERE id IN (:ids)")
+    suspend fun byIds(ids: List<String>): List<RecipeEntity>
+
+    @Query("SELECT * FROM recipe_ingredients WHERE recipeId IN (:ids) ORDER BY recipeId, position")
+    suspend fun ingredientsByIds(ids: List<String>): List<RecipeIngredientEntity>
 
     @Query("SELECT * FROM recipes WHERE id = :id")
     suspend fun get(id: String): RecipeEntity?

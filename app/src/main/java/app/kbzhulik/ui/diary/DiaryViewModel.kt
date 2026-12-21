@@ -14,7 +14,10 @@ import app.kbzhulik.ui.common.SubmitLock
 import app.kbzhulik.ui.common.attempt
 import app.kbzhulik.ui.common.messageRes
 import java.time.YearMonth
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,6 +48,8 @@ internal fun dayWindow(date: String): List<String> =
 class DiaryViewModel(
     private val service: DiaryService,
     private val saved: SavedStateHandle,
+    private val readContext: CoroutineContext = EmptyCoroutineContext,
+    startImmediately: Boolean = true,
     private val todayProvider: () -> String = { DateKeys.today() },
 ) : ViewModel() {
     private val _state = MutableStateFlow(
@@ -68,8 +73,16 @@ class DiaryViewModel(
     // При возврате из редактора старые страницы видны до обновления, но ещё не считаются свежими.
     private val freshDates = mutableSetOf<String>()
 
+    private var initialLoadStarted = startImmediately
+
     init {
-        refresh()
+        if (startImmediately) refresh()
+    }
+
+    fun onStart(entryChanged: Boolean) {
+        val alreadyLoading = initialLoadStarted
+        initialLoadStarted = false
+        if (!alreadyLoading || entryChanged || todayProvider() != state.value.today) refresh(entryChanged)
     }
 
     fun filledDates(month: YearMonth) = service.filledDates(month)
@@ -108,7 +121,9 @@ class DiaryViewModel(
 
     private suspend fun readPage(date: String, request: Long, entryChanged: Boolean = false) {
         val epoch = weightEpoch(date)
-        val result = attempt { service.loadDay(date) to service.goalsOn(date) }
+        val result = attempt {
+            withContext(readContext) { service.loadDay(date) to service.goalsOn(date) }
+        }
         if (request != generation) return
         if (result.isSuccess) freshDates.add(date)
         _state.update { current ->

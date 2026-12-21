@@ -12,9 +12,7 @@ import app.kbzhulik.domain.DiaryService
 
 /** Composition root: зависимости собираются вручную, DI-фреймворка нет. */
 class AppContainer(context: Context) {
-    private val database = AppDatabase.open(context)
-
-    val service = DiaryService(RoomDiaryStore(database))
+    val service = DiaryService(RoomDiaryStore { AppDatabase.open(context.applicationContext) })
     val backupFiles = BackupFiles(context.applicationContext.contentResolver)
     val backupShare = BackupShare(context.applicationContext.cacheDir)
     val themePreferences = ThemePreferences(

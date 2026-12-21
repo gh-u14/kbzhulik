@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.Flow
  */
 interface DiaryStore {
     suspend fun products(): List<Product>
+    suspend fun productsById(ids: Set<String>): List<Product> = products().filter { it.id in ids }
+    suspend fun recipesById(ids: Set<String>): List<Recipe> = recipes().filter { it.id in ids }
     suspend fun product(id: String): Product?
     suspend fun recipes(): List<Recipe>
     suspend fun recipe(id: String): Recipe?
