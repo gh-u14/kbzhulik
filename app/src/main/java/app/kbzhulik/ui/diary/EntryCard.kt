@@ -3,6 +3,7 @@ package app.kbzhulik.ui.diary
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -44,6 +45,7 @@ internal fun EntryCard(
     labels: Set<FoodLabel> = emptySet(),
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    manual: Boolean = false,
 ) {
     AppCard(Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth()) {
@@ -52,13 +54,22 @@ internal fun EntryCard(
                 Modifier.fillMaxWidth().then(edit).padding(AppSpacing.cardPadding),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.related),
             ) {
-                Text(
-                    name,
+                Row(
                     Modifier.padding(end = 32.dp),
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = if (compact) 1 else Int.MAX_VALUE,
-                    overflow = if (compact) TextOverflow.Ellipsis else TextOverflow.Clip,
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (manual) Icon(
+                        AppIcons.Hand, stringResource(R.string.manual_title), Modifier.size(AppIcons.Small),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        name,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = if (compact) 1 else Int.MAX_VALUE,
+                        overflow = if (compact) TextOverflow.Ellipsis else TextOverflow.Clip,
+                    )
+                }
                 EntryPortion(grams, labels, energy = if (compact) nutrients.kcal else null)
                 if (compact) CompactMacros(nutrients) else EntryNutrients(nutrients)
             }

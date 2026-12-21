@@ -161,8 +161,15 @@ object Backup {
                         buildJsonObject {
                             put("id", e.id)
                             put("date", e.date)
-                            put("foodKind", e.foodKind.json)
-                            put("foodId", e.foodId)
+                            put("foodKind", e.foodKind?.json ?: ManualMeal.KIND)
+                            val meal = e.manual
+                            if (meal == null) put("foodId", e.foodId)
+                            else put("manual", buildJsonObject {
+                                meal.kcal?.let { put("kcal", num(it)) }
+                                meal.protein?.let { put("protein", num(it)) }
+                                meal.fat?.let { put("fat", num(it)) }
+                                meal.carbs?.let { put("carbs", num(it)) }
+                            })
                             put("nameSnapshot", e.nameSnapshot)
                             put("portionGrams", num(e.portionGrams))
                             put("per100", nutrients(e.per100))
@@ -283,6 +290,7 @@ object Backup {
             }
         }
         for (entry in entries) {
+            if (entry.manual != null) continue
             val known = if (entry.foodKind == FoodKind.Product) entry.foodId in productIds else entry.foodId in recipeIds
             if (!known) fail("Запись «${entry.nameSnapshot}» ссылается на неизвестную позицию")
         }
@@ -444,15 +452,24 @@ object Backup {
         val label = "Запись дневника ${index + 1}"
         val obj = value as? JsonObject ?: fail("$label: ожидается объект")
         val kindText = if (isString(obj["foodKind"])) (obj["foodKind"] as JsonPrimitive).content else null
-        val kind = kindText?.let(FoodKind::fromJson) ?: fail("$label: неизвестный тип позиции")
+        val mass = positive(obj["portionGrams"], "$label, масса порции")
+        val meal = if (kindText == ManualMeal.KIND) {
+            val fields = obj["manual"] as? JsonObject ?: fail("$label: нет ручных значений")
+            fun field(key: String) = fields[key]?.let { nonNegative(it, "$label, $key") }
+            ManualMeal(field("kcal"), field("protein"), field("fat"), field("carbs")).also {
+                if (!it.validFor(mass)) fail("$label: неверные КБЖУ")
+            }
+        } else null
+        val kind = if (meal != null) null else kindText?.let(FoodKind::fromJson) ?: fail("$label: неизвестный тип позиции")
         val per100 = readNutrients(obj["per100"], "$label, снимок на 100 г")
         return DiaryEntry(
             id = readId(obj["id"], label),
             date = readDate(obj["date"], label),
             foodKind = kind,
-            foodId = readId(obj["foodId"], "$label, позиция"),
+            manual = meal,
+            foodId = if (meal != null) "" else readId(obj["foodId"], "$label, позиция"),
             nameSnapshot = readName(obj["nameSnapshot"], label),
-            portionGrams = positive(obj["portionGrams"], "$label, масса порции"),
+            portionGrams = mass,
             per100 = per100,
             labelPer100 = obj["labelPer100"]?.let { readNutrients(it, "$label, состав для меток") } ?: per100,
             createdAt = readTimestamp(obj["createdAt"], "$label, createdAt"),

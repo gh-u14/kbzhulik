@@ -68,7 +68,7 @@ data class Recipe(
 data class DiaryEntry(
     val id: String,
     val date: String,
-    val foodKind: FoodKind,
+    val foodKind: FoodKind?,
     val foodId: String,
     val nameSnapshot: String,
     val portionGrams: Double,
@@ -77,6 +77,7 @@ data class DiaryEntry(
     val updatedAt: Long,
     /** Состав при выборе еды. Не меняется при обновлении словаря. */
     val labelPer100: Nutrients = per100,
+    val manual: ManualMeal? = null,
 )
 
 data class WeightRecord(

@@ -104,6 +104,7 @@ import app.kbzhulik.ui.dictionary.FoodEditorResult
 import app.kbzhulik.ui.dictionary.FoodEditorScreen
 import app.kbzhulik.ui.dictionary.FoodEditorViewModel
 import app.kbzhulik.ui.food.AddFoodScreen
+import app.kbzhulik.ui.food.ManualMealScreen
 import app.kbzhulik.ui.food.EntryEditorScreen
 import app.kbzhulik.ui.food.EntryEditorViewModel
 import app.kbzhulik.ui.food.FoodListViewModel
@@ -143,6 +144,7 @@ private object Routes {
     fun statistics(date: String) = "statistics/$date"
     const val GOALS = "goals/{date}"
     fun goals(date: String) = "goals/$date"
+    const val MANUAL = "manual/{date}"
     const val ADD = "add/{date}"
     const val PORTION = "portion/{date}/{kind}/{id}"
     const val ENTRY = "entry/{entryId}"
@@ -566,10 +568,18 @@ private fun AppNavHost(
                 onBack = { controller.from(entry) { popBackStack() } },
             )
         }
+        screen(Routes.MANUAL, arguments = listOf(navArgument("date") { type = NavType.StringType })) { entry ->
+            ManualMealScreen(
+                service, requireNotNull(entry.arguments?.getString("date")), null,
+                onBack = { controller.from(entry) { popBackStack() } },
+                onDone = { controller.from(entry, afterSave = true) { returnToDiary() } },
+            )
+        }
         screen(Routes.ADD, arguments = listOf(navArgument("date") { type = NavType.StringType })) { entry ->
             val date = requireNotNull(entry.arguments?.getString("date"))
             val vm: FoodListViewModel = viewModel(factory = viewModelFactory { initializer { FoodListViewModel(service) } })
             AddFoodScreen(
+                onManual = { controller.from(entry) { navigate("manual/$date") } },
                 viewModel = vm,
                 date = date,
                 onBack = { controller.from(entry) { popBackStack() } },
@@ -598,6 +608,7 @@ private fun AppNavHost(
                 factory = viewModelFactory { initializer { EntryEditorViewModel(service, createSavedStateHandle(), container.themePreferences.portionTotals.value) } },
             )
             EntryEditorScreen(
+                service = service,
                 viewModel = vm,
                 onBack = { controller.from(entry) { popBackStack() } },
                 onDone = { controller.from(entry, afterSave = true) { returnToDiary() } },
@@ -657,7 +668,7 @@ private fun NavGraphBuilder.screen(
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                 .imePadding()
             // Форма и градиент доходят до края экрана. Нижний отступ нужен только кнопке.
-            Routes.EDITOR, Routes.ENTRY, Routes.PORTION ->
+            Routes.EDITOR, Routes.ENTRY, Routes.PORTION, Routes.MANUAL ->
                 Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
             else -> Modifier.windowInsetsPadding(WindowInsets.systemBars).imePadding()
         }

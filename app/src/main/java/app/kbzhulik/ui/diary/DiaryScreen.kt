@@ -354,6 +354,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
         Box(Modifier.padding(top = DiaryItemGap)) {
             EntryCard(
                 name = entry.nameSnapshot,
+                manual = entry.manual != null,
                 grams = entry.portionGrams,
                 nutrients = Nutrition.entry(entry),
                 compact = compactCards,

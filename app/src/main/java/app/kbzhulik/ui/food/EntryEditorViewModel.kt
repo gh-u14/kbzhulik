@@ -57,7 +57,7 @@ data class EntryEditorUiState(
 
     val chosen: FoodSelection?
         get() = selection ?: entry?.let {
-            FoodSelection(it.foodKind, it.foodId, it.nameSnapshot, it.per100, unitGrams ?: Nutrition.PRODUCT_SHARE_GRAMS)
+            FoodSelection(it.foodKind ?: return null, it.foodId, it.nameSnapshot, it.per100, unitGrams ?: Nutrition.PRODUCT_SHARE_GRAMS)
         }
 
     val foodChanged: Boolean
@@ -214,6 +214,7 @@ class EntryEditorViewModel(
     }
 
     private suspend fun shareUnit(entry: DiaryEntry): Double? = when (entry.foodKind) {
+        null -> null
         FoodKind.Product -> service.getProduct(entry.foodId)?.let { Nutrition.productShareGrams(it.packageGrams) }
         FoodKind.Recipe -> service.getRecipe(entry.foodId)?.cookedWeightGrams?.takeIf { it > 0.0 }
     }

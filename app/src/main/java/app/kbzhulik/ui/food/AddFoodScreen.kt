@@ -1,5 +1,6 @@
 package app.kbzhulik.ui.food
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
+import app.kbzhulik.ui.common.SecondaryButton
 import app.kbzhulik.appContainer
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.FoodSearch
@@ -55,6 +57,7 @@ import dev.chrisbanes.haze.rememberHazeState
 @Composable
 fun AddFoodScreen(
     viewModel: FoodListViewModel,
+    onManual: () -> Unit,
     date: String,
     onBack: () -> Unit,
     onSelect: (FoodSummary) -> Unit,
@@ -62,7 +65,7 @@ fun AddFoodScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val showLabels by LocalContext.current.appContainer.themePreferences.showFoodLabels.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
-    AddFoodContent(state, date, showLabels, onBack, onSelect, viewModel::reload)
+    AddFoodContent(state, date, showLabels, onBack, onSelect, viewModel::reload, onManual)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,6 +77,7 @@ internal fun AddFoodContent(
     onBack: () -> Unit,
     onSelect: (FoodSummary) -> Unit,
     onRetry: () -> Unit,
+    onManual: () -> Unit = {},
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val recent = query.isBlank()
@@ -102,6 +106,9 @@ internal fun AddFoodContent(
             ),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.cards),
         ) {
+            item {
+                SecondaryButton(stringResource(R.string.manual_action), onManual, Modifier.fillMaxWidth())
+            }
             when {
                 foods == null -> item {
                     if (state.failed) ErrorWithRetry(R.string.dictionary_read_error, onRetry)

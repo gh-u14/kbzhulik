@@ -79,6 +79,10 @@ data class DiaryEntryEntity(
     @ColumnInfo(defaultValue = "0") val labelCarbs: Double,
     val createdAt: Long,
     val updatedAt: Long,
+    val manualKcal: Double?,
+    val manualProtein: Double?,
+    val manualFat: Double?,
+    val manualCarbs: Double?,
 )
 
 @Entity(tableName = "weights")

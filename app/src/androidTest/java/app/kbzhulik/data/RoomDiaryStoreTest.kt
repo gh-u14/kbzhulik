@@ -12,6 +12,7 @@ import app.kbzhulik.domain.BackupReadResult
 import app.kbzhulik.domain.DiaryService
 import app.kbzhulik.domain.DomainError
 import app.kbzhulik.domain.DomainException
+import app.kbzhulik.domain.ManualMeal
 import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.GoalChange
@@ -42,6 +43,17 @@ class RoomDiaryStoreTest {
     private lateinit var store: RoomDiaryStore
     private lateinit var service: DiaryService
     private var clock = 1_000L
+
+    @Test
+    fun manualFieldsSurviveRoomAndBackup() = runTest {
+        val meal = ManualMeal(435.5, fat = 0.0)
+        val entry = service.saveManual("2026-12-21", meal, grams = 350.0)
+        assertEquals(entry, store.entry(entry.id))
+        val copy = assertIs<BackupReadResult.Ok>(Backup.parse(Backup.toJson(service.exportBackup())))
+        service.deleteEntry(entry.id)
+        service.importBackup(copy.data)
+        assertEquals(entry, service.getEntry(entry.id))
+    }
 
     @Before
     fun setUp() {
@@ -266,7 +278,7 @@ class RoomDiaryStoreTest {
         helper.close()
 
         val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6)
             .build()
         try {
             val migratedStore = RoomDiaryStore(migrated)
@@ -294,6 +306,9 @@ class RoomDiaryStoreTest {
 
     @Test
     fun migrationFromVersion4KeepsLabelComposition() = checkMigration(4)
+
+    @Test
+    fun migrationFromLastV4ReleaseKeepsDictionaryEntries() = checkMigration(5)
 
     private fun checkMigration(fromVersion: Int) = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -334,6 +349,7 @@ class RoomDiaryStoreTest {
                             "INSERT INTO diary_entries (id, date, foodKind, foodId, nameSnapshot, portionGrams, kcal100, protein100, fat100, carbs100, createdAt, updatedAt) VALUES ('e1', '2026-12-01', 'product', 'p1', 'Творог', 165, 100, 18, 5, 3, 1, 1)",
                         )
                         db.execSQL("INSERT INTO weights (date, kg, updatedAt) VALUES ('2026-12-01', 70.5, 1)")
+                        if (fromVersion >= 5) AppDatabase.MIGRATION_4_5.migrate(db)
                         if (fromVersion >= 4) AppDatabase.MIGRATION_3_4.migrate(db)
                         if (fromVersion >= 3) {
                             AppDatabase.MIGRATION_2_3.migrate(db)
@@ -349,7 +365,7 @@ class RoomDiaryStoreTest {
         helper.close()
 
         val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
+            .addMigrations(AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5, AppDatabase.MIGRATION_5_6)
             .build()
         try {
             val migratedStore = RoomDiaryStore(migrated)
@@ -362,6 +378,7 @@ class RoomDiaryStoreTest {
             assertEquals(80.0, recipe.ingredients.single().grams, 1e-9)
             assertEquals(emptyList(), recipe.tags)
             val entry = assertNotNull(migratedStore.entry("e1"))
+            assertNull(entry.manual)
             assertEquals(entry.per100, entry.labelPer100)
             assertEquals("Творог", entry.nameSnapshot)
             assertEquals(165.0, entry.portionGrams, 1e-9)

@@ -441,4 +441,14 @@
     <string name="label_carbs">Углеводный</string>
     <string name="label_low_calorie">Низкокалорийный</string>
     <string name="label_high_calorie">Высококалорийный</string>
+  <string name="manual_action">Ввести КБЖУ вручную</string>
+  <string name="manual_title">КБЖУ вручную</string>
+  <string name="manual_hint">Укажите КБЖУ за всю порцию. Пустые поля рассчитаются автоматически. Введите 0, чтобы зафиксировать ноль.</string>
+  <string name="manual_kcal">Калорийность, ккал</string>
+  <string name="manual_protein">Белки, г</string>
+  <string name="manual_fat">Жиры, г</string>
+  <string name="manual_carbs">Углеводы, г</string>
+  <string name="manual_warning">Калорийность расходится</string>
+  <string name="manual_difference">Указано %1$s ккал, по БЖУ получается %2$s ккал. Сохранить введённые значения?</string>
+  <string name="manual_fix">Исправить</string>
 </resources>

@@ -15,6 +15,36 @@ class AddFoodScreenTest {
     @get:Rule val ui = createComposeRule()
 
     @Test
+    fun manualWarningAllowsCorrectionOrConfirmation() {
+        var saved: app.kbzhulik.domain.ManualMeal? = null
+        ui.setContent {
+            KbzhulikTheme {
+                ManualMealForm("2026-12-21", null, {}, false, null) { meal, _, mass ->
+                    assertEquals(100.0, mass)
+                    saved = meal
+                }
+            }
+        }
+        val fields = ui.onAllNodes(hasSetTextAction())
+        fields[2].performTextInput("510")
+        ui.onAllNodesWithText("30,0").assertCountEquals(3)
+        fields[3].performTextInput("150")
+        fields[5].performClick().performImeAction()
+        ui.waitUntil(3000) { ui.onAllNodesWithText("Добавить").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Добавить").performClick()
+        ui.onNodeWithText("Исправить").performClick()
+        ui.runOnIdle { assertEquals(null, saved) }
+        fields[3].performTextClearance()
+        ui.onAllNodesWithText("30,0").assertCountEquals(3)
+        fields[3].performTextInput("150")
+        fields[5].performClick().performImeAction()
+        ui.waitUntil(3000) { ui.onAllNodesWithText("Добавить").fetchSemanticsNodes().isNotEmpty() }
+        ui.onNodeWithText("Добавить").performClick()
+        ui.onNodeWithText("Сохранить").performClick()
+        ui.runOnIdle { assertEquals(app.kbzhulik.domain.ManualMeal(510.0, 150.0), saved) }
+    }
+
+    @Test
     fun searchStaysVisibleAndClearingRestoresRecentFoods() {
         val foods = (1..55).map {
             FoodSummary(FoodKind.Product, "$it", "Еда $it", false, it.toLong(), Nutrients.Zero)
@@ -27,7 +57,7 @@ class AddFoodScreenTest {
         }
         val search = ui.onNode(hasSetTextAction())
         val top = search.getUnclippedBoundsInRoot().top
-        ui.onNode(hasScrollToIndexAction()).performScrollToIndex(50)
+        ui.onNode(hasScrollToIndexAction()).performScrollToIndex(51)
         assertEquals(top, search.getUnclippedBoundsInRoot().top)
         ui.onNodeWithText("Еда 6").performClick()
         ui.runOnIdle { assertEquals(foods[5], selected) }

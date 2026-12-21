@@ -100,9 +100,9 @@ data class GoalResults(val met: Int, val eligible: Int) {
     val fraction: Double? get() = if (eligible == 0) null else met.toDouble() / eligible
 }
 
-data class NutrientSource(val food: FoodRef, val name: String, val amount: Double, val fraction: Double)
+data class NutrientSource(val food: FoodRef?, val name: String, val amount: Double, val fraction: Double)
 
-data class FoodFrequency(val food: FoodRef, val name: String, val days: Int, val calendarDays: Int) {
+data class FoodFrequency(val food: FoodRef?, val name: String, val days: Int, val calendarDays: Int) {
     val fraction: Double get() = days.toDouble() / calendarDays
 }
 
@@ -237,10 +237,11 @@ internal class StatisticsWindow(selection: StatisticsSelection, val today: Local
         }.orEmpty()
         val calendarDays = included?.calendarDays()?.toInt() ?: 0
         val foods = foodDays.flatMap { entries[DateKeys.format(it.date)].orEmpty() }
-            .groupBy { FoodRef(it.foodKind, it.foodId) }
+            .groupBy { entry -> entry.foodKind?.let { FoodRef(it, entry.foodId) } }
             .map { (food, portions) ->
                 val count = portions.mapTo(mutableSetOf()) { it.date }.size
-                val frequency = FoodFrequency(food, portions.last().nameSnapshot, count, calendarDays)
+                val name = if (food == null) "Непредвиденные трапезы" else portions.last().nameSnapshot
+                val frequency = FoodFrequency(food, name, count, calendarDays)
                 FoodTotal(frequency, Nutrition.summarize(portions))
             }
         val completed = foodDays.filter { it.date < today }
@@ -259,7 +260,7 @@ internal class StatisticsWindow(selection: StatisticsSelection, val today: Local
         return DiaryStatistics(
             dates, included, previous, interval, days, days.find { it.date == today }, foodDays.size, summaries,
             WeightStatistics(measured.map { it.kg }.mean(), measured.firstOrNull(), measured.lastOrNull(), measured.size, previousWeight),
-            foods.map { it.frequency }.sortedWith(compareByDescending<FoodFrequency> { it.days }.thenBy { it.name }),
+            foods.map { it.frequency }.filter { it.food != null }.sortedWith(compareByDescending<FoodFrequency> { it.days }.thenBy { it.name }),
             calorieGoalFraction = calorieGoal?.fraction(summaries.getValue(NutrientMetric.Calories).average),
         )
     }

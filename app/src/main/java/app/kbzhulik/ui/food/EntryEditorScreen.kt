@@ -12,6 +12,7 @@ import app.kbzhulik.data.HapticEvent
 import app.kbzhulik.ui.common.haptic
 import app.kbzhulik.R
 import app.kbzhulik.domain.DateKeys
+import app.kbzhulik.domain.DiaryService
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.FlowScreen
 import app.kbzhulik.ui.common.FoodRow
@@ -21,6 +22,7 @@ import app.kbzhulik.ui.common.SecondaryButton
 
 @Composable
 fun EntryEditorScreen(
+    service: DiaryService,
     viewModel: EntryEditorViewModel,
     onBack: () -> Unit,
     onDone: () -> Unit,
@@ -36,6 +38,10 @@ fun EntryEditorScreen(
     }
 
     val entry = state.entry
+    if (entry?.manual != null) {
+        ManualMealScreen(service, entry.date, entry, onBack, onDone)
+        return
+    }
     FlowScreen(
         title = stringResource(R.string.entry_title),
         onBack = onBack,

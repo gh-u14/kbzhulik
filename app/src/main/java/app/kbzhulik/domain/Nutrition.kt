@@ -89,14 +89,14 @@ object Nutrition {
      * Имя есть, а [sourcePer100] == null — блюдо не считается, КБЖУ берутся из снимка.
      */
     fun applySource(entry: DiaryEntry, sourceName: String?, sourcePer100: Nutrients?): DiaryEntry {
-        if (sourceName == null) return entry
+        if (entry.manual != null || sourceName == null) return entry
         val per100 = sourcePer100 ?: entry.per100
         if (sourceName == entry.nameSnapshot && per100 == entry.per100) return entry
         return entry.copy(nameSnapshot = sourceName, per100 = per100)
     }
 
     /** КБЖУ записи: [DiaryEntry.per100] уже источник показа — словарь или запасной снимок. */
-    fun entry(entry: DiaryEntry): Nutrients = portion(entry.per100, entry.portionGrams)
+    fun entry(entry: DiaryEntry): Nutrients = entry.manual?.total ?: portion(entry.per100, entry.portionGrams)
 
     fun summarize(entries: List<DiaryEntry>): Nutrients = sum(entries.map(::entry))
 }

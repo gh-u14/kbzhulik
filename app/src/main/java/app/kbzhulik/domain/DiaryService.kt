@@ -47,11 +47,12 @@ class DiaryService(
         val recipes: Map<String, Recipe>,
     ) {
         fun present(entry: DiaryEntry): DiaryEntry {
-            val name = when (entry.foodKind) {
+            val kind = entry.foodKind ?: return entry
+            val name = when (kind) {
                 FoodKind.Product -> products[entry.foodId]?.name
                 FoodKind.Recipe -> recipes[entry.foodId]?.name
             }
-            val per100 = when (entry.foodKind) {
+            val per100 = when (kind) {
                 FoodKind.Product -> products[entry.foodId]?.per100
                 FoodKind.Recipe -> recipes[entry.foodId]?.let { Nutrition.recipePer100(it, products) }
             }
@@ -379,6 +380,24 @@ class DiaryService(
         )
     }
 
+    suspend fun saveManual(
+        date: String, meal: ManualMeal, name: String = "", grams: Double = 100.0, id: String? = null,
+    ): DiaryEntry {
+        if (!DateKeys.isValid(date)) throw DomainException(DomainError.InvalidDate)
+        require(meal.validFor(grams))
+        val old = id?.let { store.entry(it) ?: throw DomainException(DomainError.EntryNotFound) }
+        require(old == null || (old.manual != null && date == old.date))
+        val at = now()
+        val entry = DiaryEntry(
+            id = id ?: newId(), date = date, foodKind = null, foodId = "",
+            nameSnapshot = name.trim().ifEmpty { ManualMeal.DEFAULT_NAME },
+            portionGrams = grams, per100 = Nutrition.scale(meal.total, 100 / grams),
+            createdAt = old?.createdAt ?: at, updatedAt = at, manual = meal,
+        )
+        store.putEntry(entry)
+        return entry
+    }
+
     suspend fun getEntry(id: String): DiaryEntry? = store.entry(id)?.let { foods().present(it) }
 
     /** Записывает порцию, запасной снимок текущих КБЖУ и `lastUsedAt` одной транзакцией. Архивную позицию нельзя. */
@@ -412,6 +431,11 @@ class DiaryService(
      */
     suspend fun updateEntry(id: String, portionGrams: Double, food: FoodRef? = null) {
         val existing = store.entry(id) ?: throw DomainException(DomainError.EntryNotFound)
+        existing.manual?.let {
+            require(food == null)
+            saveManual(existing.date, it, existing.nameSnapshot, portionGrams, id)
+            return
+        }
         assertPortion(portionGrams)
         val at = now()
         if (food != null) {
