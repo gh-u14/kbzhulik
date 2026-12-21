@@ -2,9 +2,14 @@ package app.kbzhulik
 
 import android.animation.ValueAnimator
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.animation.LinearInterpolator
+import android.widget.FrameLayout
+import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -22,6 +27,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.kbzhulik.ui.AppRoot
 import app.kbzhulik.ui.LaunchFadeMillis
 import app.kbzhulik.ui.diary.DiaryViewModel
+import app.kbzhulik.ui.launchFrame
 import app.kbzhulik.ui.theme.KbzhulikTheme
 import kotlinx.coroutines.Dispatchers
 
@@ -62,30 +68,67 @@ class KbzhulikActivity : ComponentActivity() {
         }
     }
 
-    // В overlay только цвет системного окна. Он не получает касаний и не дублирует логотип.
+    private var launchAnimation: ValueAnimator? = null
+
     private fun setupLaunchFade() {
-        val decor = window.decorView
-        val background = ColorDrawable(getColor(R.color.background))
-        fun fade() {
-            if (isFinishing || isDestroyed || !ValueAnimator.areAnimatorsEnabled()) return
-            background.setBounds(0, 0, decor.width, decor.height)
-            decor.overlay.add(background)
-            ValueAnimator.ofInt(255, 0).apply {
-                duration = LaunchFadeMillis.toLong()
-                addUpdateListener { background.alpha = it.animatedValue as Int }
-                doOnEnd { decor.overlay.remove(background) }
-                start()
-            }
-        }
+        val decor = window.decorView as ViewGroup
         if (Build.VERSION.SDK_INT >= 31) {
             splashScreen.setOnExitAnimationListener { splash ->
                 splashScreen.clearOnExitAnimationListener()
-                fade()
-                splash.remove()
+                // Продолжаем движение системного значка без замены его размера, цвета и маски.
+                animateLaunch(splash, splash.iconView) { splash.remove() }
             }
         } else {
-            decor.doOnPreDraw { fade() }
+            decor.doOnPreDraw {
+                val layer = FrameLayout(this).apply {
+                    setBackgroundColor(getColor(R.color.background))
+                    layout(0, 0, decor.width, decor.height)
+                }
+                decor.overlay.add(layer)
+                animateLaunch(layer, null) { decor.overlay.remove(layer) }
+            }
         }
+    }
+
+    private fun animateLaunch(layer: ViewGroup, systemIcon: View?, remove: () -> Unit) {
+        if (isFinishing || isDestroyed || !ValueAnimator.areAnimatorsEnabled()) {
+            remove()
+            return
+        }
+        val icon = systemIcon ?: ImageView(this).apply {
+            setImageResource(R.drawable.kbzhulik_logo)
+            val size = drawable.intrinsicWidth
+            val x = (layer.width - size) / 2
+            val y = (layer.height - size) / 2
+            layout(x, y, x + size, y + size)
+            layer.overlay.add(this)
+        }
+        launchAnimation = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = LaunchFadeMillis.toLong()
+            interpolator = LinearInterpolator()
+            addUpdateListener {
+                val frame = launchFrame(it.animatedFraction)
+                icon.scaleX = frame.scale
+                icon.scaleY = frame.scale
+                icon.rotation = frame.rotation
+                layer.alpha = frame.opacity
+            }
+            doOnEnd {
+                launchAnimation = null
+                remove()
+            }
+        }
+        launchAnimation?.start()
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) launchAnimation?.end()
+        return super.dispatchTouchEvent(event)
+    }
+
+    override fun onStop() {
+        launchAnimation?.end()
+        super.onStop()
     }
 
     private companion object {
