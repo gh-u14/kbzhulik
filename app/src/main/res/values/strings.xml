@@ -160,6 +160,8 @@
   <string name="macro_carbs">угли</string>
   <string name="need_product_first">Сначала добавьте в словарь хотя бы один продукт.</string>
   <string name="ingredients_empty">Добавьте первый ингредиент, чтобы начать составлять рецепт.</string>
+  <string name="portion_composition">Состав порции</string>
+  <string name="portion_recipe_mass">Масса по рецепту, г</string>
   <string name="ingredient_product">Продукт</string>
   <string name="ingredient_find">Название или тег</string>
   <string name="ingredient_none">Ничего не нашли. Попробуйте изменить запрос.</string>

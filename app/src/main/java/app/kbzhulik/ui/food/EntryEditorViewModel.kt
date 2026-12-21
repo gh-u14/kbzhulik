@@ -14,7 +14,8 @@ import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.domain.PortionField
-import app.kbzhulik.domain.Validation
+import app.kbzhulik.domain.PortionIngredient
+import app.kbzhulik.domain.FoodSelection
 import app.kbzhulik.domain.ValidationResult
 import app.kbzhulik.ui.common.SubmitLock
 import app.kbzhulik.ui.common.attempt
@@ -25,14 +26,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class FoodSelection(
-    val kind: FoodKind,
-    val id: String,
-    val name: String,
-    val per100: Nutrients,
-    val shareGrams: Double,
-)
-
 data class EntryEditorUiState(
     val dayBase: Nutrients? = null,
     val loading: Boolean = true,
@@ -40,8 +33,7 @@ data class EntryEditorUiState(
     val entry: DiaryEntry? = null,
     val grams: String = "",
     val share: String = "",
-    /** Масса одной доли исходной позиции. `null`, если блюдо уже не найти. */
-    val unitGrams: Double? = null,
+    val original: FoodSelection? = null,
     val edited: PortionField = PortionField.Grams,
     /** Явно выбранная другая позиция. `null` — остаётся позиция записи, имя и КБЖУ уже из словаря. */
     val selection: FoodSelection? = null,
@@ -53,12 +45,10 @@ data class EntryEditorUiState(
     val goalReached: Boolean = false,
 ) {
     val activeUnit: Double?
-        get() = selection?.shareGrams ?: unitGrams
+        get() = chosen?.shareGrams
 
     val chosen: FoodSelection?
-        get() = selection ?: entry?.let {
-            FoodSelection(it.foodKind ?: return null, it.foodId, it.nameSnapshot, it.per100, unitGrams ?: Nutrition.PRODUCT_SHARE_GRAMS)
-        }
+        get() = selection ?: original
 
     val foodChanged: Boolean
         get() {
@@ -67,14 +57,17 @@ data class EntryEditorUiState(
             return picked.id != current.foodId || picked.kind != current.foodKind
         }
 
-    val preview: Nutrients?
+    private val portionGrams: Double?
         get() {
-            val current = entry ?: return null
             val unit = activeUnit ?: if (edited == PortionField.Grams) 1.0 else return null
-            val gramsValue = (resolvePortion(edited, grams, share, unit) as? ValidationResult.Valid)?.value ?: return null
-            val per100 = if (foodChanged) selection?.per100 ?: return null else current.per100
-            return Nutrition.portion(per100, gramsValue)
+            return (resolvePortion(edited, grams, share, unit) as? ValidationResult.Valid)?.value
         }
+
+    val preview: Nutrients?
+        get() = chosen?.let { Nutrition.portion(it.per100, portionGrams ?: return null) }
+
+    val ingredients: List<PortionIngredient>
+        get() = portionGrams?.let { chosen?.details?.portionIngredients(it) }.orEmpty()
 }
 
 /**
@@ -96,10 +89,10 @@ class EntryEditorViewModel(
     init {
         viewModelScope.launch {
             attempt {
-                val entry = service.getEntry(entryId)
-                entry to entry?.let { shareUnit(it) }
+                service.entryForEdit(entryId)
             }
-                .onSuccess { (entry, unit) ->
+                .onSuccess { (entry, original) ->
+                    val unit = original?.shareGrams
                     val base = if (showDayTotals && entry != null) service.portionBase(entry.date, entry.id) else null
                     _state.update {
                         if (entry == null) it.copy(loading = false, missing = true)
@@ -109,7 +102,7 @@ class EntryEditorViewModel(
                             dayBase = base,
                             grams = Format.inputNumber(entry.portionGrams),
                             share = if (unit != null) Format.inputNumber(Nutrition.percentForGrams(entry.portionGrams, unit)) else "",
-                            unitGrams = unit,
+                            original = original,
                         )
                     }
                 }
@@ -128,21 +121,20 @@ class EntryEditorViewModel(
     private suspend fun applyPicked(value: String) {
         val kind = FoodKind.fromJson(value.substringBefore(':')) ?: return
         val id = value.substringAfter(':')
-        attempt { service.getFoodSummary(kind, id) }
+        attempt { service.entryFood(kind, id) }
             .onSuccess { food ->
-                val per100 = food?.per100
-                if (food == null || per100 == null) {
+                val unit = food?.shareGrams
+                if (food == null || unit == null) {
                     _state.update { it.copy(formError = R.string.portion_no_nutrients) }
                 } else {
                     _state.update { current ->
-                        val picked = FoodSelection(food.kind, food.id, food.name, per100, food.shareGrams)
-                        val next = current.copy(selection = picked, formError = null)
+                        val next = current.copy(selection = food, formError = null)
                         when (current.edited) {
                             PortionField.Grams -> next.copy(
-                                share = Nutrition.mirrorPortion(current.grams, food.shareGrams, fromGrams = true) ?: current.share,
+                                share = Nutrition.mirrorPortion(current.grams, unit, fromGrams = true) ?: current.share,
                             )
                             PortionField.Share -> next.copy(
-                                grams = Nutrition.mirrorPortion(current.share, food.shareGrams, fromGrams = false) ?: current.grams,
+                                grams = Nutrition.mirrorPortion(current.share, unit, fromGrams = false) ?: current.grams,
                             )
                         }
                     }
@@ -211,12 +203,6 @@ class EntryEditorViewModel(
                 }
             }
         }
-    }
-
-    private suspend fun shareUnit(entry: DiaryEntry): Double? = when (entry.foodKind) {
-        null -> null
-        FoodKind.Product -> service.getProduct(entry.foodId)?.let { Nutrition.productShareGrams(it.packageGrams) }
-        FoodKind.Recipe -> service.getRecipe(entry.foodId)?.cookedWeightGrams?.takeIf { it > 0.0 }
     }
 
     companion object {

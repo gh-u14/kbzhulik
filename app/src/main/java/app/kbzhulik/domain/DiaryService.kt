@@ -6,6 +6,15 @@ import java.time.ZoneId
 import java.util.Locale
 import java.util.UUID
 
+data class FoodSelection(
+    val kind: FoodKind,
+    val id: String,
+    val name: String,
+    val per100: Nutrients,
+    val shareGrams: Double?,
+    val details: RecipeDetails? = null,
+)
+
 data class ProductInput(
     val id: String? = null,
     val name: String,
@@ -166,6 +175,12 @@ class DiaryService(
 
     suspend fun getFoodSummary(kind: FoodKind, id: String): FoodSummary? =
         listFoodSummaries().firstOrNull { it.kind == kind && it.id == id }
+
+    private suspend fun getRecipeDetails(id: String): RecipeDetails? {
+        val recipe = store.recipe(id) ?: return null
+        val ids = recipe.ingredients.mapTo(mutableSetOf()) { it.productId }
+        return RecipeDetails(recipe, store.productsById(ids).associateBy { it.id })
+    }
 
     suspend fun getProduct(id: String): Product? = store.product(id)
 
@@ -407,7 +422,29 @@ class DiaryService(
         return entry
     }
 
-    suspend fun getEntry(id: String): DiaryEntry? = store.entry(id)?.let { foods().present(it) }
+    suspend fun getEntry(id: String): DiaryEntry? = entryForEdit(id).first
+
+    internal suspend fun entryForEdit(id: String): Pair<DiaryEntry?, FoodSelection?> {
+        val entry = store.entry(id) ?: return null to null
+        val kind = entry.foodKind ?: return entry to null
+        val food = entryFood(kind, entry.foodId, entry)
+        return Nutrition.applySource(entry, food?.name, food?.per100) to food
+    }
+
+    internal suspend fun entryFood(kind: FoodKind, id: String, fallback: DiaryEntry? = null): FoodSelection? {
+        when (kind) {
+            FoodKind.Product -> store.product(id)?.let {
+                return FoodSelection(kind, id, it.name, it.per100, Nutrition.productShareGrams(it.packageGrams))
+            }
+            FoodKind.Recipe -> getRecipeDetails(id)?.let { details ->
+                val recipe = details.recipe
+                val per100 = details.per100 ?: fallback?.per100 ?: return null
+                val unit = recipe.cookedWeightGrams.takeIf { it.isFinite() && it > 0 }
+                return FoodSelection(kind, id, recipe.name, per100, unit, details)
+            }
+        }
+        return fallback?.let { FoodSelection(kind, id, it.nameSnapshot, it.per100, null) }
+    }
 
     /** Записывает порцию, запасной снимок текущих КБЖУ и `lastUsedAt` одной транзакцией. Архивную позицию нельзя. */
     suspend fun addEntry(date: String, kind: FoodKind, foodId: String, portionGrams: Double): DiaryEntry {

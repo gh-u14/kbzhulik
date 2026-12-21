@@ -287,12 +287,17 @@ internal fun AccentSlot(visible: Boolean, color: Color, fraction: Float?, middle
 
 /** Акценты подробной записи повторяют итоги дня без прогресса по целям. */
 @Composable
-internal fun EntryNutrients(nutrients: Nutrients, modifier: Modifier = Modifier) {
+internal fun EntryNutrients(nutrients: Nutrients, modifier: Modifier = Modifier, showGrams: Boolean = false) {
+    @Composable
+    fun macro(value: Double): String {
+        val number = Format.macro(value)
+        return if (showGrams) stringResource(R.string.grams_value, number) else number
+    }
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
         EntryNutrientsCell(R.string.total_kcal, NutrientAccent.Calories, Format.kcal(nutrients.kcal))
-        EntryNutrientsCell(R.string.total_protein, NutrientAccent.Protein, Format.macro(nutrients.protein))
-        EntryNutrientsCell(R.string.total_fat, NutrientAccent.Fat, Format.macro(nutrients.fat))
-        EntryNutrientsCell(R.string.total_carbs, NutrientAccent.Carbs, Format.macro(nutrients.carbs))
+        EntryNutrientsCell(R.string.total_protein, NutrientAccent.Protein, macro(nutrients.protein))
+        EntryNutrientsCell(R.string.total_fat, NutrientAccent.Fat, macro(nutrients.fat))
+        EntryNutrientsCell(R.string.total_carbs, NutrientAccent.Carbs, macro(nutrients.carbs))
     }
 }
 
@@ -336,7 +341,7 @@ internal fun Modifier.bottomScrim(): Modifier = background(
     ),
 )
 
-/** Заголовок и прокручиваемая форма. Кнопка поверх формы остаётся у края экрана при появлении IME. */
+/** Заголовок и прокручиваемая форма. По умолчанию кнопка скрыта при открытой клавиатуре. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FlowScreen(
@@ -344,10 +349,11 @@ fun FlowScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     @StringRes formError: Int? = null,
+    keepButtonAboveIme: Boolean = false,
     bottomBar: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxSize()) {
+    Column(if (keepButtonAboveIme) modifier.fillMaxSize().imePadding() else modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(title, modifier = Modifier.semantics { heading() }) },
             navigationIcon = {
@@ -358,7 +364,7 @@ fun FlowScreen(
             windowInsets = WindowInsets(0, 0, 0, 0),
         )
         val scroll = rememberScrollState()
-        val showButton = bottomBar != null && !WindowInsets.isImeVisible
+        val showButton = bottomBar != null && (keepButtonAboveIme || !WindowInsets.isImeVisible)
         var buttonHeight by remember { mutableIntStateOf(0) }
         val spare = if (showButton) with(LocalDensity.current) { buttonHeight.toDp() } else 0.dp
         Box(Modifier.weight(1f).fillMaxWidth()) {

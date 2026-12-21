@@ -87,6 +87,94 @@ class ReturnFlowTest {
     }
 
     @Test
+    fun recipeRowsFollowPortionAndSelectionBeforeSave() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val service = DiaryService(InMemoryDiaryStore())
+            val a = service.saveProduct(ProductInput(name = "Яблоко", kcal = 52.0, protein = 1.0, fat = 2.0, carbs = 12.0))
+            val b = service.saveProduct(ProductInput(name = "Кефир", kcal = 60.0, protein = 3.0, fat = 4.0, carbs = 5.0))
+            val parts = listOf(RecipeIngredient(a, 200.0), RecipeIngredient(b, 399.5))
+            val first = service.saveRecipe(RecipeInput(name = "Первое", ingredients = parts, cookedWeightGrams = 500.0))
+            val second = service.saveRecipe(RecipeInput(name = "Второе", ingredients = parts.take(1), cookedWeightGrams = 160.0))
+            service.addEntry(date, FoodKind.Product, b, 100.0)
+            val entry = service.addEntry(date, FoodKind.Recipe, first, 125.0)
+            service.archiveFood(FoodKind.Product, a)
+            val saved = SavedStateHandle(mapOf("entryId" to entry.id))
+            val vm = EntryEditorViewModel(service, saved)
+            advanceUntilIdle()
+            fun checkRows(fraction: Double) {
+                val state = vm.state.value
+                val rows = state.ingredients
+                assertEquals(listOf("Яблоко", "Кефир"), rows.map { it.name })
+                assertEquals(listOf(200.0 * fraction, 399.5 * fraction), rows.map { it.grams })
+                assertEquals(Nutrition.scale(Nutrients(52.0, 1.0, 2.0, 12.0), 2 * fraction), rows[0].nutrients)
+                assertEquals(Nutrition.scale(Nutrients(60.0, 3.0, 4.0, 5.0), 3.995 * fraction), rows[1].nutrients)
+                val total = Nutrition.sum(rows.map { it.nutrients })
+                val preview = assertNotNull(state.preview)
+                assertEquals(total.kcal, preview.kcal, 1e-9)
+                assertEquals(total.protein, preview.protein, 1e-9)
+                assertEquals(total.fat, preview.fat, 1e-9)
+                assertEquals(total.carbs, preview.carbs, 1e-9)
+                assertEquals(60.0, state.dayBase?.kcal)
+            }
+            checkRows(0.25)
+            vm.onShare("100")
+            checkRows(1.0)
+            vm.onGrams("")
+            assertTrue(vm.state.value.ingredients.isEmpty())
+            vm.onGrams("125")
+            checkRows(0.25)
+            vm.onShare("0")
+            assertTrue(vm.state.value.ingredients.isEmpty())
+            vm.onShare("25")
+            checkRows(0.25)
+            saved[EntryEditorViewModel.KEY_PICKED] = "recipe:$second"
+            advanceUntilIdle()
+            assertEquals(50.0, vm.state.value.ingredients.single().grams)
+            assertEquals("40", vm.state.value.grams)
+            assertEquals(first, service.getEntry(entry.id)?.foodId)
+            saved[EntryEditorViewModel.KEY_PICKED] = "product:$b"
+            advanceUntilIdle()
+            assertTrue(vm.state.value.ingredients.isEmpty())
+            vm.submit()
+            advanceUntilIdle()
+            assertEquals(b, service.getEntry(entry.id)?.foodId)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun incompleteOrMissingRecipeKeepsEditableSnapshotWithoutRows() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val store = InMemoryDiaryStore()
+            val service = DiaryService(store)
+            val product = ProductInput(name = "А", kcal = 100.0, protein = 3.0, fat = 4.0, carbs = 5.0)
+            val a = service.saveProduct(product)
+            val b = service.saveProduct(product.copy(name = "Б"))
+            val parts = listOf(RecipeIngredient(a, 50.0), RecipeIngredient(b, 50.0))
+            val id = service.saveRecipe(RecipeInput(name = "Блюдо", ingredients = parts, cookedWeightGrams = 100.0))
+            val entry = service.addEntry(date, FoodKind.Recipe, id, 100.0)
+            store.deleteProduct(b)
+            for (missing in listOf(false, true)) {
+                if (missing) store.deleteRecipe(id)
+                val vm = EntryEditorViewModel(service, SavedStateHandle(mapOf("entryId" to entry.id)), false)
+                advanceUntilIdle()
+                assertTrue(vm.state.value.ingredients.isEmpty())
+                val grams = if (missing) 35.0 else 50.0
+                vm.onGrams(grams.toString())
+                assertEquals(grams, vm.state.value.preview?.kcal)
+                vm.submit()
+                advanceUntilIdle()
+                assertEquals(grams, service.getEntry(entry.id)?.portionGrams)
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun fullPortionUpdatesBothFormsWithoutSaving() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {

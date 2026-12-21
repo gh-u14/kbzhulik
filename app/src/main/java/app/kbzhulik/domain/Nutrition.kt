@@ -6,6 +6,23 @@ package app.kbzhulik.domain
 /** Какое поле порции пользователь правил последним. Сохраняются граммы. */
 enum class PortionField { Grams, Share }
 
+data class PortionIngredient(val name: String, val grams: Double, val nutrients: Nutrients)
+
+data class RecipeDetails(val recipe: Recipe, val products: Map<String, Product>) {
+    val per100 = Nutrition.recipePer100(recipe, products)
+
+    fun portionIngredients(grams: Double): List<PortionIngredient> {
+        // recipePer100 проверяет весь состав, включая наличие каждого продукта.
+        if (per100 == null) return emptyList()
+        val share = Nutrition.shareForGrams(grams, recipe.cookedWeightGrams)
+        return recipe.ingredients.map { ingredient ->
+            val product = products.getValue(ingredient.productId)
+            val mass = ingredient.grams * share
+            PortionIngredient(product.name, mass, Nutrition.portion(product.per100, mass))
+        }
+    }
+}
+
 object Nutrition {
     fun scale(value: Nutrients, factor: Double): Nutrients = Nutrients(
         kcal = value.kcal * factor,
@@ -36,11 +53,11 @@ object Nutrition {
 
     /** КБЖУ блюда на 100 г или `null`, если продукт неизвестен, масса некорректна или ингредиентов нет. */
     fun recipePer100(recipe: Recipe, products: Map<String, Product>): Nutrients? {
-        if (recipe.ingredients.isEmpty()) return null
+        if (recipe.ingredients.isEmpty() || !recipe.cookedWeightGrams.isFinite()) return null
         val parts = ArrayList<IngredientPart>(recipe.ingredients.size)
         for (ingredient in recipe.ingredients) {
             val product = products[ingredient.productId]
-            if (product == null || !(ingredient.grams > 0)) return null
+            if (product == null || !ingredient.grams.isFinite() || !(ingredient.grams > 0)) return null
             parts += IngredientPart(product.per100, ingredient.grams)
         }
         return recipe(parts, recipe.cookedWeightGrams)?.per100
