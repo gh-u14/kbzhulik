@@ -287,17 +287,12 @@ internal fun AccentSlot(visible: Boolean, color: Color, fraction: Float?, middle
 
 /** Акценты подробной записи повторяют итоги дня без прогресса по целям. */
 @Composable
-internal fun EntryNutrients(nutrients: Nutrients, modifier: Modifier = Modifier, showGrams: Boolean = false) {
-    @Composable
-    fun macro(value: Double): String {
-        val number = Format.macro(value)
-        return if (showGrams) stringResource(R.string.grams_value, number) else number
-    }
+internal fun EntryNutrients(nutrients: Nutrients, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
         EntryNutrientsCell(R.string.total_kcal, NutrientAccent.Calories, Format.kcal(nutrients.kcal))
-        EntryNutrientsCell(R.string.total_protein, NutrientAccent.Protein, macro(nutrients.protein))
-        EntryNutrientsCell(R.string.total_fat, NutrientAccent.Fat, macro(nutrients.fat))
-        EntryNutrientsCell(R.string.total_carbs, NutrientAccent.Carbs, macro(nutrients.carbs))
+        EntryNutrientsCell(R.string.total_protein, NutrientAccent.Protein, Format.macro(nutrients.protein))
+        EntryNutrientsCell(R.string.total_fat, NutrientAccent.Fat, Format.macro(nutrients.fat))
+        EntryNutrientsCell(R.string.total_carbs, NutrientAccent.Carbs, Format.macro(nutrients.carbs))
     }
 }
 
