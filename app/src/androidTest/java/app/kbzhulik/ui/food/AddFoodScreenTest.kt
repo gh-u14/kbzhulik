@@ -45,23 +45,29 @@ class AddFoodScreenTest {
     }
 
     @Test
-    fun searchStaysVisibleAndClearingRestoresRecentFoods() {
+    fun actionsCollapseAndSearchReturnsToRecentFoods() {
         val foods = (1..55).map {
             FoodSummary(FoodKind.Product, "$it", "Еда $it", false, it.toLong(), Nutrients.Zero)
         }
+        var manual = false
         var selected: FoodSummary? = null
         ui.setContent {
             KbzhulikTheme {
-                AddFoodContent(FoodListState(foods), "2026-12-20", true, {}, { selected = it }, {})
+                AddFoodContent(FoodListState(foods), "2026-12-20", true, {}, { selected = it }, {}, { manual = true })
             }
         }
         val search = ui.onNode(hasSetTextAction())
-        val top = search.getUnclippedBoundsInRoot().top
+        search.assertIsDisplayed()
         ui.onNode(hasScrollToIndexAction()).performScrollToIndex(51)
-        assertEquals(top, search.getUnclippedBoundsInRoot().top)
+        ui.onNodeWithContentDescription("Ввести КБЖУ вручную").assertIsDisplayed().performClick()
+        ui.runOnIdle { assertEquals(true, manual) }
         ui.onNodeWithText("Еда 6").performClick()
         ui.runOnIdle { assertEquals(foods[5], selected) }
-        search.performTextInput("нет совпадений")
+        ui.onNodeWithContentDescription("Поиск по словарю").assertIsDisplayed().performClick()
+        search.assertIsDisplayed().assertIsFocused().performTextInput("Еда")
+        ui.onNode(hasScrollToIndexAction()).performScrollToIndex(20)
+        ui.onNodeWithContentDescription("Поиск по словарю").performClick()
+        search.assertIsFocused().assertTextContains("Еда").performTextReplacement("нет совпадений")
         ui.onNodeWithText("Ничего не нашли", substring = true).assertIsDisplayed()
         ui.onNodeWithText("Добавить в словарь").assertDoesNotExist()
         ui.onNodeWithContentDescription("Очистить поиск").performClick()
