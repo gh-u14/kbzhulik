@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -35,9 +36,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
+import app.kbzhulik.appContainer
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
+import app.kbzhulik.domain.labels
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ErrorWithRetry
@@ -57,8 +60,9 @@ fun AddFoodScreen(
     onSelect: (FoodSummary) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val showLabels by LocalContext.current.appContainer.themePreferences.showFoodLabels.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.reload() }
-    AddFoodContent(state, date, onBack, onSelect, viewModel::reload)
+    AddFoodContent(state, date, showLabels, onBack, onSelect, viewModel::reload)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,6 +70,7 @@ fun AddFoodScreen(
 internal fun AddFoodContent(
     state: FoodListState,
     date: String,
+    showLabels: Boolean,
     onBack: () -> Unit,
     onSelect: (FoodSummary) -> Unit,
     onRetry: () -> Unit,
@@ -116,7 +121,9 @@ internal fun AddFoodContent(
                             modifier = Modifier.semantics { heading() },
                         )
                     }
-                    items(rows, key = { "${it.kind}:${it.id}" }) { food -> FoodCard(food, food.name, onSelect) }
+                    items(rows, key = { "${it.kind}:${it.id}" }) { food ->
+                        FoodCard(food, food.name, onSelect, if (showLabels) food.labels else emptySet())
+                    }
                 }
             }
         }
