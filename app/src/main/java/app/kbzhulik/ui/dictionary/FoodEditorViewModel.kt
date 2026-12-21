@@ -211,26 +211,38 @@ class FoodEditorViewModel(
 
     fun addRow() = _state.update { it.copy(rows = it.rows + newRow(), errors = it.errors - FormKeys.INGREDIENTS) }
 
-    fun removeRow(key: String) = _state.update { it.copy(rows = it.rows.filterNot { row -> row.key == key }) }
-
-    private fun updateRow(index: Int, transform: (IngredientRow) -> IngredientRow) {
-        _state.update { current ->
-            current.copy(rows = current.rows.mapIndexed { i, row -> if (i == index) transform(row) else row })
+    fun removeRow(key: String) = _state.update { current ->
+        val index = current.rows.indexOfFirst { it.key == key }
+        if (index < 0) return@update current
+        // Validation адресует поля индексами. Сдвигаем ошибки вместе со строками.
+        val errors = current.errors.toMutableMap()
+        for (i in index..current.rows.lastIndex) {
+            errors.remove(FormKeys.ingredientProduct(i))
+            errors.remove(FormKeys.ingredientGrams(i))
+            current.errors[FormKeys.ingredientProduct(i + 1)]?.let { errors[FormKeys.ingredientProduct(i)] = it }
+            current.errors[FormKeys.ingredientGrams(i + 1)]?.let { errors[FormKeys.ingredientGrams(i)] = it }
         }
-        clearError(
-            FormKeys.ingredientProduct(index),
-            FormKeys.ingredientGrams(index),
-        )
+        current.copy(rows = current.rows.filterNot { it.key == key }, errors = errors, formError = null)
     }
 
-    /** Ввод в поле поиска продукта сбрасывает прежний выбор. */
-    fun onIngredientQuery(index: Int, value: String) = updateRow(index) { it.copy(query = value, productId = "") }
+    private fun updateRow(index: Int, field: String, transform: (IngredientRow) -> IngredientRow) {
+        _state.update { current ->
+            current.copy(
+                rows = current.rows.mapIndexed { i, row -> if (i == index) transform(row) else row },
+                errors = current.errors - field,
+                formError = null,
+            )
+        }
+    }
 
-    fun onIngredientPick(index: Int, product: FoodSummary) = updateRow(index) { it.copy(productId = product.id, query = product.name) }
+    fun onIngredientQuery(index: Int, value: String) =
+        updateRow(index, FormKeys.ingredientProduct(index)) { it.copy(query = value, productId = "") }
 
-    fun onIngredientChange(index: Int) = updateRow(index) { it.copy(productId = "") }
+    fun onIngredientPick(index: Int, product: FoodSummary) =
+        updateRow(index, FormKeys.ingredientProduct(index)) { it.copy(productId = product.id, query = product.name) }
 
-    fun onIngredientGrams(index: Int, value: String) = updateRow(index) { it.copy(grams = value) }
+    fun onIngredientGrams(index: Int, value: String) =
+        updateRow(index, FormKeys.ingredientGrams(index)) { it.copy(grams = value) }
 
     fun requestArchive() = _state.update { it.copy(confirmArchive = true) }
 

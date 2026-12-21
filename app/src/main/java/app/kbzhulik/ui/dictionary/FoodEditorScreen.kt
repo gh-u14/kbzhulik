@@ -1,17 +1,29 @@
 package app.kbzhulik.ui.dictionary
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -22,45 +34,53 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
 import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.FormKeys
-import app.kbzhulik.ui.common.AppCard
-import app.kbzhulik.ui.common.AppTextField
 import app.kbzhulik.ui.common.AppIcons
+import app.kbzhulik.ui.common.AppTextField
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ConfirmDialog
 import app.kbzhulik.ui.common.DangerButton
-import app.kbzhulik.ui.common.DangerTextButton
 import app.kbzhulik.ui.common.FlowScreen
 import app.kbzhulik.ui.common.FoodRow
 import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.PrimaryButton
-import app.kbzhulik.ui.common.SearchField
 import app.kbzhulik.ui.common.SecondaryButton
 import app.kbzhulik.ui.common.messageRes
 import app.kbzhulik.ui.theme.AppSpacing
+import app.kbzhulik.ui.theme.CapsuleShape
 
 @Composable
 fun FoodEditorScreen(
@@ -271,97 +291,180 @@ private fun RecipeSection(state: FoodEditorUiState, vm: FoodEditorViewModel, err
     } else if (needsProduct) {
         Text(stringResource(R.string.need_product_first), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    state.rows.forEachIndexed { index, row ->
-        IngredientCard(
-            row = row,
-            products = state.products,
-            productError = error(FormKeys.ingredientProduct(index)),
-            gramsError = error(FormKeys.ingredientGrams(index)),
-            onQuery = { vm.onIngredientQuery(index, it) },
-            onPick = { vm.onIngredientPick(index, it) },
-            onChange = { vm.onIngredientChange(index) },
-            onGrams = { vm.onIngredientGrams(index, it) },
-            onRemove = { vm.removeRow(row.key) },
-        )
+    if (state.rows.isNotEmpty()) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                Text(stringResource(R.string.ingredient_product), Modifier.weight(1f).padding(start = 8.dp),
+                    style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.ingredient_grams), Modifier.width(MassWidth),
+                    style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                Spacer(Modifier.width(48.dp))
+            }
+            HorizontalDivider()
+            state.rows.forEachIndexed { index, row ->
+                key(row.key) {
+                    IngredientLine(
+                        row = row,
+                        products = state.products,
+                        productError = error(FormKeys.ingredientProduct(index)),
+                        gramsError = error(FormKeys.ingredientGrams(index)),
+                        onQuery = { vm.onIngredientQuery(index, it) },
+                        onPick = { vm.onIngredientPick(index, it) },
+                        onGrams = { vm.onIngredientGrams(index, it) },
+                        onRemove = { vm.removeRow(row.key) },
+                    )
+                }
+            }
+        }
     }
     ingredientsError?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
     SecondaryButton(stringResource(R.string.ingredient_add), vm::addRow)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RecipePreview(state: FoodEditorUiState) {
     var whole by rememberSaveable { mutableStateOf(true) }
     val nutrients = state.recipePreview?.let { if (whole) it.total else it.per100 }
     NutrientTotals(nutrients)
-    val options = listOf(true to R.string.recipe_scope_whole, false to R.string.recipe_scope_100)
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, (isWhole, label) ->
-            SegmentedButton(
-                selected = whole == isWhole,
-                onClick = { whole = isWhole },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size, MaterialTheme.shapes.large),
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(stringResource(label)) }
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxWidth()) {
+        Spacer(Modifier.matchParentSize().padding(vertical = 6.dp).background(colors.surfaceContainerHigh, CapsuleShape))
+        Row(Modifier.fillMaxWidth().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+            val options = listOf(true to R.string.recipe_scope_whole, false to R.string.recipe_scope_100)
+            options.forEach { (isWhole, label) ->
+                val selected = whole == isWhole
+                Box(
+                    Modifier.weight(1f)
+                        .selectable(selected, role = Role.RadioButton, onClick = { whole = isWhole })
+                        .padding(vertical = 6.dp)
+                        .background(if (selected) colors.primary else Color.Transparent, CapsuleShape)
+                        .heightIn(min = 36.dp).padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(label),
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center,
+                        color = if (selected) colors.onPrimary else colors.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }
 
+private val MassWidth = 88.dp
+
 @Composable
-private fun IngredientCard(
+private fun IngredientLine(
     row: IngredientRow,
     products: List<FoodSummary>,
     productError: Int?,
     gramsError: Int?,
     onQuery: (String) -> Unit,
     onPick: (FoodSummary) -> Unit,
-    onChange: () -> Unit,
     onGrams: (String) -> Unit,
     onRemove: () -> Unit,
 ) {
+    var searching by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
     val selected = products.firstOrNull { it.id == row.productId }
-    val needle = row.query.trim().lowercase(RU)
-    val matches = if (row.productId.isNotEmpty() || needle.isEmpty()) {
-        emptyList()
-    } else {
-        products.filter { !it.archived && it.name.lowercase(RU).contains(needle) }
-    }
-    AppCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-            Text(stringResource(R.string.ingredient_title), style = MaterialTheme.typography.titleMedium)
-            if (selected != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(selected.name, style = MaterialTheme.typography.titleSmall)
-                        if (selected.archived) {
-                            Text(stringResource(R.string.ingredient_archived), style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                    TextButton(onClick = onChange, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.edit)) }
-                }
-            } else {
-                SearchField(
-                    label = stringResource(R.string.ingredient_product),
-                    imeAction = ImeAction.Next,
-                    value = row.query,
-                    onValueChange = onQuery,
-                    errorRes = productError,
-                    hint = stringResource(R.string.ingredient_find).takeIf { row.query.isEmpty() && productError == null },
-                )
-                if (needle.isNotEmpty() && matches.isEmpty() && productError == null) {
-                    CenteredMessage(stringResource(R.string.ingredient_none), icon = AppIcons.SearchX)
-                }
-                ProductMatches(matches, onPick)
-            }
-            AppTextField(
-                label = stringResource(R.string.ingredient_grams),
-                value = row.grams,
-                onValueChange = onGrams,
-                errorRes = gramsError,
-                keyboardType = KeyboardType.Decimal,
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Column(Modifier.weight(1f).padding(end = 4.dp)) {
+            IngredientCell(
+                row.query, onQuery, R.string.ingredient_product, productError,
+                Modifier.fillMaxWidth(),
+                onSearchFocus = { searching = it },
             )
-            DangerTextButton(stringResource(R.string.ingredient_remove), onRemove)
+            if (selected?.archived == true) {
+                Text(stringResource(R.string.ingredient_archived), Modifier.padding(start = 8.dp),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
         }
+        IngredientCell(row.grams, onGrams, R.string.ingredient_grams, gramsError, Modifier.width(MassWidth), decimal = true)
+        IconButton(onClick = onRemove, modifier = Modifier.size(48.dp)) {
+            Icon(AppIcons.Trash2, stringResource(R.string.ingredient_remove),
+                modifier = Modifier.size(AppIcons.Auxiliary), tint = colors.error)
+        }
+    }
+    if (searching && row.query.isNotBlank()) {
+        val matches = remember(products, row.query) { FoodSearch.filter(products, row.query) }
+        if (matches.isEmpty() && productError == null) {
+            CenteredMessage(stringResource(R.string.ingredient_none), icon = AppIcons.SearchX)
+        }
+        key(row.query) {
+            ProductMatches(matches) {
+                onPick(it)
+                focus.clearFocus()
+            }
+        }
+    }
+}
+
+@Composable
+private fun IngredientCell(
+    value: String,
+    onChange: (String) -> Unit,
+    @StringRes label: Int,
+    @StringRes errorRes: Int?,
+    modifier: Modifier,
+    decimal: Boolean = false,
+    onSearchFocus: (Boolean) -> Unit = {},
+) {
+    val caption = stringResource(label)
+    val message = errorRes?.let { stringResource(it) }
+    val colors = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.bodyMedium
+    val requester = remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
+    Column(modifier) {
+        BasicTextField(
+            value = value,
+            onValueChange = { onChange(it.replace('\n', ' ')) },
+            modifier = Modifier.fillMaxWidth().focusRequester(requester).onFocusChanged {
+                    focused = it.isFocused
+                    onSearchFocus(focused)
+                }
+                .semantics {
+                    contentDescription = caption
+                    if (message != null) error(message)
+                },
+            singleLine = decimal,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Text,
+                imeAction = ImeAction.Next,
+            ),
+            textStyle = style.copy(color = colors.onSurface, textAlign = if (decimal) TextAlign.Center else TextAlign.Start),
+            cursorBrush = SolidColor(colors.primary),
+        ) { input ->
+            val border = when {
+                message != null -> colors.error
+                focused -> colors.primary
+                decimal || value.isBlank() -> colors.outlineVariant
+                else -> Color.Transparent
+            }
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).border(1.dp, border, MaterialTheme.shapes.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    if (!decimal && value.isEmpty() && message == null) {
+                        Text(stringResource(R.string.ingredient_find), style = style, color = colors.onSurfaceVariant)
+                    }
+                    input()
+                }
+                if (!decimal && focused && value.isNotEmpty()) {
+                    IconButton(onClick = {
+                        onChange("")
+                        requester.requestFocus()
+                    }, modifier = Modifier.size(48.dp)) {
+                        Icon(AppIcons.X, stringResource(R.string.clear_search), Modifier.size(AppIcons.Auxiliary))
+                    }
+                }
+            }
+        }
+        if (message != null) Text(message, style = MaterialTheme.typography.bodySmall, color = colors.error)
     }
 }
 
@@ -389,7 +492,6 @@ private fun ProductMatches(matches: List<FoodSummary>, onPick: (FoodSummary) -> 
     }
 }
 
-private val RU = java.util.Locale.forLanguageTag("ru")
 private val MatchRowHeight = 48.dp
 private const val MatchWindowRows = 5
 
