@@ -17,6 +17,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
@@ -28,6 +30,7 @@ import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.Nutrients
+import app.kbzhulik.ui.DiarySelectionMillis
 import app.kbzhulik.ui.LocalNavigationScrollSpare
 import app.kbzhulik.ui.theme.KbzhulikTheme
 import kotlin.test.assertEquals
@@ -109,6 +112,36 @@ class PinnedDiaryHeaderTest {
         ui.runOnIdle { assertEquals(listOf("1", "2"), repeated) }
         node(R.string.repeat_today).assertDoesNotExist()
         node(R.string.diary_body_mass).assertIsDisplayed()
+    }
+
+    @Test
+    fun selectionFadesBothRowsWithoutMovingTheList() {
+        val entry = DiaryEntry("1", date, FoodKind.Product, "1", "Рис", 100.0, Nutrients.Zero, 1, 1)
+        show(page = { DayPage(listOf(entry)) })
+        val card = ui.onNodeWithText(entry.nameSnapshot)
+        val before = card.getUnclippedBoundsInRoot()
+        val calendar = ui.onNodeWithText(DateKeys.formatNumeric(date))
+        ui.mainClock.autoAdvance = false
+        try {
+            card.performSemanticsAction(SemanticsActions.OnLongClick)
+            ui.mainClock.advanceTimeBy(DiarySelectionMillis / 2L)
+            calendar.assertExists()
+            node(R.string.repeat_today).assertExists()
+            node(R.string.diary_body_mass).assertExists()
+            node(R.string.repeat_count).assertExists()
+            assertEquals(before, card.getUnclippedBoundsInRoot())
+            ui.mainClock.advanceTimeBy(DiarySelectionMillis.toLong())
+            calendar.assertDoesNotExist()
+            card.performClick()
+            ui.mainClock.advanceTimeBy(DiarySelectionMillis / 2L)
+            calendar.assertExists()
+            node(R.string.repeat_today).assertExists()
+            assertEquals(before, card.getUnclippedBoundsInRoot())
+        } finally {
+            ui.mainClock.autoAdvance = true
+        }
+        node(R.string.repeat_today).assertDoesNotExist()
+        assertEquals(before, card.getUnclippedBoundsInRoot())
     }
 
     private fun checkScroll(compact: Boolean) {

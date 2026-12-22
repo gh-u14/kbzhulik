@@ -1,6 +1,10 @@
 package app.kbzhulik.ui.diary
 
 import androidx.activity.compose.ReportDrawnWhen
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -81,6 +85,7 @@ import app.kbzhulik.domain.GoalCondition
 import app.kbzhulik.domain.NutrientMetric
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
+import app.kbzhulik.ui.DiarySelectionMillis
 import app.kbzhulik.ui.DiaryTotalsMillis
 import app.kbzhulik.ui.DiaryLoadingDelayMillis
 import app.kbzhulik.ui.common.AppIcons
@@ -148,6 +153,22 @@ fun DiaryRoute(
     )
 }
 
+/** Меняем шапку только при входе и выходе. Правки набора сразу обновляют текущий слой. */
+@Composable
+private fun SelectionHeader(
+    selected: List<DiaryEntry>,
+    content: @Composable (List<DiaryEntry>) -> Unit,
+) {
+    AnimatedContent(
+        targetState = selected,
+        contentKey = { it.isNotEmpty() },
+        transitionSpec = {
+            (fadeIn(tween(DiarySelectionMillis)) togetherWith fadeOut(tween(DiarySelectionMillis))).using(null)
+        },
+        label = "DiarySelection",
+    ) { entries -> content(entries) }
+}
+
 @Composable
 fun DiaryScreen(
     state: DiaryUiState,
@@ -194,63 +215,65 @@ fun DiaryScreen(
         }
         // Касание 48 dp добавляет слой ввода, а не высота ряда: иначе капсула снова стала бы 48 dp.
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
-                    .padding(start = AppSpacing.screen, end = AppSpacing.screen, top = AppSpacing.screen, bottom = DiaryItemGap),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (selecting) {
-                    IconButton(onClick = { selection = emptyList() }) {
-                        Icon(AppIcons.X, stringResource(R.string.cancel))
-                    }
-                    PrimaryButton(
-                        stringResource(R.string.repeat_today),
-                        {
-                            if (!slider.animating) {
-                                selection = emptyList()
-                                onRepeat(selected.map { it.id })
-                            }
-                        },
-                        modifier = Modifier.weight(1f).height(rowHeight),
-                        compact = true,
-                    )
-                    return@Row
-                }
-                IconButton(onClick = { if (!slider.animating) onStatistics() }) {
-                    Icon(AppIcons.ChartColumn, contentDescription = stringResource(R.string.diary_statistics))
-                }
-                IconButton(onClick = { slider.go(DateKeys.shift(state.date, -1)) }) {
-                    Icon(AppIcons.ChevronLeft, contentDescription = stringResource(R.string.diary_prev_day))
-                }
-                OutlinedButton(
-                    onClick = { if (!slider.animating) showPicker = true },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(rowHeight)
-                        .semantics { heading() },
-                    shape = CapsuleShape,
-                    contentPadding = PaddingValues(horizontal = 6.dp),
+            SelectionHeader(selected) { activeSelection ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
+                        .padding(start = AppSpacing.screen, end = AppSpacing.screen, top = AppSpacing.screen, bottom = DiaryItemGap),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        DateKeys.formatNumeric(state.date),
-                        style = dateStyle,
-                        autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = dateStyle.fontSize),
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
+                    if (activeSelection.isNotEmpty()) {
+                        IconButton(onClick = { selection = emptyList() }) {
+                            Icon(AppIcons.X, stringResource(R.string.cancel))
+                        }
+                        PrimaryButton(
+                            stringResource(R.string.repeat_today),
+                            {
+                                if (selecting && !slider.animating) {
+                                    selection = emptyList()
+                                    onRepeat(activeSelection.map { it.id })
+                                }
+                            },
+                            modifier = Modifier.weight(1f).height(rowHeight),
+                            compact = true,
+                        )
+                        return@Row
+                    }
+                    IconButton(onClick = { if (!selecting && !slider.animating) onStatistics() }) {
+                        Icon(AppIcons.ChartColumn, contentDescription = stringResource(R.string.diary_statistics))
+                    }
+                    IconButton(onClick = { if (!selecting) slider.go(DateKeys.shift(state.date, -1)) }) {
+                        Icon(AppIcons.ChevronLeft, contentDescription = stringResource(R.string.diary_prev_day))
+                    }
+                    OutlinedButton(
+                        onClick = { if (!selecting && !slider.animating) showPicker = true },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(rowHeight)
+                            .semantics { heading() },
+                        shape = CapsuleShape,
+                        contentPadding = PaddingValues(horizontal = 6.dp),
+                    ) {
+                        Text(
+                            DateKeys.formatNumeric(state.date),
+                            style = dateStyle,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = dateStyle.fontSize),
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    IconButton(onClick = { if (!selecting) slider.go(DateKeys.shift(state.date, 1)) }) {
+                        Icon(AppIcons.ChevronRight, contentDescription = stringResource(R.string.diary_next_day))
+                    }
+                    TodaySquare(
+                        day = DateKeys.dayOfMonth(state.today),
+                        enabled = state.date != state.today,
+                        onClick = { if (!selecting) slider.go(DateKeys.today()) },
                     )
                 }
-                IconButton(onClick = { slider.go(DateKeys.shift(state.date, 1)) }) {
-                    Icon(AppIcons.ChevronRight, contentDescription = stringResource(R.string.diary_next_day))
-                }
-                TodaySquare(
-                    day = DateKeys.dayOfMonth(state.today),
-                    enabled = state.date != state.today,
-                    onClick = { slider.go(DateKeys.today()) },
-                )
             }
         }
     }) { dateHeight ->
@@ -277,25 +300,28 @@ fun DiaryScreen(
                 header = {
                     Box(Modifier.fillMaxWidth().padding(top = dateHeight).padding(horizontal = AppSpacing.screen)) {
                         if (page != null && !page.loadFailed) {
-                            val selectionHere = selecting && date == state.date
-                            val shown = if (selectionHere) selected else page.entries
-                            val totals = remember(shown) { Nutrition.summarize(shown) }
-                            val statuses = remember(shown, page.goals, state.today, date, goalSigns, selectionHere) {
-                                if (!goalSigns || selectionHere) null else page.goals.mapValues { (metric, condition) ->
-                                    GoalAssessment.status(condition, metric.valueIn(totals), page.entries.isNotEmpty(), date < state.today)
+                            SelectionHeader(if (date == state.date) selected else emptyList()) { activeSelection ->
+                                val selectionHere = activeSelection.isNotEmpty()
+                                val shown = if (selectionHere) activeSelection else page.entries
+                                val totals = remember(shown) { Nutrition.summarize(shown) }
+                                val statuses = remember(shown, page.goals, state.today, date, goalSigns, selectionHere) {
+                                    if (!goalSigns || selectionHere) null else page.goals.mapValues { (metric, condition) ->
+                                        GoalAssessment.status(condition, metric.valueIn(totals), page.entries.isNotEmpty(), date < state.today)
+                                    }
                                 }
+                                DayTotalsRow(
+                                    nutrients = totals,
+                                    statuses = statuses,
+                                    selectionCount = activeSelection.size.takeIf { selectionHere },
+                                    goals = if (goalLines && !selectionHere) page.goals else emptyMap(),
+                                    animateTotals = !selectionHere && page.animateTotals && date == state.date && slider.target == date,
+                                    weightKg = page.storedWeightKg,
+                                    weightErrorRes = page.weightError,
+                                    onPickWeight = onPickWeight,
+                                    selectionActive = selecting,
+                                    onNutrientsClick = { if (!selecting && !slider.animating) onGoals(date) },
+                                )
                             }
-                            DayTotalsRow(
-                                nutrients = totals,
-                                statuses = statuses,
-                                selectionCount = selected.size.takeIf { selectionHere },
-                                goals = if (goalLines && !selectionHere) page.goals else emptyMap(),
-                                animateTotals = !selectionHere && page.animateTotals && date == state.date && slider.target == date,
-                                weightKg = page.storedWeightKg,
-                                weightErrorRes = page.weightError,
-                                onPickWeight = onPickWeight,
-                                onNutrientsClick = { if (!slider.animating) onGoals(date) },
-                            )
                         }
                     }
                 },
@@ -457,6 +483,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
  */
 @Composable
 private fun DayTotalsRow(
+    selectionActive: Boolean,
     selectionCount: Int?,
     statuses: Map<NutrientMetric, GoalStatus>?,
     goals: Map<NutrientMetric, GoalCondition>,
@@ -471,7 +498,7 @@ private fun DayTotalsRow(
     Column(Modifier.fillMaxWidth().padding(bottom = PinnedSummaryGap)) {
         DaySummary(
             nutrients, weightKg, selectionCount = selectionCount,
-            onWeightClick = if (selectionCount == null) ({ open = true }) else null,
+            onWeightClick = if (selectionCount == null && !selectionActive) ({ open = true }) else null,
             onNutrientsClick = onNutrientsClick.takeIf { selectionCount == null },
             goals = goals,
             statuses = statuses,
