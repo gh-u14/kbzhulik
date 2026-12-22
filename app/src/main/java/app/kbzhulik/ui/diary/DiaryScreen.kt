@@ -156,17 +156,17 @@ fun DiaryRoute(
 /** Меняем шапку только при входе и выходе. Правки набора сразу обновляют текущий слой. */
 @Composable
 private fun SelectionHeader(
-    selected: List<DiaryEntry>,
-    content: @Composable (List<DiaryEntry>) -> Unit,
+    count: Int?,
+    content: @Composable (Int?) -> Unit,
 ) {
     AnimatedContent(
-        targetState = selected,
-        contentKey = { it.isNotEmpty() },
+        targetState = count,
+        contentKey = { it != null },
         transitionSpec = {
             (fadeIn(tween(DiarySelectionMillis)) togetherWith fadeOut(tween(DiarySelectionMillis))).using(null)
         },
         label = "DiarySelection",
-    ) { entries -> content(entries) }
+    ) { value -> content(value) }
 }
 
 @Composable
@@ -197,7 +197,8 @@ fun DiaryScreen(
         entries.filter { it.id in ids }
     }
     val selectedIds = remember(selected) { selected.map { it.id }.toSet() }
-    val selecting = selected.isNotEmpty()
+    val selectionCount = selected.size.takeIf { it > 0 }
+    val selecting = selectionCount != null
     BackHandler(enabled = selecting) { selection = emptyList() }
     var showPicker by rememberSaveable { mutableStateOf(false) }
     val slider = rememberDaySlider(state.date, onPrepare, onPickDate)
@@ -215,7 +216,7 @@ fun DiaryScreen(
         }
         // Касание 48 dp добавляет слой ввода, а не высота ряда: иначе капсула снова стала бы 48 dp.
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-            SelectionHeader(selected) { activeSelection ->
+            SelectionHeader(selectionCount) { count ->
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -223,7 +224,7 @@ fun DiaryScreen(
                         .padding(start = AppSpacing.screen, end = AppSpacing.screen, top = AppSpacing.screen, bottom = DiaryItemGap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (activeSelection.isNotEmpty()) {
+                    if (count != null) {
                         IconButton(onClick = { selection = emptyList() }) {
                             Icon(AppIcons.X, stringResource(R.string.cancel))
                         }
@@ -232,7 +233,7 @@ fun DiaryScreen(
                             {
                                 if (selecting && !slider.animating) {
                                     selection = emptyList()
-                                    onRepeat(activeSelection.map { it.id })
+                                    onRepeat(selected.map { it.id })
                                 }
                             },
                             modifier = Modifier.weight(1f).height(rowHeight),
@@ -300,28 +301,25 @@ fun DiaryScreen(
                 header = {
                     Box(Modifier.fillMaxWidth().padding(top = dateHeight).padding(horizontal = AppSpacing.screen)) {
                         if (page != null && !page.loadFailed) {
-                            SelectionHeader(if (date == state.date) selected else emptyList()) { activeSelection ->
-                                val selectionHere = activeSelection.isNotEmpty()
-                                val shown = if (selectionHere) activeSelection else page.entries
-                                val totals = remember(shown) { Nutrition.summarize(shown) }
-                                val statuses = remember(shown, page.goals, state.today, date, goalSigns, selectionHere) {
-                                    if (!goalSigns || selectionHere) null else page.goals.mapValues { (metric, condition) ->
-                                        GoalAssessment.status(condition, metric.valueIn(totals), page.entries.isNotEmpty(), date < state.today)
-                                    }
+                            val selectionHere = selecting && date == state.date
+                            val shown = if (selectionHere) selected else page.entries
+                            val totals = remember(shown) { Nutrition.summarize(shown) }
+                            val statuses = remember(shown, page.goals, state.today, date, goalSigns, selectionHere) {
+                                if (!goalSigns || selectionHere) null else page.goals.mapValues { (metric, condition) ->
+                                    GoalAssessment.status(condition, metric.valueIn(totals), page.entries.isNotEmpty(), date < state.today)
                                 }
-                                DayTotalsRow(
-                                    nutrients = totals,
-                                    statuses = statuses,
-                                    selectionCount = activeSelection.size.takeIf { selectionHere },
-                                    goals = if (goalLines && !selectionHere) page.goals else emptyMap(),
-                                    animateTotals = !selectionHere && page.animateTotals && date == state.date && slider.target == date,
-                                    weightKg = page.storedWeightKg,
-                                    weightErrorRes = page.weightError,
-                                    onPickWeight = onPickWeight,
-                                    selectionActive = selecting,
-                                    onNutrientsClick = { if (!selecting && !slider.animating) onGoals(date) },
-                                )
                             }
+                            DayTotalsRow(
+                                nutrients = totals,
+                                statuses = statuses,
+                                selectionCount = selectionCount.takeIf { selectionHere },
+                                goals = if (goalLines && !selectionHere) page.goals else emptyMap(),
+                                animateTotals = page.animateTotals && date == state.date && slider.target == date,
+                                weightKg = page.storedWeightKg,
+                                weightErrorRes = page.weightError,
+                                onPickWeight = onPickWeight,
+                                onNutrientsClick = { if (!selecting && !slider.animating) onGoals(date) },
+                            )
                         }
                     }
                 },
@@ -483,7 +481,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
  */
 @Composable
 private fun DayTotalsRow(
-    selectionActive: Boolean,
     selectionCount: Int?,
     statuses: Map<NutrientMetric, GoalStatus>?,
     goals: Map<NutrientMetric, GoalCondition>,
@@ -498,11 +495,11 @@ private fun DayTotalsRow(
     Column(Modifier.fillMaxWidth().padding(bottom = PinnedSummaryGap)) {
         DaySummary(
             nutrients, weightKg, selectionCount = selectionCount,
-            onWeightClick = if (selectionCount == null && !selectionActive) ({ open = true }) else null,
+            onWeightClick = if (selectionCount == null) ({ open = true }) else null,
             onNutrientsClick = onNutrientsClick.takeIf { selectionCount == null },
             goals = goals,
             statuses = statuses,
-            displayed = displayedTotals(nutrients, animateTotals),
+            displayed = displayedTotals(nutrients, animateTotals, selectionCount != null),
         )
         weightErrorRes?.let { error ->
             Text(
@@ -527,18 +524,23 @@ private fun DayTotalsRow(
 
 // DayPages задаёт ключ даты. Новая композиция сразу получает точный итог.
 @Composable
-private fun displayedTotals(target: Nutrients, enabled: Boolean): Nutrients {
+internal fun displayedTotals(target: Nutrients, enabled: Boolean, selecting: Boolean): Nutrients {
     var visible by remember { mutableStateOf(target) }
-    LaunchedEffect(target, enabled) {
-        if (enabled && visible != target) {
+    // При снятии последней отметки плавно возвращаемся к итогу дня.
+    var selectionMotion by remember { mutableStateOf(false) }
+    val animateChange = enabled || selecting || selectionMotion
+    LaunchedEffect(target, enabled, selecting) {
+        if (selecting) selectionMotion = true
+        if (animateChange && visible != target) {
             val start = visible
             animate(0f, 1f, animationSpec = tween(DiaryTotalsMillis)) { fraction, _ ->
                 visible = interpolateTotals(start, target, fraction)
             }
         }
         visible = target
+        selectionMotion = selecting
     }
-    return if (enabled) visible else target
+    return if (animateChange) visible else target
 }
 
 internal fun interpolateTotals(start: Nutrients, end: Nutrients, fraction: Float): Nutrients {
@@ -578,17 +580,19 @@ internal fun DaySummary(
             val shape = MaterialTheme.shapes.small
             val colors = CardDefaults.cardColors(containerColor = chip)
             val cell = Modifier.width(cellWidth).heightIn(min = 48.dp).semantics(mergeDescendants = true) {}
-            val mass: @Composable () -> Unit = {
-                SummaryCellText(
-                    if (selectionCount == null) R.string.diary_body_mass else R.string.repeat_count,
-                    selectionCount?.toString() ?: weightKg?.let(Format::inputNumber) ?: stringResource(R.string.value_unavailable),
-                    if (selectionCount == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
-                )
-            }
-            if (onWeightClick == null) {
-                Card(modifier = cell, shape = shape, colors = colors) { mass() }
-            } else {
-                Card(onClick = onWeightClick, modifier = cell, shape = shape, colors = colors) { mass() }
+            SelectionHeader(selectionCount) { count ->
+                val mass: @Composable () -> Unit = {
+                    SummaryCellText(
+                        if (count == null) R.string.diary_body_mass else R.string.repeat_count,
+                        count?.toString() ?: weightKg?.let(Format::inputNumber) ?: stringResource(R.string.value_unavailable),
+                        if (count == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
+                    )
+                }
+                if (onWeightClick == null || count != null) {
+                    Card(modifier = cell, shape = shape, colors = colors) { mass() }
+                } else {
+                    Card(onClick = onWeightClick, modifier = cell, shape = shape, colors = colors) { mass() }
+                }
             }
         }
     }

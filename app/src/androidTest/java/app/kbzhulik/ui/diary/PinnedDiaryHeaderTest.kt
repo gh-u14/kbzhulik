@@ -3,6 +3,7 @@ package app.kbzhulik.ui.diary
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -31,6 +32,7 @@ import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.ui.DiarySelectionMillis
+import app.kbzhulik.ui.DiaryTotalsMillis
 import app.kbzhulik.ui.LocalNavigationScrollSpare
 import app.kbzhulik.ui.theme.KbzhulikTheme
 import kotlin.test.assertEquals
@@ -142,6 +144,40 @@ class PinnedDiaryHeaderTest {
         }
         node(R.string.repeat_today).assertDoesNotExist()
         assertEquals(before, card.getUnclippedBoundsInRoot())
+    }
+
+    @Test
+    fun selectionAndFoodChangesUseTheSameFrames() {
+        val day = Nutrients(1300.0, 85.0, 45.0, 140.0)
+        val first = Nutrients(250.0, 10.0, 4.0, 30.0)
+        val second = Nutrients(850.0, 50.0, 30.0, 90.0)
+        var selection by mutableStateOf<Nutrients?>(null)
+        var selectedFrame = day
+        var foodFrame = day
+        ui.setContent {
+            val target = selection ?: day
+            val selected = displayedTotals(target, enabled = false, selecting = selection != null)
+            val added = displayedTotals(target, enabled = true, selecting = false)
+            SideEffect {
+                selectedFrame = selected
+                foodFrame = added
+            }
+        }
+        ui.mainClock.autoAdvance = false
+        try {
+            for (value in listOf(first, second, null)) {
+                ui.runOnIdle { selection = value }
+                ui.mainClock.advanceTimeBy(DiaryTotalsMillis / 2L)
+                ui.runOnIdle {
+                    assertEquals(foodFrame, selectedFrame)
+                    assertTrue(selectedFrame != (value ?: day))
+                }
+            }
+            ui.mainClock.advanceTimeBy(DiaryTotalsMillis.toLong())
+            ui.runOnIdle { assertEquals(day, selectedFrame) }
+        } finally {
+            ui.mainClock.autoAdvance = true
+        }
     }
 
     private fun checkScroll(compact: Boolean) {
