@@ -51,6 +51,7 @@ internal fun EntryCard(
     manual: Boolean = false,
     onSelect: (() -> Unit)? = null,
     isSelected: Boolean = false,
+    onStatistics: (() -> Unit)? = null,
 ) {
     val highlight = if (isSelected) Modifier.border(
         2.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large,
@@ -69,7 +70,7 @@ internal fun EntryCard(
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.related),
             ) {
                 Row(
-                    Modifier.padding(end = 32.dp),
+                    Modifier.padding(end = if (onStatistics != null) 80.dp else 32.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -96,6 +97,17 @@ internal fun EntryCard(
                 )
             }
             val corner = Modifier.align(Alignment.TopEnd).size(48.dp)
+            if (onStatistics != null) {
+                IconButton(
+                    onClick = onStatistics,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(end = 48.dp).size(48.dp),
+                ) {
+                    Icon(
+                        AppIcons.ChartColumn, stringResource(R.string.food_stats_open, name),
+                        Modifier.size(AppIcons.Auxiliary), tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             if (isSelected) {
                 Box(corner, contentAlignment = Alignment.Center) {
                     Icon(AppIcons.GoalMet, null, tint = MaterialTheme.colorScheme.primary)

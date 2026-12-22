@@ -414,6 +414,43 @@ class DiaryService(
         }
     }
 
+    internal suspend fun loadFoodStatistics(
+        kind: FoodKind,
+        id: String,
+        selection: StatisticsSelection,
+        includeRecipes: Boolean,
+        today: String = localToday(),
+    ): FoodStatistics = store.transaction {
+        val start = selection.dates.start
+        val end = minOf(selection.dates.endInclusive, DateKeys.parse(today) ?: throw DomainException(DomainError.InvalidDate))
+        val current = foods()
+        val product = current.products[id].takeIf { kind == FoodKind.Product }
+        val recipe = current.recipes[id].takeIf { kind == FoodKind.Recipe }
+        val details = mutableMapOf<String, RecipeDetails>()
+        val entries = if (end < start) emptyList() else store.entriesBetween(DateKeys.format(start), DateKeys.format(end))
+        val direct = entries.filter { it.manual == null && it.foodKind == kind && it.foodId == id }
+        val name = product?.name ?: recipe?.name ?: direct.firstOrNull()?.nameSnapshot
+            ?: throw DomainException(DomainError.FoodNotFound)
+        val masses = direct.map { it.date to it.portionGrams }.toMutableList()
+        if (includeRecipes && product != null) {
+            for (entry in entries) {
+                if (entry.foodKind != FoodKind.Recipe || entry.manual != null) continue
+                val source = current.recipes[entry.foodId] ?: continue
+                val composition = details.getOrPut(source.id) { RecipeDetails(source, current.products) }
+                val grams = composition.productPortions(entry.portionGrams)[id] ?: continue
+                masses += entry.date to grams
+            }
+        }
+        val per100 = product?.per100 ?: recipe?.let { Nutrition.recipePer100(it, current.products) }
+        val history = masses.groupBy({ it.first }, { it.second }).toSortedMap(reverseOrder()).map { (date, values) ->
+            val grams = values.sum()
+            val nutrients = per100?.let { Nutrition.portion(it, grams) }
+                ?: Nutrition.summarize(direct.filter { it.date == date })
+            FoodDay(requireNotNull(DateKeys.parse(date)), values.size, grams, nutrients)
+        }
+        FoodStatistics(name, start, (start..end).calendarDays().coerceAtLeast(0).toInt(), history)
+    }
+
     suspend fun loadDay(date: String): DayData {
         val entries = store.entriesOn(date)
         val current = foodsFor(entries)

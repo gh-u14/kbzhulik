@@ -354,7 +354,7 @@ private fun <T> FoodRanking(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SummaryRow(label: String, value: String) {
+internal fun SummaryRow(label: String, value: String) {
     FlowRow(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.SpaceBetween,

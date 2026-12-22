@@ -113,6 +113,7 @@ fun DictionaryScreen(
     onOpen: (FoodSummary) -> Unit,
     onCopy: (FoodSummary) -> Unit,
     onOpenArchive: () -> Unit,
+    onStatistics: (FoodSummary) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val showLabels by LocalContext.current.appContainer.themePreferences.showFoodLabels.collectAsStateWithLifecycle()
@@ -121,7 +122,7 @@ fun DictionaryScreen(
 
     DictionaryContent(
         state, showLabels, viewModel::selectType, viewModel::selectClasses, viewModel::reload,
-        onNew, onOpen, onCopy, onOpenArchive,
+        onNew, onOpen, onCopy, onOpenArchive, onStatistics,
     )
 }
 
@@ -137,6 +138,7 @@ internal fun DictionaryContent(
     onOpen: (FoodSummary) -> Unit,
     onCopy: (FoodSummary) -> Unit,
     onOpenArchive: () -> Unit,
+    onStatistics: (FoodSummary) -> Unit = {},
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val filter = state.type
@@ -251,9 +253,12 @@ internal fun DictionaryContent(
                         FoodCard(
                             food, foodDisplayName(food), onOpen, if (showLabels) food.labels else emptySet(),
                             onLongClick = { expanded = true },
-                            onLongClickLabel = copyLabel,
+                            onLongClickLabel = stringResource(R.string.food_actions),
                         )
-                        CopyMenu(copyLabel, expanded, onDismiss = { expanded = false }) {
+                        FoodMenu(copyLabel, expanded, onDismiss = { expanded = false }, onStatistics = {
+                            expanded = false
+                            onStatistics(food)
+                        }) {
                             expanded = false
                             onCopy(food)
                         }
@@ -424,7 +429,7 @@ private fun CompactDictionaryHeader(
 }
 
 @Composable
-private fun CopyMenu(label: String, expanded: Boolean, onDismiss: () -> Unit, onCopy: () -> Unit) {
+private fun FoodMenu(label: String, expanded: Boolean, onDismiss: () -> Unit, onStatistics: () -> Unit, onCopy: () -> Unit) {
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
@@ -433,16 +438,21 @@ private fun CopyMenu(label: String, expanded: Boolean, onDismiss: () -> Unit, on
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
-        Button(
-            onClick = onCopy,
-            modifier = Modifier.padding(horizontal = 8.dp).heightIn(min = CapsuleButtonHeight),
-            shape = CapsuleShape,
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
-        ) {
-            Icon(AppIcons.Copy, contentDescription = null, modifier = Modifier.size(AppIcons.Small))
-            Spacer(Modifier.size(8.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge)
+        listOf(
+            Triple(label, AppIcons.Copy, onCopy),
+            Triple(stringResource(R.string.diary_statistics), AppIcons.ChartColumn, onStatistics),
+        ).forEach { (text, icon, action) ->
+            Button(
+                onClick = action,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp).heightIn(min = CapsuleButtonHeight),
+                shape = CapsuleShape,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
+            ) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(AppIcons.Small))
+                Spacer(Modifier.size(8.dp))
+                Text(text, style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
 }

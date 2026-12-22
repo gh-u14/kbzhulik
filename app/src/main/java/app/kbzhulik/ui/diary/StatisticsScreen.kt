@@ -199,7 +199,7 @@ internal fun StatisticsScreen(
 }
 
 @Composable
-private fun PeriodSelector(
+internal fun PeriodSelector(
     window: StatisticsSelection,
     today: LocalDate,
     select: (StatisticsPeriod) -> Unit,

@@ -49,11 +49,12 @@ class DictionaryScreenTest {
         val food = FoodSummary(FoodKind.Product, "1", "Молоко", false, null, Nutrients.Zero)
         val opened = mutableListOf<FoodSummary>()
         val copied = mutableListOf<FoodSummary>()
+        val stats = mutableListOf<FoodSummary>()
         ui.setContent {
             KbzhulikTheme {
                 DictionaryContent(
                     FoodListState(listOf(food)), false, {}, {}, {}, {},
-                    onOpen = { opened.add(it) }, onCopy = { copied.add(it) }, onOpenArchive = {},
+                    onStatistics = { stats.add(it) }, onOpen = { opened.add(it) }, onCopy = { copied.add(it) }, onOpenArchive = {},
                 )
             }
         }
@@ -67,6 +68,12 @@ class DictionaryScreenTest {
         }
         ui.onNodeWithText("Копировать").performClick()
         ui.onNodeWithText("Копировать").assertDoesNotExist()
-        ui.runOnIdle { org.junit.Assert.assertEquals(listOf(food), copied) }
+        card.performTouchInput { longClick() }
+        ui.onNodeWithText("Статистика").performClick()
+        ui.runOnIdle {
+            org.junit.Assert.assertEquals(listOf(food), copied)
+            org.junit.Assert.assertEquals(listOf(food), opened)
+            org.junit.Assert.assertEquals(listOf(food), stats)
+        }
     }
 }

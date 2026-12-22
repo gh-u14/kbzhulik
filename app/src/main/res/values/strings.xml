@@ -473,4 +473,16 @@
   <string name="manual_warning">Калорийность расходится</string>
   <string name="manual_difference">Указано %1$s ккал, по БЖУ получается %2$s ккал. Сохранить введённые значения?</string>
   <string name="manual_fix">Исправить</string>
+  <string name="food_actions">Действия с позицией</string>
+  <string name="food_stats_open">Статистика · %s</string>
+  <string name="food_stats_direct">Отдельно</string>
+  <string name="food_stats_recipes">Включая блюда</string>
+  <string name="food_stats_history">История</string>
+  <string name="food_stats_date">Дата</string>
+  <string name="food_stats_count">Порций</string>
+  <string name="food_stats_days">Дней употребления</string>
+  <string name="food_stats_ratio">%1$d из %2$d</string>
+  <string name="food_stats_total">Общая масса</string>
+  <string name="food_stats_average">Средняя порция</string>
+  <string name="food_stats_last">Последний раз</string>
 </resources>

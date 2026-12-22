@@ -87,6 +87,29 @@ class FoodLabelsTest {
     }
 
     @Test
+    fun statisticsButtonIsIndependentInBothCardLayouts() {
+        var compact by mutableStateOf(true)
+        var opens = 0
+        val name = "Запеканка с орехами, сухофруктами и шоколадной глазурью"
+        ui.setContent {
+            KbzhulikTheme {
+                Box(Modifier.width(280.dp)) {
+                    EntryCard(
+                        name, 100.0, Nutrients.Zero, compact,
+                        onEdit = { error("edit") }, onDelete = { error("delete") },
+                        onSelect = { error("select") }, onStatistics = { opens++ },
+                    )
+                }
+            }
+        }
+        for (layout in listOf(true, false)) {
+            ui.runOnIdle { compact = layout }
+            ui.onNodeWithContentDescription("Статистика · $name").assertIsDisplayed().performClick()
+        }
+        ui.runOnIdle { assertEquals(2, opens) }
+    }
+
+    @Test
     fun compactCardFitsThreeLinesAtLargeFontScale() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val short = "Рис"

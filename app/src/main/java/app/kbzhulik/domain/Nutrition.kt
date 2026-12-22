@@ -6,7 +6,7 @@ package app.kbzhulik.domain
 /** Какое поле порции пользователь правил последним. Сохраняются граммы. */
 enum class PortionField { Grams, Share }
 
-data class PortionIngredient(val name: String, val grams: Double, val nutrients: Nutrients)
+data class PortionIngredient(val productId: String, val name: String, val grams: Double, val nutrients: Nutrients)
 
 data class RecipeDetails(val recipe: Recipe, val products: Map<String, Product>) {
     val per100 = Nutrition.recipePer100(recipe, products)
@@ -18,7 +18,7 @@ data class RecipeDetails(val recipe: Recipe, val products: Map<String, Product>)
         return recipe.ingredients.map { ingredient ->
             val product = products.getValue(ingredient.productId)
             val mass = ingredient.grams * share
-            PortionIngredient(product.name, mass, Nutrition.portion(product.per100, mass))
+            PortionIngredient(product.id, product.name, mass, Nutrition.portion(product.per100, mass))
         }
     }
 }
