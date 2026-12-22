@@ -8,6 +8,8 @@ import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FormKeys
 import app.kbzhulik.domain.InMemoryDiaryStore
 import app.kbzhulik.domain.ProductInput
+import app.kbzhulik.domain.RecipeIngredient
+import app.kbzhulik.domain.RecipeInput
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -86,6 +88,81 @@ class FoodEditorTest {
             vm.removeRow(rows.first().key)
             assertTrue(vm.state.value.rows.isEmpty())
             assertEquals(setOf(FormKeys.NAME), vm.state.value.errors.keys)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    private fun copyEditor(service: DiaryService, kind: FoodKind, id: String) =
+        FoodEditorViewModel(service, SavedStateHandle(mapOf("kind" to kind.json, "copyFrom" to id)))
+
+    @Test
+    fun productCopyRequiresFreeNameAndStartsWithoutHistory() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val service = DiaryService(InMemoryDiaryStore())
+            val kind = FoodKind.Product
+            val name = "Очень длинное название ".repeat(20).trim()
+            val id = service.saveProduct(ProductInput(null, name, 150.0, 5.12345678, 4.0, 20.0, 250.5, listOf("Тег", "Ещё")))
+            val entry = service.addEntry("2026-12-20", kind, id, 42.0)
+            val original = service.getProduct(id)!!
+            copyEditor(service, kind, id).onName("Несохранённая копия")
+            assertEquals(1, service.listFoodSummaries().size)
+            val vm = copyEditor(service, kind, id)
+            assertEquals(null, vm.state.value.existingId)
+            assertEquals(name, vm.state.value.name)
+            assertEquals("150", vm.state.value.kcal)
+            vm.submit()
+            assertEquals(FieldError.NameTaken, vm.state.value.errors[FormKeys.NAME])
+            assertEquals(1, service.listFoodSummaries().size)
+            vm.onName("Вариант")
+            vm.onKcal("175")
+            vm.submit()
+            val newId = (vm.state.value.result as FoodEditorResult.Saved).id
+            val copy = service.getProduct(newId)!!
+            assertTrue(id != newId)
+            assertEquals(original.copy(id = newId, name = "Вариант", kcal = 175.0, lastUsedAt = null,
+                createdAt = copy.createdAt, updatedAt = copy.updatedAt), copy)
+            assertEquals(null, service.lastPortionGrams(kind, newId))
+            assertEquals(original, service.getProduct(id))
+            assertEquals(entry, service.entryForEdit(entry.id).first)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun recipeCopyPreservesOrderedReferencesIncludingArchivedProduct() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            val service = DiaryService(InMemoryDiaryStore())
+            val kind = FoodKind.Recipe
+            val base = ProductInput(null, "Молоко", 60.0, 3.0, 3.0, 5.0)
+            val milk = service.saveProduct(base)
+            val cheese = service.saveProduct(base.copy(name = "Сыр"))
+            val parts = listOf(RecipeIngredient(cheese, 10.12345678), RecipeIngredient(milk, 100.0))
+            val id = service.saveRecipe(RecipeInput(null, "Соус", parts, parts.sumOf { it.grams }, listOf("Обед")))
+            service.archiveFood(FoodKind.Product, cheese)
+            val entry = service.addEntry("2026-12-20", kind, id, 50.0)
+            val original = service.getRecipe(id)!!
+            val vm = copyEditor(service, kind, id)
+            assertEquals("Соус", vm.state.value.name)
+            assertEquals(listOf("Сыр", "Молоко"), vm.state.value.rows.map { it.query })
+            assertEquals("100", vm.state.value.rows.last().grams)
+            vm.onName("Второй соус")
+            vm.onIngredientGrams(1, "80,5")
+            assertEquals(3, service.listFoodSummaries().size)
+            vm.submit()
+            val newId = (vm.state.value.result as FoodEditorResult.Saved).id
+            val copy = service.getRecipe(newId)!!
+            assertTrue(id != newId)
+            assertEquals(listOf(parts.first(), RecipeIngredient(milk, 80.5)), copy.ingredients)
+            assertEquals(original.tags, copy.tags)
+            assertEquals(null, copy.lastUsedAt)
+            assertEquals(null, service.lastPortionGrams(kind, newId))
+            assertTrue(service.getProduct(cheese)!!.archived)
+            assertEquals(original, service.getRecipe(id))
+            assertEquals(entry, service.entryForEdit(entry.id).first)
         } finally {
             Dispatchers.resetMain()
         }

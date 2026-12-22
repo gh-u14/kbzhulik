@@ -85,20 +85,26 @@ data class FoodEditorUiState(
 
 /**
  * Создание и правка продукта или блюда.
- * Аргументы: `kind`, необязательные `id`, `name` (подставляется в название), `date` и `forEntry` (определяют, что делать после сохранения).
+ * Аргументы: `kind`, необязательные `id` (правка), `copyFrom` (источник новой позиции), `name` (подставляется в название), `date` и `forEntry` (определяют, что делать после сохранения).
  */
 class FoodEditorViewModel(
     private val service: DiaryService,
     saved: SavedStateHandle,
 ) : ViewModel() {
     private val initialKind: FoodKind = FoodKind.fromJson(saved["kind"] ?: "product") ?: FoodKind.Product
-    private val id: String? = saved["id"]
+    private val copyFrom: String? = saved["copyFrom"]
+    private val id: String? = if (copyFrom == null) saved["id"] else null
+
+    // При копировании сохраняем точность исходных значений даже после шестого знака.
+    private fun inputNumber(value: Double): String =
+        if (copyFrom == null) Format.inputNumber(value)
+        else value.toBigDecimal().stripTrailingZeros().toPlainString().replace('.', ',')
 
     private val _state = MutableStateFlow(
         FoodEditorUiState(
             kind = initialKind,
             existingId = id,
-            allowKindSwitch = id == null && (saved.get<String>("date") != null || saved.get<Boolean>("forEntry") == true),
+            allowKindSwitch = copyFrom == null && id == null && (saved.get<String>("date") != null || saved.get<Boolean>("forEntry") == true),
             name = saved.get<String>("name").orEmpty(),
         ),
     )
@@ -116,10 +122,11 @@ class FoodEditorViewModel(
         viewModelScope.launch {
             attempt {
                 val products = service.listFoodSummaries().filter { it.kind == FoodKind.Product }
+                val sourceId = copyFrom ?: id
                 when {
-                    id == null -> Loaded(products, null, null)
-                    initialKind == FoodKind.Product -> Loaded(products, requireNotNull(service.getProduct(id)), null)
-                    else -> Loaded(products, null, requireNotNull(service.getRecipe(id)))
+                    sourceId == null -> Loaded(products, null, null)
+                    initialKind == FoodKind.Product -> Loaded(products, requireNotNull(service.getProduct(sourceId)), null)
+                    else -> Loaded(products, null, requireNotNull(service.getRecipe(sourceId)))
                 }
             }
                 .onSuccess { (products, product, recipe) ->
@@ -129,11 +136,11 @@ class FoodEditorViewModel(
                                 ready = true,
                                 products = products,
                                 name = product.name,
-                                kcal = Format.inputNumber(product.kcal),
-                                protein = Format.inputNumber(product.protein),
-                                fat = Format.inputNumber(product.fat),
-                                carbs = Format.inputNumber(product.carbs),
-                                packageGrams = product.packageGrams?.let(Format::inputNumber).orEmpty(),
+                                kcal = inputNumber(product.kcal),
+                                protein = inputNumber(product.protein),
+                                fat = inputNumber(product.fat),
+                                carbs = inputNumber(product.carbs),
+                                packageGrams = product.packageGrams?.let(::inputNumber).orEmpty(),
                                 tags = product.tags.joinToString(", "),
                             )
                             recipe != null -> current.copy(
@@ -146,7 +153,7 @@ class FoodEditorViewModel(
                                         key = UUID.randomUUID().toString(),
                                         productId = ingredient.productId,
                                         query = products.firstOrNull { it.id == ingredient.productId }?.name.orEmpty(),
-                                        grams = Format.inputNumber(ingredient.grams),
+                                        grams = inputNumber(ingredient.grams),
                                     )
                                 },
                             )

@@ -288,7 +288,7 @@ private fun RecipeSection(state: FoodEditorUiState, vm: FoodEditorViewModel, err
             stringResource(if (needsProduct) R.string.need_product_first else R.string.ingredients_empty),
             icon = AppIcons.ChefHat,
         )
-    } else if (needsProduct) {
+    } else if (needsProduct && state.rows.none { it.productId.isNotEmpty() }) {
         Text(stringResource(R.string.need_product_first), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (state.rows.isNotEmpty()) {

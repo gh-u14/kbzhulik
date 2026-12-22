@@ -152,15 +152,16 @@ private object Routes {
     const val REPEAT = "repeat?ids={ids}"
     const val ENTRY = "entry/{entryId}"
     const val PICK = "pick"
-    const val EDITOR = "editor/{kind}?id={id}&name={name}&date={date}&forEntry={forEntry}"
+    const val EDITOR = "editor/{kind}?id={id}&copyFrom={copyFrom}&name={name}&date={date}&forEntry={forEntry}"
 
     fun add(date: String) = "add/$date"
     fun portion(date: String, kind: FoodKind, id: String) = "portion/$date/${kind.json}/${Uri.encode(id)}"
     fun repeat(ids: List<String>) = ids.joinToString("&", prefix = "repeat?") { "ids=${Uri.encode(it)}" }
     fun entry(id: String) = "entry/${Uri.encode(id)}"
 
-    fun editor(kind: FoodKind, id: String? = null, name: String? = null, date: String? = null, forEntry: Boolean = false): String {
+    fun editor(kind: FoodKind, id: String? = null, name: String? = null, date: String? = null, forEntry: Boolean = false, copyFrom: String? = null): String {
         val query = buildList {
+            if (copyFrom != null) add("copyFrom=${Uri.encode(copyFrom)}")
             if (id != null) add("id=${Uri.encode(id)}")
             if (!name.isNullOrEmpty()) add("name=${Uri.encode(name)}")
             if (date != null) add("date=$date")
@@ -493,6 +494,7 @@ private fun AppNavHost(
                         DictionaryScreen(
                             viewModel = vm,
                             onNew = { kind -> controller.navigate(Routes.editor(kind)) },
+                            onCopy = { food -> controller.navigate(Routes.editor(food.kind, copyFrom = food.id)) },
                             onOpen = { food -> controller.navigate(Routes.editor(food.kind, id = food.id)) },
                             onOpenArchive = { controller.navigate(Routes.ARCHIVE) },
                         )
@@ -654,6 +656,7 @@ private fun AppNavHost(
                 navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null },
                 navArgument("name") { type = NavType.StringType; nullable = true; defaultValue = null },
                 navArgument("date") { type = NavType.StringType; nullable = true; defaultValue = null },
+                navArgument("copyFrom") { type = NavType.StringType; nullable = true; defaultValue = null },
                 navArgument("forEntry") { type = NavType.BoolType; defaultValue = false },
             ),
         ) { entry ->

@@ -139,6 +139,7 @@
   <string name="product_name_with_package">%1$s, %2$s г</string>
   <string name="new_product">Новый продукт</string>
   <string name="new_recipe">Новое блюдо</string>
+  <string name="dictionary_copy">Копировать</string>
   <string name="dictionary_search">Поиск</string>
   <string name="dictionary_filter">Фильтр по типу и классам</string>
   <string name="filter_no_class">Без класса</string>

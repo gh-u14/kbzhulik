@@ -26,7 +26,7 @@ class DictionaryScreenTest {
                     state.value, false,
                     { state.value = state.value.copy(type = it) },
                     { state.value = state.value.copy(classes = it) },
-                    {}, {}, {}, {},
+                    {}, {}, {}, {}, {},
                 )
             }
         }
@@ -42,5 +42,31 @@ class DictionaryScreenTest {
         ui.onNodeWithText("Продукты").performScrollTo().assertIsSelected().performClick()
         ui.onNode(hasSetTextAction()).assertIsDisplayed()
         ui.onNodeWithText("Еда 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun tapOpensEditorAndLongPressOffersCopy() {
+        val food = FoodSummary(FoodKind.Product, "1", "Молоко", false, null, Nutrients.Zero)
+        val opened = mutableListOf<FoodSummary>()
+        val copied = mutableListOf<FoodSummary>()
+        ui.setContent {
+            KbzhulikTheme {
+                DictionaryContent(
+                    FoodListState(listOf(food)), false, {}, {}, {}, {},
+                    onOpen = { opened.add(it) }, onCopy = { copied.add(it) }, onOpenArchive = {},
+                )
+            }
+        }
+        val card = ui.onNodeWithText(food.name)
+        card.performTouchInput { click() }
+        card.performTouchInput { longClick() }
+        ui.onNodeWithText("Копировать").assertIsDisplayed()
+        ui.runOnIdle {
+            org.junit.Assert.assertEquals(listOf(food), opened)
+            org.junit.Assert.assertTrue(copied.isEmpty())
+        }
+        ui.onNodeWithText("Копировать").performClick()
+        ui.onNodeWithText("Копировать").assertDoesNotExist()
+        ui.runOnIdle { org.junit.Assert.assertEquals(listOf(food), copied) }
     }
 }

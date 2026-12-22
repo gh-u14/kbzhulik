@@ -106,6 +106,7 @@ fun DictionaryScreen(
     viewModel: FoodListViewModel,
     onNew: (FoodKind) -> Unit,
     onOpen: (FoodSummary) -> Unit,
+    onCopy: (FoodSummary) -> Unit,
     onOpenArchive: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -115,7 +116,7 @@ fun DictionaryScreen(
 
     DictionaryContent(
         state, showLabels, viewModel::selectType, viewModel::selectClasses, viewModel::reload,
-        onNew, onOpen, onOpenArchive,
+        onNew, onOpen, onCopy, onOpenArchive,
     )
 }
 
@@ -129,6 +130,7 @@ internal fun DictionaryContent(
     onRetry: () -> Unit,
     onNew: (FoodKind) -> Unit,
     onOpen: (FoodSummary) -> Unit,
+    onCopy: (FoodSummary) -> Unit,
     onOpenArchive: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -238,7 +240,24 @@ internal fun DictionaryContent(
                     )
                 }
                 else -> items(visible, key = { "${it.kind.json}:${it.id}" }) { food ->
-                    FoodCard(food, foodDisplayName(food), onOpen, if (showLabels) food.labels else emptySet())
+                    var expanded by remember { mutableStateOf(false) }
+                    val copyLabel = stringResource(R.string.dictionary_copy)
+                    Box {
+                        FoodCard(
+                            food, foodDisplayName(food), onOpen, if (showLabels) food.labels else emptySet(),
+                            onLongClick = { expanded = true },
+                            onLongClickLabel = copyLabel,
+                        )
+                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                            DropdownMenuItem(
+                                text = { Text(copyLabel) },
+                                onClick = {
+                                    expanded = false
+                                    onCopy(food)
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
