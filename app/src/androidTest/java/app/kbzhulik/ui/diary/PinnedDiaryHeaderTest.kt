@@ -75,10 +75,15 @@ class PinnedDiaryHeaderTest {
         var repeated: String? = null
         show(page = { DayPage(listOf(entry)) }, onEdit = { edits++ }, onRepeat = { repeated = it })
         val card = ui.onNodeWithText(entry.nameSnapshot)
+        val original = card.getUnclippedBoundsInRoot()
+        val totals = node(R.string.diary_body_mass).getUnclippedBoundsInRoot()
         card.performTouchInput { longClick(center) }
         node(R.string.repeat_today).assertIsDisplayed()
+        assertEquals(totals, node(R.string.diary_body_mass).getUnclippedBoundsInRoot())
+        assertEquals(original, card.getUnclippedBoundsInRoot())
         card.performClick()
         node(R.string.repeat_today).assertDoesNotExist()
+        assertEquals(original, card.getUnclippedBoundsInRoot())
         card.performClick()
         card.performTouchInput { longClick(center) }
         node(R.string.repeat_today).performClick()

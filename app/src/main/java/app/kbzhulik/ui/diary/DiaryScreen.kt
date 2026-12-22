@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -61,6 +62,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
 import app.kbzhulik.domain.labels
@@ -175,6 +177,14 @@ fun DiaryScreen(
     val density = LocalDensity.current
     // Строка даты прозрачна: стекло и размытие рисует шапка страницы на всю ширину до системной строки.
     PinnedDiaryHeader(header = {
+        // Оба режима резервируют одинаковое место даже при переносе дня недели.
+        val dateStyle = MaterialTheme.typography.labelLarge.copy(
+            fontSize = 13.sp, lineHeight = 16.sp, letterSpacing = 0.sp,
+        )
+        val actionStyle = MaterialTheme.typography.labelLarge
+        val rowHeight = with(density) {
+            maxOf(CapsuleButtonHeight, dateStyle.lineHeight.toDp() * 2 + 6.dp, actionStyle.lineHeight.toDp() * 2)
+        }
         // Касание 48 dp добавляет слой ввода, а не высота ряда: иначе капсула снова стала бы 48 dp.
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
             Row(
@@ -196,7 +206,7 @@ fun DiaryScreen(
                                 onRepeat(selectedId)
                             }
                         },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).height(rowHeight),
                         compact = true,
                     )
                     return@Row
@@ -211,12 +221,15 @@ fun DiaryScreen(
                     onClick = { if (!slider.animating) showPicker = true },
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = CapsuleButtonHeight)
+                        .height(rowHeight)
                         .semantics { heading() },
                     shape = CapsuleShape,
+                    contentPadding = PaddingValues(horizontal = 6.dp),
                 ) {
                     Text(
                         DateKeys.formatNumeric(state.date),
+                        style = dateStyle,
+                        maxLines = 2,
                         modifier = Modifier.weight(1f),
                         textAlign = TextAlign.Center,
                         softWrap = true,
@@ -375,10 +388,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
     selectedId: String?,
     onSelect: (String?) -> Unit,
 ) {
-    if (selectedId == null) item {
+    item {
         PrimaryButton(
             stringResource(R.string.diary_add_food),
             onAdd,
+            enabled = selectedId == null,
             modifier = Modifier.padding(top = DiaryItemGap - PinnedSummaryGap),
             compact = true,
         )
