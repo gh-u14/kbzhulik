@@ -109,6 +109,8 @@ import app.kbzhulik.ui.food.EntryEditorScreen
 import app.kbzhulik.ui.food.EntryEditorViewModel
 import app.kbzhulik.ui.food.FoodListViewModel
 import app.kbzhulik.ui.food.FoodPickerScreen
+import app.kbzhulik.ui.food.RepeatScreen
+import app.kbzhulik.ui.food.RepeatViewModel
 import app.kbzhulik.ui.food.PortionScreen
 import app.kbzhulik.ui.food.PortionViewModel
 import app.kbzhulik.ui.settings.AboutScreen
@@ -147,6 +149,7 @@ private object Routes {
     const val MANUAL = "manual/{date}"
     const val ADD = "add/{date}"
     const val PORTION = "portion/{date}/{kind}/{id}"
+    const val REPEAT = "repeat/{entryId}"
     const val ENTRY = "entry/{entryId}"
     const val PICK = "pick"
     const val EDITOR = "editor/{kind}?id={id}&name={name}&date={date}&forEntry={forEntry}"
@@ -481,6 +484,7 @@ private fun AppNavHost(
                             onGoals = { date -> controller.from(entry) { navigate(Routes.goals(date)) } },
                             onAdd = { date -> controller.navigate(Routes.add(date)) },
                             onEdit = { id -> controller.navigate(Routes.entry(id)) },
+                            onRepeat = { id -> controller.from(entry) { navigate("repeat/${Uri.encode(id)}") } },
                         )
                     }
                     DictionarySection -> {
@@ -601,6 +605,23 @@ private fun AppNavHost(
                 onDone = { controller.from(entry, afterSave = true) { returnToDiary() } },
             )
         }
+        screen(Routes.REPEAT, arguments = listOf(navArgument("entryId") { type = NavType.StringType })) { entry ->
+            val vm: RepeatViewModel = viewModel(
+                factory = viewModelFactory { initializer {
+                    RepeatViewModel(service, requireNotNull(entry.arguments?.getString("entryId")))
+                } },
+            )
+            RepeatScreen(
+                vm,
+                onBack = { controller.from(entry) { popBackStack() } },
+                onDone = {
+                    controller.from(entry, afterSave = true) {
+                        getBackStackEntry(Routes.DIARY).savedStateHandle[KEY_CHART_DATE] = DateKeys.today()
+                        returnToDiary()
+                    }
+                },
+            )
+        }
         screen(Routes.ENTRY, arguments = listOf(navArgument("entryId") { type = NavType.StringType })) { entry ->
             val vm: EntryEditorViewModel = viewModel(
                 factory = viewModelFactory { initializer { EntryEditorViewModel(service, createSavedStateHandle(), container.themePreferences.portionTotals.value) } },
@@ -666,7 +687,7 @@ private fun NavGraphBuilder.screen(
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                 .imePadding()
             // Форма и градиент доходят до края экрана. Нижний отступ нужен только кнопке.
-            Routes.EDITOR, Routes.ENTRY, Routes.PORTION, Routes.MANUAL ->
+            Routes.EDITOR, Routes.ENTRY, Routes.REPEAT, Routes.PORTION, Routes.MANUAL ->
                 Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
             else -> Modifier.windowInsetsPadding(WindowInsets.systemBars).imePadding()
         }

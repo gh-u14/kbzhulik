@@ -422,6 +422,27 @@ class DiaryService(
         return entry
     }
 
+    /** Повтор доступен и по снимку, если исходной позиции уже нет в словаре. */
+    internal suspend fun repeatToday(id: String, grams: Double): Boolean {
+        assertPortion(grams)
+        val date = localToday()
+        return changeEntryAndCheckGoals(date) {
+            val source = getEntry(id) ?: throw DomainException(DomainError.EntryNotFound)
+            if (source.manual != null) {
+                saveManual(date, source.manual, source.nameSnapshot, grams)
+            } else {
+                val at = now()
+                store.putEntry(
+                    source.copy(
+                        id = newId(), date = date, portionGrams = grams,
+                        labelPer100 = source.per100, createdAt = at, updatedAt = at,
+                    ),
+                )
+                touch(requireNotNull(source.foodKind), source.foodId, at)
+            }
+        }
+    }
+
     suspend fun getEntry(id: String): DiaryEntry? = entryForEdit(id).first
 
     internal suspend fun entryForEdit(id: String): Pair<DiaryEntry?, FoodSelection?> {

@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -48,6 +49,7 @@ class PinnedDiaryHeaderTest {
         retry: () -> Unit = {},
         add: () -> Unit = {},
         onEdit: (String) -> Unit = {},
+        onRepeat: (String) -> Unit = {},
     ) {
         ui.setContent {
             KbzhulikTheme {
@@ -57,12 +59,32 @@ class PinnedDiaryHeaderTest {
                             state = DiaryUiState(date, date, page()?.let { mapOf(date to it) }.orEmpty()),
                             filledDates = { kotlinx.coroutines.flow.flowOf(emptySet()) },
                             compactCards = compact, onPrepare = {}, onPickDate = {}, onStatistics = {}, onGoals = {},
-                            onAdd = add, onEdit = onEdit, onRequestDelete = {}, onCancelDelete = {},
+                            onAdd = add, onEdit = onEdit, onRepeat = onRepeat, onRequestDelete = {}, onCancelDelete = {},
                             onConfirmDelete = {}, onPickWeight = {}, onRetry = retry,
                         )
                     }
                 }
             }
+        }
+    }
+
+    @Test
+    fun longPressSelectsAndShortTapOutsideSelectionEdits() {
+        val entry = DiaryEntry("1", date, FoodKind.Product, "1", "Рис", 100.0, Nutrients.Zero, 1, 1)
+        var edits = 0
+        var repeated: String? = null
+        show(page = { DayPage(listOf(entry)) }, onEdit = { edits++ }, onRepeat = { repeated = it })
+        val card = ui.onNodeWithText(entry.nameSnapshot)
+        card.performTouchInput { longClick(center) }
+        node(R.string.repeat_today).assertIsDisplayed()
+        card.performClick()
+        node(R.string.repeat_today).assertDoesNotExist()
+        card.performClick()
+        card.performTouchInput { longClick(center) }
+        node(R.string.repeat_today).performClick()
+        ui.runOnIdle {
+            assertEquals(1, edits)
+            assertEquals(entry.id, repeated)
         }
     }
 

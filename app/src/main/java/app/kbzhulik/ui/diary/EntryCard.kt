@@ -1,6 +1,9 @@
 package app.kbzhulik.ui.diary
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -46,10 +49,21 @@ internal fun EntryCard(
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
     manual: Boolean = false,
+    onSelect: (() -> Unit)? = null,
+    isSelected: Boolean = false,
 ) {
-    AppCard(Modifier.fillMaxWidth()) {
+    val highlight = if (isSelected) Modifier.border(
+        2.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large,
+    ) else Modifier
+    AppCard(Modifier.fillMaxWidth().then(highlight)) {
         Box(Modifier.fillMaxWidth()) {
-            val edit = if (onEdit == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onEdit)
+            val edit = if (onEdit == null) Modifier else Modifier
+                .semantics { selected = isSelected }
+                .combinedClickable(
+                    role = Role.Button, onClick = onEdit, onLongClick = onSelect,
+                    onLongClickLabel = stringResource(R.string.repeat_select),
+                    hapticFeedbackEnabled = false,
+                )
             Column(
                 Modifier.fillMaxWidth().then(edit).padding(AppSpacing.cardPadding),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.related),
@@ -82,9 +96,13 @@ internal fun EntryCard(
                 )
             }
             val corner = Modifier.align(Alignment.TopEnd).size(48.dp)
-            if (onDelete != null) {
+            if (isSelected) {
+                Box(corner, contentAlignment = Alignment.Center) {
+                    Icon(AppIcons.GoalMet, null, tint = MaterialTheme.colorScheme.primary)
+                }
+            } else if (onDelete != null) {
                 IconButton(onClick = onDelete, modifier = corner, content = trash)
-            } else {
+            } else if (onEdit == null) {
                 Box(corner, contentAlignment = Alignment.Center) { trash() }
             }
         }

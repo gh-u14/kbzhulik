@@ -4,6 +4,7 @@ import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -99,7 +100,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
 @Composable
-fun DiaryRoute(viewModel: DiaryViewModel, onStatistics: (String) -> Unit, onGoals: (String) -> Unit, onAdd: (date: String) -> Unit, onEdit: (entryId: String) -> Unit) {
+fun DiaryRoute(
+    viewModel: DiaryViewModel,
+    onStatistics: (String) -> Unit,
+    onGoals: (String) -> Unit,
+    onAdd: (date: String) -> Unit,
+    onEdit: (entryId: String) -> Unit,
+    onRepeat: (String) -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ReportDrawnWhen { state.pages[state.date] != null }
     val view = LocalView.current
@@ -128,6 +136,7 @@ fun DiaryRoute(viewModel: DiaryViewModel, onStatistics: (String) -> Unit, onGoal
         onGoals = onGoals,
         onAdd = { onAdd(state.date) },
         onEdit = onEdit,
+        onRepeat = onRepeat,
         onRequestDelete = viewModel::requestDelete,
         onCancelDelete = viewModel::cancelDelete,
         onConfirmDelete = { viewModel.confirmDelete { deleteFeedback = true } },
@@ -155,7 +164,11 @@ fun DiaryScreen(
     goalLines: Boolean = true,
     goalSigns: Boolean = true,
     showLabels: Boolean = true,
+    onRepeat: (String) -> Unit = {},
 ) {
+    var selection by rememberSaveable(state.date) { mutableStateOf<String?>(null) }
+    val selectedId = selection?.takeIf { id -> state.pages[state.date]?.entries?.any { it.id == id } == true }
+    BackHandler(enabled = selectedId != null) { selection = null }
     var showPicker by rememberSaveable { mutableStateOf(false) }
     val slider = rememberDaySlider(state.date, onPrepare, onPickDate)
     val listBottom = topLevelContentPadding().calculateBottomPadding()
@@ -171,6 +184,23 @@ fun DiaryScreen(
                     .padding(start = AppSpacing.screen, end = AppSpacing.screen, top = AppSpacing.screen, bottom = DiaryItemGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (selectedId != null) {
+                    IconButton(onClick = { selection = null }) {
+                        Icon(AppIcons.X, stringResource(R.string.cancel))
+                    }
+                    PrimaryButton(
+                        stringResource(R.string.repeat_today),
+                        {
+                            if (!slider.animating) {
+                                selection = null
+                                onRepeat(selectedId)
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        compact = true,
+                    )
+                    return@Row
+                }
                 IconButton(onClick = { if (!slider.animating) onStatistics() }) {
                     Icon(AppIcons.ChartColumn, contentDescription = stringResource(R.string.diary_statistics))
                 }
@@ -256,7 +286,11 @@ fun DiaryScreen(
                     when {
                         page == null -> item { DayLoading(date) }
                         page.loadFailed -> item { ErrorWithRetry(R.string.diary_read_error, onRetry) }
-                        else -> dayContent(page, compactCards, showLabels, onAdd, onEdit, onRequestDelete)
+                        else -> dayContent(
+                            page, compactCards, showLabels, onAdd, onEdit, onRequestDelete,
+                            selectedId = selectedId,
+                            onSelect = { if (!slider.animating) selection = it },
+                        )
                     }
                 }
             }
@@ -338,8 +372,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     onRequestDelete: (DiaryEntry) -> Unit,
+    selectedId: String?,
+    onSelect: (String?) -> Unit,
 ) {
-    item {
+    if (selectedId == null) item {
         PrimaryButton(
             stringResource(R.string.diary_add_food),
             onAdd,
@@ -374,8 +410,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
                 nutrients = Nutrition.entry(entry),
                 compact = compactCards,
                 labels = if (showLabels) entry.labels else emptySet(),
-                onEdit = { onEdit(entry.id) },
-                onDelete = { onRequestDelete(entry) },
+                isSelected = selectedId == entry.id,
+                onSelect = { onSelect(entry.id) },
+                onEdit = {
+                    if (selectedId == null) onEdit(entry.id)
+                    else onSelect(entry.id.takeUnless { it == selectedId })
+                },
+                onDelete = if (selectedId == null) ({ onRequestDelete(entry) }) else null,
             )
         }
     }

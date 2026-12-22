@@ -119,6 +119,10 @@
   <string name="portion_no_nutrients">Не удалось рассчитать КБЖУ этой позиции.</string>
   <string name="entry_save_failed">Не удалось сохранить запись</string>
   <string name="entry_title">Запись</string>
+  <string name="repeat_today">Повторить сегодня</string>
+  <string name="repeat_select">Выбрать для повтора</string>
+  <string name="repeat_switch">Сменить единицы порции</string>
+  <string name="repeat_share">Доля, %</string>
   <string name="entry_not_found">Запись не найдена.</string>
   <string name="entry_pick_other">Выбрать другую позицию</string>
   <string name="entry_pick_title">Другая позиция</string>
