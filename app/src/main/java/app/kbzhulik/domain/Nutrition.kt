@@ -87,14 +87,15 @@ object Nutrition {
 
     /**
      * Текст парного поля порции. Доля на экране — проценты.
-     * Пустой ввод даёт пустую строку. Неполное число даёт `null`: парное поле не менять.
+     * Пустой ввод даёт пустую строку. Неверное или неполное значение даёт `null`.
      */
     fun mirrorPortion(raw: String, unitGrams: Double, fromGrams: Boolean): String? {
         if (!(unitGrams > 0.0)) return null
         if (raw.isBlank()) return ""
-        val parsed = DecimalInput.parse(raw, NumberKind.Positive) as? ParseResult.Ok ?: return null
+        val parsed = if (fromGrams) PortionCalculation.parse(raw) else DecimalInput.parse(raw, NumberKind.Positive)
+        if (parsed !is ParseResult.Ok) return null
         val other = if (fromGrams) percentForGrams(parsed.value, unitGrams) else gramsForPercent(parsed.value, unitGrams)
-        return Format.inputNumber(other)
+        return other.takeIf { it.isFinite() }?.let(Format::inputNumber)
     }
 
     /** Порция = КБЖУ источника на 100 г × масса записи / 100. */

@@ -13,6 +13,7 @@ import app.kbzhulik.domain.FormKeys
 import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
+import app.kbzhulik.domain.PortionCalculation
 import app.kbzhulik.domain.PortionField
 import app.kbzhulik.domain.PortionIngredient
 import app.kbzhulik.domain.FoodSelection
@@ -131,7 +132,7 @@ class EntryEditorViewModel(
                         val next = current.copy(selection = food, formError = null)
                         when (current.edited) {
                             PortionField.Grams -> next.copy(
-                                share = Nutrition.mirrorPortion(current.grams, unit, fromGrams = true) ?: current.share,
+                                share = Nutrition.mirrorPortion(current.grams, unit, fromGrams = true).orEmpty(),
                             )
                             PortionField.Share -> next.copy(
                                 grams = Nutrition.mirrorPortion(current.share, unit, fromGrams = false) ?: current.grams,
@@ -148,7 +149,7 @@ class EntryEditorViewModel(
         val share = if (unit != null) Nutrition.mirrorPortion(value, unit, fromGrams = true) else null
         current.copy(
             grams = value,
-            share = share ?: current.share,
+            share = share ?: if (PortionCalculation.isUnfinishedDecimal(value)) current.share else "",
             edited = PortionField.Grams,
             gramsError = null,
             shareError = null,

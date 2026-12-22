@@ -106,6 +106,10 @@
   <!-- Порция и запись -->
   <string name="portion_title">Порция</string>
   <string name="portion_grams_label">Вес порции, г</string>
+  <string name="portion_invalid_expression">Проверьте выражение</string>
+  <string name="portion_zero_divisor">На ноль делить нельзя</string>
+  <string name="portion_calculator">Калькулятор массы</string>
+  <string name="portion_result">= %1$s г</string>
   <string name="portion_share_label">Доля, %%</string>
   <string name="portion_full_label">100%</string>
   <string name="portion_full_description">Полная порция</string>

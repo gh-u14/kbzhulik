@@ -9,6 +9,8 @@ import app.kbzhulik.domain.FieldError
 fun FieldError.messageRes(): Int = when (this) {
     FieldError.Empty -> R.string.field_empty
     FieldError.NotNumber -> R.string.field_not_number
+    FieldError.InvalidExpression -> R.string.portion_invalid_expression
+    FieldError.DivisionByZero -> R.string.portion_zero_divisor
     FieldError.NotPositive -> R.string.field_not_positive
     FieldError.Negative -> R.string.field_negative
     FieldError.NameRequired -> R.string.field_name_required

@@ -136,7 +136,7 @@ object Validation {
     }
 
     fun portionGrams(raw: String): ValidationResult<Double> =
-        when (val parsed = DecimalInput.parse(raw, NumberKind.Positive)) {
+        when (val parsed = PortionCalculation.parse(raw)) {
             is ParseResult.Ok -> ValidationResult.Valid(parsed.value)
             is ParseResult.Error -> ValidationResult.Invalid(mapOf(FormKeys.GRAMS to parsed.error))
         }

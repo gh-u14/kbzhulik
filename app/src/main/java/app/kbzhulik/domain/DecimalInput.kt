@@ -6,6 +6,8 @@ enum class FieldError {
 
     /** Не число. */
     NotNumber,
+    InvalidExpression,
+    DivisionByZero,
 
     /** Нужно значение больше нуля. */
     NotPositive,

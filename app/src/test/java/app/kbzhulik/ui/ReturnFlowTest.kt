@@ -130,6 +130,51 @@ class ReturnFlowTest {
     }
 
     @Test
+    fun calculationUpdatesPreviewAndOnlyNumericMassSurvivesReopening() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val service = DiaryService(InMemoryDiaryStore())
+            val id = service.saveProduct(ProductInput(null, "Сыр", 200.0, 10.0, 15.0, 1.0, packageGrams = 250.0))
+            val args = SavedStateHandle(mapOf("date" to date, "kind" to "product", "id" to id))
+            val add = PortionViewModel(service, args)
+            advanceUntilIdle()
+            add.onGrams("12,5 + 2 × 3")
+            assertEquals("7,4", add.state.value.share)
+            assertEquals(37.0, add.state.value.preview?.kcal)
+            add.submit()
+            advanceUntilIdle()
+            val entry = service.loadDay(date).entries.single()
+            assertEquals(18.5, entry.portionGrams)
+            fun open() = EntryEditorViewModel(service, SavedStateHandle(mapOf("entryId" to entry.id)))
+            val edit = open()
+            advanceUntilIdle()
+            assertEquals("18,5", edit.state.value.grams)
+            for (bad in listOf("50÷0", "50+", "50-51")) {
+                edit.onGrams("35×3")
+                edit.onGrams(bad)
+                assertEquals("", edit.state.value.share)
+                assertNull(edit.state.value.preview)
+                edit.submit()
+                advanceUntilIdle()
+                assertTrue(edit.state.value.gramsError != null)
+                assertEquals(bad, edit.state.value.grams)
+                assertEquals(18.5, service.loadDay(date).entries.single().portionGrams)
+            }
+            edit.onGrams("35×3")
+            assertEquals("42", edit.state.value.share)
+            edit.submit()
+            advanceUntilIdle()
+            val reopened = open()
+            val next = PortionViewModel(service, args)
+            advanceUntilIdle()
+            assertEquals("105", reopened.state.value.grams)
+            assertEquals("105", next.state.value.suggestedGrams)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun suggestedMassIsOptionalAndIndependentOfFullPackage() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {

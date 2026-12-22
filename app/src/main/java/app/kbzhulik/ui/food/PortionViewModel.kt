@@ -6,12 +6,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kbzhulik.R
 import app.kbzhulik.domain.DiaryService
+import app.kbzhulik.domain.FieldError
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodSelection
 import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.FormKeys
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
+import app.kbzhulik.domain.PortionCalculation
 import app.kbzhulik.domain.PortionField
 import app.kbzhulik.domain.PortionIngredient
 import app.kbzhulik.domain.Validation
@@ -93,7 +95,7 @@ class PortionViewModel(
         val share = if (unit != null) Nutrition.mirrorPortion(value, unit, fromGrams = true) else null
         current.copy(
             grams = value,
-            share = share ?: current.share,
+            share = share ?: if (PortionCalculation.isUnfinishedDecimal(value)) current.share else "",
             edited = PortionField.Grams,
             gramsError = null,
             shareError = null,
@@ -158,7 +160,11 @@ internal fun resolvePortion(
     PortionField.Grams -> Validation.portionGrams(grams)
     PortionField.Share -> when (val parsed = Validation.portionShare(share)) {
         is ValidationResult.Invalid -> parsed
-        is ValidationResult.Valid -> ValidationResult.Valid(Nutrition.gramsForPercent(parsed.value, unitGrams))
+        is ValidationResult.Valid -> {
+            val mass = Nutrition.gramsForPercent(parsed.value, unitGrams)
+            if (mass.isFinite() && mass > 0) ValidationResult.Valid(mass)
+            else ValidationResult.Invalid(mapOf(FormKeys.SHARE to FieldError.NotNumber))
+        }
     }
 }
 
