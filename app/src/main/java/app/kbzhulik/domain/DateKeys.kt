@@ -12,6 +12,7 @@ object DateKeys {
     private val pattern = Regex("^\\d{4}-\\d{2}-\\d{2}$")
 
     private val weekdays = listOf("Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье")
+    private val shortWeekdays = listOf("пн", "вт", "ср", "чт", "пт", "сб", "вс")
     private val months = listOf(
         "января", "февраля", "марта", "апреля", "мая", "июня",
         "июля", "августа", "сентября", "октября", "ноября", "декабря",
@@ -43,12 +44,12 @@ object DateKeys {
         return "${weekdays[date.dayOfWeek.value - 1]}, ${date.dayOfMonth} ${months[date.monthValue - 1]} ${date.year}"
     }
 
-    /** «Четверг, 03-12-2026»: день недели и `ДД-ММ-ГГГГ`. Неверный ключ возвращается как есть. */
+    /** «чт, 03-12-2026»: день недели и `ДД-ММ-ГГГГ`. Неверный ключ возвращается как есть. */
     fun formatNumeric(key: String): String {
         val date = parse(key) ?: return key
         val day = dayNumber(date)
         val month = date.monthValue.toString().padStart(2, '0')
-        return "${weekdays[date.dayOfWeek.value - 1]}, $day-$month-${date.year}"
+        return "${shortWeekdays[date.dayOfWeek.value - 1]}, $day-$month-${date.year}"
     }
 
     /** День месяца `ДД` с ведущим нулём. Неверный ключ возвращается как есть. */

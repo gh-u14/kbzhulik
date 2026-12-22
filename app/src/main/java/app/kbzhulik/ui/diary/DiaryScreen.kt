@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -177,13 +178,13 @@ fun DiaryScreen(
     val density = LocalDensity.current
     // Строка даты прозрачна: стекло и размытие рисует шапка страницы на всю ширину до системной строки.
     PinnedDiaryHeader(header = {
-        // Оба режима резервируют одинаковое место даже при переносе дня недели.
+        // Оба режима резервируют место для двух строк действия при крупном шрифте.
         val dateStyle = MaterialTheme.typography.labelLarge.copy(
             fontSize = 13.sp, lineHeight = 16.sp, letterSpacing = 0.sp,
         )
         val actionStyle = MaterialTheme.typography.labelLarge
         val rowHeight = with(density) {
-            maxOf(CapsuleButtonHeight, dateStyle.lineHeight.toDp() * 2 + 6.dp, actionStyle.lineHeight.toDp() * 2)
+            maxOf(CapsuleButtonHeight, actionStyle.lineHeight.toDp() * 2)
         }
         // Касание 48 dp добавляет слой ввода, а не высота ряда: иначе капсула снова стала бы 48 dp.
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
@@ -229,10 +230,11 @@ fun DiaryScreen(
                     Text(
                         DateKeys.formatNumeric(state.date),
                         style = dateStyle,
-                        maxLines = 2,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = dateStyle.fontSize),
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier.weight(1f),
                         textAlign = TextAlign.Center,
-                        softWrap = true,
                     )
                 }
                 IconButton(onClick = { slider.go(DateKeys.shift(state.date, 1)) }) {
