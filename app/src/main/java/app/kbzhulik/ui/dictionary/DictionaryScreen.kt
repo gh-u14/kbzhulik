@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -63,6 +66,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -81,6 +85,7 @@ import app.kbzhulik.domain.LabelMode
 import app.kbzhulik.domain.labels
 import app.kbzhulik.ui.ShortMotionMillis
 import app.kbzhulik.ui.common.AppIcons
+import app.kbzhulik.ui.common.CapsuleButtonHeight
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ErrorWithRetry
 import app.kbzhulik.ui.common.FoodCard
@@ -248,14 +253,9 @@ internal fun DictionaryContent(
                             onLongClick = { expanded = true },
                             onLongClickLabel = copyLabel,
                         )
-                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                            DropdownMenuItem(
-                                text = { Text(copyLabel) },
-                                onClick = {
-                                    expanded = false
-                                    onCopy(food)
-                                },
-                            )
+                        CopyMenu(copyLabel, expanded, onDismiss = { expanded = false }) {
+                            expanded = false
+                            onCopy(food)
                         }
                     }
                 }
@@ -419,6 +419,30 @@ private fun CompactDictionaryHeader(
                 }
                 Spacer(Modifier.size(TouchHeight))
             }
+        }
+    }
+}
+
+@Composable
+private fun CopyMenu(label: String, expanded: Boolean, onDismiss: () -> Unit, onCopy: () -> Unit) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        offset = DpOffset(0.dp, (-4).dp),
+        containerColor = Color.Transparent,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+    ) {
+        Button(
+            onClick = onCopy,
+            modifier = Modifier.padding(horizontal = 8.dp).heightIn(min = CapsuleButtonHeight),
+            shape = CapsuleShape,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
+        ) {
+            Icon(AppIcons.Copy, contentDescription = null, modifier = Modifier.size(AppIcons.Small))
+            Spacer(Modifier.size(8.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
