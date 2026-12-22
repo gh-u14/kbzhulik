@@ -58,6 +58,7 @@ import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.labels
+import app.kbzhulik.ui.ShortMotionMillis
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ErrorWithRetry
@@ -127,7 +128,7 @@ internal fun AddFoodContent(
             val offset = list.firstVisibleItemScrollOffset
             if (offset in 1 until distance) {
                 val target = if (offset * 2 >= distance) distance else 0
-                launch { list.animateScrollBy((target - offset).toFloat(), tween(220)) }
+                launch { list.animateScrollBy((target - offset).toFloat(), tween(ShortMotionMillis)) }
             }
         }
     }

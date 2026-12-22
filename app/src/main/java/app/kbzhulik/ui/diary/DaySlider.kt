@@ -22,10 +22,9 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.ui.completeSwipe
-import app.kbzhulik.ui.releaseMillis
+import app.kbzhulik.ui.slideMillis
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Дата меняется только в конце перехода. Даже далёкая дата находится в одной ширине от текущей. */
@@ -76,8 +75,7 @@ internal class DaySlider(
         scope.launch {
             try {
                 if (commit) prepare(target)
-                val original = (270 * abs(end - distance) / maxOf(1f, abs(speed) / 4f)).roundToInt().coerceAtLeast(60)
-                val millis = if (distance != 0f) releaseMillis(original) else original
+                val millis = slideMillis(distance, end, speedFactor = speed / 4f)
                 if (end != distance) {
                     animate(distance, end, animationSpec = tween(millis)) { value, _ ->
                         distance = value

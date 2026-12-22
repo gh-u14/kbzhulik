@@ -97,8 +97,8 @@ import app.kbzhulik.domain.GoalStatus
 import app.kbzhulik.domain.NutrientMetric
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
-import app.kbzhulik.ui.ImeFadeInMillis
-import app.kbzhulik.ui.ImeFadeOutMillis
+import app.kbzhulik.ui.ShortMotionMillis
+import app.kbzhulik.ui.StandardMotionMillis
 import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
 import app.kbzhulik.ui.theme.LocalAccentPosition
@@ -250,6 +250,7 @@ internal fun SummaryCellText(
             val description = status.descriptionRes?.let { stringResource(it) }
             Crossfade(
                 targetState = status,
+                animationSpec = tween(StandardMotionMillis),
                 modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
                     text = AnnotatedString(if (description == null) label else "$label, $description")
                 },
@@ -386,8 +387,8 @@ fun FlowScreen(
                 androidx.compose.animation.AnimatedVisibility(
                     visible = showButton,
                     modifier = Modifier.align(Alignment.BottomCenter),
-                    enter = fadeIn(tween(ImeFadeInMillis)),
-                    exit = fadeOut(tween(ImeFadeOutMillis)),
+                    enter = fadeIn(tween(ShortMotionMillis)),
+                    exit = fadeOut(tween(ShortMotionMillis)),
                 ) {
                     Box(
                         Modifier

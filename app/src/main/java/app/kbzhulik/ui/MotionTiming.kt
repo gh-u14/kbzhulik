@@ -1,19 +1,22 @@
 package app.kbzhulik.ui
 
 import androidx.lifecycle.SavedStateHandle
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
-internal const val LaunchFadeMillis = 800
-internal const val DiaryLoadingDelayMillis = 180
-internal const val DiarySelectionMillis = 500
-internal const val DiaryTotalsMillis = 300
-internal const val OpenMillis = 320
-private const val BackMillis = 320
-private const val SavedPopMillis = 405
-internal const val PredictiveBackMillis = 405
+// Панели и доводка шапок, основные переходы, смена режима и возврат после сохранения.
+internal const val ShortMotionMillis = 200
+internal const val StandardMotionMillis = 300
+internal const val LongMotionMillis = 500
 
-internal const val ImeFadeOutMillis = 150
-internal const val ImeFadeInMillis = 200
+internal const val IconPressMillis = 100
+internal const val LaunchFadeMillis = 800
+
+// Задержка надписи загрузки не зависит от масштаба анимаций.
+internal const val DiaryLoadingDelayMillis = 180
+
+private const val MinSlideMillis = 60
+private const val ReleaseMultiplier = 1.5f
 
 private const val KEY_SAVED_POP = "savedPop"
 
@@ -22,10 +25,14 @@ internal fun SavedStateHandle.markSavedPop() {
 }
 
 internal fun SavedStateHandle.popMillis(): Int =
-    if (get<Boolean>(KEY_SAVED_POP) == true) SavedPopMillis else BackMillis
+    if (get<Boolean>(KEY_SAVED_POP) == true) LongMotionMillis else StandardMotionMillis
 
-/** Замедляем только остаток пути после отпускания, включая отмену жеста. */
-internal fun releaseMillis(originalMillis: Int): Int = (originalMillis * 1.5f).roundToInt()
+/** После отпускания пальца замедляем только остаток пути, включая отмену жеста. */
+internal fun slideMillis(offset: Float, end: Float, speedFactor: Float): Int {
+    val duration = (StandardMotionMillis * abs(end - offset) / maxOf(1f, abs(speedFactor)))
+        .roundToInt().coerceAtLeast(MinSlideMillis)
+    return if (offset == 0f) duration else (duration * ReleaseMultiplier).roundToInt()
+}
 
 internal data class LaunchFrame(val scale: Float, val rotation: Float, val opacity: Float)
 

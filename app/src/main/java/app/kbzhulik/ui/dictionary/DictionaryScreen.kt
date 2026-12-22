@@ -79,6 +79,7 @@ import app.kbzhulik.domain.FoodSearch
 import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.LabelMode
 import app.kbzhulik.domain.labels
+import app.kbzhulik.ui.ShortMotionMillis
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.ErrorWithRetry
@@ -167,7 +168,7 @@ internal fun DictionaryContent(
             val delta = dictionarySnapDelta(-first.offset, first.size - pinnedHeight)
             // Новый жест отменяет только доводку, наблюдение за списком остаётся.
             if (delta != 0 && (delta < 0 || list.canScrollForward)) {
-                launch { list.animateScrollBy(delta.toFloat(), tween(220)) }
+                launch { list.animateScrollBy(delta.toFloat(), tween(ShortMotionMillis)) }
             }
         }
     }

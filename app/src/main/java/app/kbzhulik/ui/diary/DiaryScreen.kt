@@ -85,8 +85,8 @@ import app.kbzhulik.domain.GoalCondition
 import app.kbzhulik.domain.NutrientMetric
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
-import app.kbzhulik.ui.DiarySelectionMillis
-import app.kbzhulik.ui.DiaryTotalsMillis
+import app.kbzhulik.ui.LongMotionMillis
+import app.kbzhulik.ui.StandardMotionMillis
 import app.kbzhulik.ui.DiaryLoadingDelayMillis
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.CapsuleButtonHeight
@@ -163,7 +163,7 @@ private fun SelectionHeader(
         targetState = count,
         contentKey = { it != null },
         transitionSpec = {
-            (fadeIn(tween(DiarySelectionMillis)) togetherWith fadeOut(tween(DiarySelectionMillis))).using(null)
+            (fadeIn(tween(LongMotionMillis)) togetherWith fadeOut(tween(LongMotionMillis))).using(null)
         },
         label = "DiarySelection",
     ) { value -> content(value) }
@@ -533,7 +533,7 @@ internal fun displayedTotals(target: Nutrients, enabled: Boolean, selecting: Boo
         if (selecting) selectionMotion = true
         if (animateChange && visible != target) {
             val start = visible
-            animate(0f, 1f, animationSpec = tween(DiaryTotalsMillis)) { fraction, _ ->
+            animate(0f, 1f, animationSpec = tween(StandardMotionMillis)) { fraction, _ ->
                 visible = interpolateTotals(start, target, fraction)
             }
         }

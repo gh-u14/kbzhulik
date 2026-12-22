@@ -31,8 +31,8 @@ import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.Nutrients
-import app.kbzhulik.ui.DiarySelectionMillis
-import app.kbzhulik.ui.DiaryTotalsMillis
+import app.kbzhulik.ui.LongMotionMillis
+import app.kbzhulik.ui.StandardMotionMillis
 import app.kbzhulik.ui.LocalNavigationScrollSpare
 import app.kbzhulik.ui.theme.KbzhulikTheme
 import kotlin.test.assertEquals
@@ -126,16 +126,16 @@ class PinnedDiaryHeaderTest {
         ui.mainClock.autoAdvance = false
         try {
             card.performSemanticsAction(SemanticsActions.OnLongClick)
-            ui.mainClock.advanceTimeBy(DiarySelectionMillis / 2L)
+            ui.mainClock.advanceTimeBy(LongMotionMillis / 2L)
             calendar.assertExists()
             node(R.string.repeat_today).assertExists()
             node(R.string.diary_body_mass).assertExists()
             node(R.string.repeat_count).assertExists()
             assertEquals(before, card.getUnclippedBoundsInRoot())
-            ui.mainClock.advanceTimeBy(DiarySelectionMillis.toLong())
+            ui.mainClock.advanceTimeBy(LongMotionMillis.toLong())
             calendar.assertDoesNotExist()
             card.performClick()
-            ui.mainClock.advanceTimeBy(DiarySelectionMillis / 2L)
+            ui.mainClock.advanceTimeBy(LongMotionMillis / 2L)
             calendar.assertExists()
             node(R.string.repeat_today).assertExists()
             assertEquals(before, card.getUnclippedBoundsInRoot())
@@ -167,13 +167,13 @@ class PinnedDiaryHeaderTest {
         try {
             for (value in listOf(first, second, null)) {
                 ui.runOnIdle { selection = value }
-                ui.mainClock.advanceTimeBy(DiaryTotalsMillis / 2L)
+                ui.mainClock.advanceTimeBy(StandardMotionMillis / 2L)
                 ui.runOnIdle {
                     assertEquals(foodFrame, selectedFrame)
                     assertTrue(selectedFrame != (value ?: day))
                 }
             }
-            ui.mainClock.advanceTimeBy(DiaryTotalsMillis.toLong())
+            ui.mainClock.advanceTimeBy(StandardMotionMillis.toLong())
             ui.runOnIdle { assertEquals(day, selectedFrame) }
         } finally {
             ui.mainClock.autoAdvance = true

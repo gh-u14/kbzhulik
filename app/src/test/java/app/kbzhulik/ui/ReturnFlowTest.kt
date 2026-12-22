@@ -1,6 +1,7 @@
 package app.kbzhulik.ui
 
 import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.ui.MotionDurationScale
 import androidx.lifecycle.SavedStateHandle
 import app.kbzhulik.domain.DiaryService
 import app.kbzhulik.domain.DiaryStore
@@ -51,11 +52,11 @@ class ReturnFlowTest {
             slider.settle(false)
             yield()
             assertEquals(DictionarySection, slider.current)
-            assertEquals(240, clock.frames - 1)
+            assertEquals(225, clock.frames - 1)
             clock.frames = 0
             slider.select(SettingsSection)
             yield()
-            assertEquals(320, clock.frames - 1)
+            assertEquals(StandardMotionMillis, clock.frames - 1)
         }
     }
 
@@ -67,23 +68,65 @@ class ReturnFlowTest {
             slider.drag(-0.6f)
             slider.release(0f, 0f)
             yield()
-            assertEquals(162, clock.frames - 1)
+            assertEquals(180, clock.frames - 1)
             clock.frames = 0
             DaySlider(date, this, {}, {}).go("2026-12-05")
             yield()
-            assertEquals(270, clock.frames - 1)
+            assertEquals(StandardMotionMillis, clock.frames - 1)
         }
+    }
+
+    @Test
+    fun motionScaleAndExceptions() {
+        assertEquals(200, ShortMotionMillis)
+        assertEquals(300, StandardMotionMillis)
+        assertEquals(500, LongMotionMillis)
+        assertEquals(100, IconPressMillis)
+        assertEquals(800, LaunchFadeMillis)
+        assertEquals(180, DiaryLoadingDelayMillis)
     }
 
     @Test
     fun savedPopOnlyAffectsTheOutgoingForm() {
         val form = SavedStateHandle()
-        assertEquals(320, OpenMillis)
-        assertEquals(320, form.popMillis())
+        assertEquals(StandardMotionMillis, form.popMillis())
         form.markSavedPop()
-        assertEquals(405, form.popMillis())
-        assertEquals(405, PredictiveBackMillis)
-        assertEquals(320, SavedStateHandle().popMillis())
+        assertEquals(LongMotionMillis, form.popMillis())
+        assertEquals(StandardMotionMillis, SavedStateHandle().popMillis())
+    }
+
+    @Test
+    fun swipeTimingHandlesDirectionSpeedAndCancellation() {
+        assertEquals(225, slideMillis(-0.5f, -1f, 0f))
+        assertEquals(225, slideMillis(0.5f, 0f, 0f))
+        assertEquals(113, slideMillis(0.5f, 1f, 2f))
+        assertEquals(113, slideMillis(-0.5f, 0f, -2f))
+        assertEquals(90, slideMillis(0.99f, 1f, 0f))
+        assertEquals(90, slideMillis(-0.8f, 0f, 20f))
+    }
+
+    @Test
+    fun disabledAnimationsStillCommitAndCancel() {
+        val disabled = object : MotionDurationScale { override val scaleFactor = 0f }
+        val clock = Clock()
+        runBlocking(clock + disabled) {
+            val sections = SectionSlider(this, DiarySection)
+            sections.select(DictionarySection)
+            yield()
+            assertEquals(DictionarySection, sections.current)
+            assertFalse(sections.busy)
+            var selected = date
+            val days = DaySlider(date, this, {}, { selected = it })
+            days.drag(-0.75f)
+            days.release(0f, 0f, cancel = true)
+            yield()
+            assertEquals(date, selected)
+            assertFalse(days.animating)
+            days.go("2026-12-05")
+            yield()
+            assertEquals("2026-12-05", selected)
+            assertTrue(clock.frames <= 3)
+        }
     }
 
     @Test

@@ -99,8 +99,7 @@ internal class SectionSlider(private val scope: CoroutineScope, initial: Int) {
         animating = true
         val end = if (commit) 1f else 0f
         val remaining = abs(end - progress)
-        val original = (320 * remaining / maxOf(1f, abs(speed) * 0.3f)).roundToInt().coerceAtLeast(60)
-        val duration = if (progress > 0f) releaseMillis(original) else original
+        val duration = slideMillis(progress, end, speedFactor = speed * 0.3f)
         scope.launch {
             try {
                 if (target != current && remaining > 0f) {

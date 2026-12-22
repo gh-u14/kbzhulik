@@ -227,8 +227,8 @@ private fun MainSections(slider: SectionSlider, active: Boolean, content: @Compo
         AnimatedVisibility(
             visible = !imeVisible,
             modifier = Modifier.align(Alignment.BottomCenter),
-            enter = fadeIn(tween(ImeFadeInMillis)),
-            exit = fadeOut(tween(ImeFadeOutMillis)),
+            enter = fadeIn(tween(ShortMotionMillis)),
+            exit = fadeOut(tween(ShortMotionMillis)),
         ) {
             Box(
                 Modifier.fillMaxWidth().height(barSpace.scrimHeight).bottomScrim(),
@@ -339,7 +339,7 @@ private fun NavigationIcon(
     val pressed by interactions.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
         targetValue = if (pressed) 0.92f else 1f,
-        animationSpec = tween(100),
+        animationSpec = tween(IconPressMillis),
         label = "Navigation icon press",
     )
     val scheme = MaterialTheme.colorScheme
@@ -458,7 +458,7 @@ private fun AppNavHost(
         navController = controller,
         startDestination = Routes.DIARY,
         modifier = modifier,
-        enterTransition = { slideInVertically(tween(OpenMillis)) { height -> height } },
+        enterTransition = { slideInVertically(tween(StandardMotionMillis)) { height -> height } },
         exitTransition = { ExitTransition.None },
         popEnterTransition = { EnterTransition.None },
         popExitTransition = {
@@ -467,7 +467,7 @@ private fun AppNavHost(
         // NavHost сам ведёт и завершает один переход по доле системного жеста с любого края.
         predictivePopEnterTransition = { _ -> EnterTransition.None },
         predictivePopExitTransition = { _ ->
-            slideOutVertically(tween(PredictiveBackMillis, easing = LinearEasing)) { height -> height }
+            slideOutVertically(tween(StandardMotionMillis, easing = LinearEasing)) { height -> height }
         },
     ) {
         screen(Routes.DIARY) { entry ->
