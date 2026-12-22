@@ -72,7 +72,11 @@
   <string name="calendar_next">Следующий месяц</string>
   <string name="calendar_year">Выбрать год</string>
   <string name="calendar_days">Вернуться к дням</string>
-  <string name="calendar_filled">%1$s, есть записи</string>
+  <string name="calendar_filled">%1$s, есть записи, %2$s</string>
+  <string name="calendar_major">отклонение от цели на 20 % или больше</string>
+  <string name="calendar_minor">отклонение от цели менее чем на 20 %</string>
+  <string name="calendar_met">все заданные цели достигнуты</string>
+  <string name="calendar_unrated">без оценки целей</string>
   <string name="calendar_today">Сегодня, %1$s</string>
   <string name="calendar_input">Ввести дату</string>
   <string name="calendar_error">Не удалось загрузить отметки</string>
@@ -300,7 +304,8 @@
     <string name="haptics_goal">Достижение цели</string>
     <string name="goals_legend">Обозначения целей</string>
     <string name="goal_met">Цель достигнута</string>
-    <string name="goal_below">За прошедший день нижняя граница не достигнута</string>
+    <string name="goal_below">Недобор за прошедший день менее чем на 20 %</string>
+    <string name="goal_far_below">Недобор за прошедший день на 20 % или больше</string>
     <string name="goal_above">Превышение менее чем на 20 %</string>
     <string name="goal_far_above">Превышение на 20 % или больше</string>
     <string name="goal_limit_hint">Для цели «Не более» галочка появляется при точном совпадении с лимитом или после завершения дня, если лимит не превышен.</string>

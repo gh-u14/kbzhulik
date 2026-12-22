@@ -54,9 +54,29 @@ internal fun List<GoalChange>.mergeGoalPeriods(): List<GoalChange> {
     }
 }
 
-enum class GoalStatus { Unrated, Met, Below, Above, FarAbove }
+enum class GoalStatus { Unrated, Met, Below, FarBelow, Above, FarAbove }
+
+enum class CalendarMark { Unrated, Met, Minor, Major }
 
 object GoalAssessment {
+    private val farBelowMultiplier = "0.80".toBigDecimal()
+
+    fun calendarMark(
+        goals: Map<NutrientMetric, GoalCondition>,
+        totals: Nutrients,
+        completed: Boolean,
+    ): CalendarMark {
+        val statuses = goals.filterValues { it.mode != GoalMode.None }.map { (metric, goal) ->
+            status(goal, metric.valueIn(totals), hasFood = true, isCompletedDay = completed)
+        }
+        return when {
+            statuses.any { it == GoalStatus.FarBelow || it == GoalStatus.FarAbove } -> CalendarMark.Major
+            statuses.any { it == GoalStatus.Below || it == GoalStatus.Above } -> CalendarMark.Minor
+            statuses.isNotEmpty() && statuses.all { it == GoalStatus.Met } -> CalendarMark.Met
+            else -> CalendarMark.Unrated
+        }
+    }
+
     private val farAboveMultiplier = "1.20".toBigDecimal()
 
     /** Передавать исходный итог дня. [isCompletedDay] означает дату раньше сегодняшней. */
@@ -75,7 +95,10 @@ object GoalAssessment {
         }
 
         val lower = condition.lower
-        if (isCompletedDay && lower != null && value < lower) return GoalStatus.Below
+        if (isCompletedDay && lower != null && value < lower) {
+            val threshold = lower.toBigDecimal().multiply(farBelowMultiplier).toDouble()
+            return if (value <= threshold) GoalStatus.FarBelow else GoalStatus.Below
+        }
 
         val met = when (condition.mode) {
             GoalMode.None -> false

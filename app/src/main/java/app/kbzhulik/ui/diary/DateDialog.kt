@@ -46,6 +46,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import app.kbzhulik.ui.theme.LocalKbzhulikDarkTheme
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -60,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
+import app.kbzhulik.domain.CalendarMark
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.ui.common.AppIcons
 import java.time.DayOfWeek
@@ -80,7 +83,7 @@ private fun Long.calendarDate() = LocalDate.ofEpochDay(Math.floorDiv(this, Milli
 internal fun DateDialog(
     current: String,
     today: String,
-    filledDates: (YearMonth) -> Flow<Set<String>>,
+    calendarMarks: (YearMonth, String) -> Flow<Map<String, CalendarMark>>,
     onDismiss: () -> Unit,
     onSelected: (String) -> Unit,
 ) {
@@ -118,7 +121,7 @@ internal fun DateDialog(
                         Icon(AppIcons.NotebookPen, stringResource(R.string.calendar_input))
                     }
                 }
-                CalendarMonths(picker, selected, today, filledDates)
+                CalendarMonths(picker, selected, today, calendarMarks)
             }
         }
     }
@@ -130,7 +133,7 @@ private fun CalendarMonths(
     picker: DatePickerState,
     selected: LocalDate?,
     today: String,
-    filledDates: (YearMonth) -> Flow<Set<String>>,
+    calendarMarks: (YearMonth, String) -> Flow<Map<String, CalendarMark>>,
 ) {
     val years = picker.yearRange
     val initial = picker.displayedMonthMillis.calendarDate()
@@ -183,7 +186,7 @@ private fun CalendarMonths(
             }
         }
         HorizontalPager(state = pager) { page ->
-            MonthDays(monthAt(page), selected, today, filledDates) { picker.selectedDateMillis = it.toEpochDay() * MillisPerDay }
+            MonthDays(monthAt(page), selected, today, calendarMarks) { picker.selectedDateMillis = it.toEpochDay() * MillisPerDay }
         }
     }
 }
@@ -193,13 +196,13 @@ private fun MonthDays(
     month: YearMonth,
     selected: LocalDate?,
     today: String,
-    filledDates: (YearMonth) -> Flow<Set<String>>,
+    calendarMarks: (YearMonth, String) -> Flow<Map<String, CalendarMark>>,
     onSelect: (LocalDate) -> Unit,
 ) {
     var retry by remember { mutableIntStateOf(0) }
-    val dates = remember(month, retry, filledDates) {
-        filledDates(month).catch<Set<String>?> { emit(null) }
-    }.collectAsStateWithLifecycle(initialValue = emptySet()).value
+    val dates = remember(month, today, retry, calendarMarks) {
+        calendarMarks(month, today).catch<Map<String, CalendarMark>?> { emit(null) }
+    }.collectAsStateWithLifecycle(initialValue = emptyMap()).value
     val offset = month.atDay(1).dayOfWeek.value - 1
     Column {
         repeat(6) { week ->
@@ -210,7 +213,7 @@ private fun MonthDays(
                         if (day in 1..month.lengthOfMonth()) {
                             val date = month.atDay(day)
                             val key = DateKeys.format(date)
-                            CalendarDay(date, date == selected, key == today, dates?.contains(key) == true) { onSelect(date) }
+                            CalendarDay(date, date == selected, key == today, dates?.get(key)) { onSelect(date) }
                         }
                     }
                 }
@@ -225,7 +228,7 @@ private fun MonthDays(
 }
 
 @Composable
-private fun CalendarDay(date: LocalDate, chosen: Boolean, today: Boolean, filled: Boolean, onClick: () -> Unit) {
+private fun CalendarDay(date: LocalDate, chosen: Boolean, today: Boolean, mark: CalendarMark?, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val ink = when {
         chosen -> colors.onPrimary
@@ -234,7 +237,15 @@ private fun CalendarDay(date: LocalDate, chosen: Boolean, today: Boolean, filled
     }
     var label = DateKeys.formatLong(DateKeys.format(date))
     if (today) label = stringResource(R.string.calendar_today, label)
-    if (filled) label = stringResource(R.string.calendar_filled, label)
+    val lightDot = LocalKbzhulikDarkTheme.current != chosen
+    val dot = when (mark) {
+        CalendarMark.Major -> R.string.calendar_major to if (lightDot) Color(0xFFFF9999) else Color(0xFFB52030)
+        CalendarMark.Minor -> R.string.calendar_minor to if (lightDot) Color(0xFFFFDA50) else Color(0xFFB68C00)
+        CalendarMark.Met -> R.string.calendar_met to if (lightDot) Color(0xFF80F5A3) else Color(0xFF128043)
+        CalendarMark.Unrated -> R.string.calendar_unrated to if (lightDot) Color(0xFFDDDDDD) else Color(0xFF666666)
+        null -> null
+    }
+    if (dot != null) label = stringResource(R.string.calendar_filled, label, stringResource(dot.first))
     Box(
         Modifier.fillMaxSize().clip(CircleShape)
             .selectable(chosen, role = Role.Button, onClick = onClick)
@@ -250,8 +261,8 @@ private fun CalendarDay(date: LocalDate, chosen: Boolean, today: Boolean, filled
             Text(date.dayOfMonth.toString(), Modifier.clearAndSetSemantics {}.heightIn(max = 26.dp),
                 color = ink, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
                 autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp))
-            if (filled) {
-                Spacer(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp).background(ink, CircleShape))
+            if (dot != null) {
+                Spacer(Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp).size(4.dp).background(dot.second, CircleShape))
             }
         }
     }

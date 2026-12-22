@@ -19,7 +19,7 @@ interface DiaryStore {
     suspend fun deleteRecipe(id: String)
     suspend fun setLastUsed(kind: FoodKind, id: String, at: Long)
 
-    fun filledDates(first: String, last: String): Flow<Set<String>>
+    fun calendarChanges(): Flow<Unit>
     suspend fun entriesOn(date: String): List<DiaryEntry>
     suspend fun entry(id: String): DiaryEntry?
     suspend fun entriesBetween(first: String, last: String): List<DiaryEntry>

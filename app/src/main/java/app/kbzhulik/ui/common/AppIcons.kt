@@ -50,6 +50,7 @@ internal object AppIcons {
     val WeightRolling by lazy { icon("WeightRolling", "M2 17C7 17 7 9 12 13S18 18 22 15 M14 3h7l-4 8") }
 
     val GoalMet by lazy { icon("GoalMet", "M3 12l6 6L21 5", strokeWidth = 3.5f) }
+    val GoalFarBelow by lazy { icon("GoalFarBelow", "M12 2v19 M5 7l7 7 7 -7 M5 14l7 7 7 -7", strokeWidth = 3.2f) }
     val GoalBelow by lazy { icon("GoalBelow", "M12 3v18 M4 13l8 8 8 -8", strokeWidth = 3.5f) }
     val GoalAbove by lazy { icon("GoalAbove", "M12 3v11 M12 20v0.1", strokeWidth = 4f) }
     val GoalFarAbove by lazy { icon("GoalFarAbove", "M7 3v11 M7 20v0.1 M17 3v11 M17 20v0.1", strokeWidth = 4f) }

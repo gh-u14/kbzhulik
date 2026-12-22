@@ -1,6 +1,5 @@
 package app.kbzhulik.data
 
-import androidx.room.useReaderConnection
 import androidx.room.withTransaction
 import app.kbzhulik.domain.BackupFile
 import app.kbzhulik.domain.DiaryEntry
@@ -16,7 +15,6 @@ import app.kbzhulik.domain.Product
 import app.kbzhulik.domain.Recipe
 import app.kbzhulik.domain.RecipeIngredient
 import app.kbzhulik.domain.WeightRecord
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 class RoomDiaryStore(openDatabase: () -> AppDatabase) : DiaryStore {
@@ -68,22 +66,9 @@ class RoomDiaryStore(openDatabase: () -> AppDatabase) : DiaryStore {
         if (kind == FoodKind.Product) products.setLastUsed(id, at) else recipes.setLastUsed(id, at)
     }
 
-    override fun filledDates(first: String, last: String) =
-        db.invalidationTracker.createFlow("diary_entries", "weights").map {
-            db.useReaderConnection { connection ->
-                connection.usePrepared(
-                    """
-                    SELECT date FROM diary_entries WHERE date BETWEEN ?1 AND ?2
-                    UNION
-                    SELECT date FROM weights WHERE date BETWEEN ?1 AND ?2
-                    """.trimIndent(),
-                ) { statement ->
-                    statement.bindText(1, first)
-                    statement.bindText(2, last)
-                    buildSet { while (statement.step()) add(statement.getText(0)) }
-                }
-            }
-        }.distinctUntilChanged()
+    override fun calendarChanges() = db.invalidationTracker.createFlow(
+        "diary_entries", "weights", "goal_history", "products", "recipes", "recipe_ingredients",
+    ).map { Unit }
 
     override suspend fun entriesOn(date: String): List<DiaryEntry> = diary.on(date).map { it.toDomain() }
 

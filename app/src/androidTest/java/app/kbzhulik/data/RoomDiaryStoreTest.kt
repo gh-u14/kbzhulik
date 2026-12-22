@@ -8,6 +8,7 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.kbzhulik.domain.Backup
+import app.kbzhulik.domain.CalendarMark
 import app.kbzhulik.domain.BackupReadResult
 import app.kbzhulik.domain.DiaryService
 import app.kbzhulik.domain.DomainError
@@ -102,20 +103,23 @@ class RoomDiaryStoreTest {
     fun calendarObservesEntriesWeightAndRestore() = runTest {
         val day = "2024-02-29"
         val (product, _) = porridge()
-        val dates = service.filledDates(java.time.YearMonth.of(2024, 2)).produceIn(backgroundScope)
+        val dates = service.calendarMarks(java.time.YearMonth.of(2024, 2)).produceIn(backgroundScope)
         try {
-            assertEquals(emptySet(), dates.receive())
+            assertEquals(emptySet(), dates.receive().keys)
             val entry = service.addEntry(day, FoodKind.Product, product, 10.0)
-            assertEquals(setOf(day), dates.receive())
+            assertEquals(setOf(day), dates.receive().keys)
+            service.setGoal(NutrientMetric.Calories, GoalCondition(GoalMode.Minimum, lower = 1000.0), day)
+            assertEquals(CalendarMark.Major, dates.receive()[day])
             service.setWeight(day, 75.0)
             service.deleteEntry(entry.id)
+            assertEquals(CalendarMark.Unrated, dates.receive()[day])
             val backup = service.exportBackup()
             service.setWeight("2024-02-01", 74.0)
-            assertEquals(setOf(day, "2024-02-01"), dates.receive())
+            assertEquals(setOf(day, "2024-02-01"), dates.receive().keys)
             service.setWeight(day, null)
-            assertEquals(setOf("2024-02-01"), dates.receive())
+            assertEquals(setOf("2024-02-01"), dates.receive().keys)
             service.importBackup(backup)
-            assertEquals(setOf(day), dates.receive())
+            assertEquals(setOf(day), dates.receive().keys)
         } finally {
             dates.cancel()
         }

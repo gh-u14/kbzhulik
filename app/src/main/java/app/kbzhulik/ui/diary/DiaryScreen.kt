@@ -75,6 +75,7 @@ import app.kbzhulik.data.HapticEvent
 import app.kbzhulik.ui.common.haptic
 import app.kbzhulik.appContainer
 import app.kbzhulik.domain.BodyWeight
+import app.kbzhulik.domain.CalendarMark
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.Format
@@ -117,6 +118,12 @@ fun DiaryRoute(
     onRepeat: (List<String>) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel, state.today) {
+        val now = java.time.ZonedDateTime.now()
+        val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+        delay(java.time.Duration.between(now, midnight).toMillis() + 1)
+        viewModel.updateToday()
+    }
     ReportDrawnWhen { state.pages[state.date] != null }
     val view = LocalView.current
     val preferences = LocalContext.current.appContainer.themePreferences
@@ -139,7 +146,7 @@ fun DiaryRoute(
         state = state,
         onPrepare = viewModel::prepare,
         onPickDate = { if (viewModel.setDate(it)) view.haptic(HapticEvent.Day) },
-        filledDates = viewModel::filledDates,
+        calendarMarks = viewModel::calendarMarks,
         onStatistics = { onStatistics(state.date) },
         onGoals = onGoals,
         onAdd = { onAdd(state.date) },
@@ -175,7 +182,7 @@ fun DiaryScreen(
     compactCards: Boolean,
     onPrepare: suspend (String) -> Unit,
     onPickDate: (String) -> Unit,
-    filledDates: (YearMonth) -> Flow<Set<String>>,
+    calendarMarks: (YearMonth, String) -> Flow<Map<String, CalendarMark>>,
     onStatistics: () -> Unit,
     onGoals: (String) -> Unit,
     onAdd: () -> Unit,
@@ -353,7 +360,7 @@ fun DiaryScreen(
         DateDialog(
             current = state.date,
             today = state.today,
-            filledDates = filledDates,
+            calendarMarks = calendarMarks,
             onDismiss = { showPicker = false },
             onSelected = {
                 showPicker = false

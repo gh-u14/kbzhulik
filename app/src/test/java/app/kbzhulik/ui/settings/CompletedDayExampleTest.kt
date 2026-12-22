@@ -17,7 +17,7 @@ class CompletedDayExampleTest {
                 val statuses = NutrientMetric.entries.map { example.statuses(signs)?.get(it) }
                 assertEquals(if (lines) listOf(0.75f, 1f, 1f, null) else List(4) { null }, fractions)
                 assertEquals(
-                    if (signs) listOf(GoalStatus.Below, GoalStatus.Met, GoalStatus.FarAbove, null)
+                    if (signs) listOf(GoalStatus.FarBelow, GoalStatus.Met, GoalStatus.FarAbove, null)
                     else List(4) { null },
                     statuses,
                 )

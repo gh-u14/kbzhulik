@@ -85,7 +85,11 @@ class DiaryViewModel(
         if (!alreadyLoading || entryChanged || todayProvider() != state.value.today) refresh(entryChanged)
     }
 
-    fun filledDates(month: YearMonth) = service.filledDates(month)
+    fun calendarMarks(month: YearMonth, today: String) = service.calendarMarks(month, today)
+
+    fun updateToday() {
+        _state.update { it.copy(today = todayProvider()) }
+    }
 
     fun setDate(date: String): Boolean {
         if (!DateKeys.isValid(date) || date == _state.value.date) return false
@@ -104,7 +108,7 @@ class DiaryViewModel(
 
     fun refresh(entryChanged: Boolean = false) {
         freshDates.clear()
-        _state.update { it.copy(today = todayProvider()) }
+        updateToday()
         load(dayWindow(_state.value.date), entryChanged)
     }
 

@@ -1,5 +1,7 @@
 package app.kbzhulik.domain
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
@@ -44,8 +46,29 @@ class DiaryService(
     private val now: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
-    fun filledDates(month: YearMonth) =
-        store.filledDates(DateKeys.format(month.atDay(1)), DateKeys.format(month.atEndOfMonth()))
+    fun calendarMarks(month: YearMonth, today: String = DateKeys.today()) = store.calendarChanges().map {
+        val first = DateKeys.format(month.atDay(1))
+        val last = DateKeys.format(month.atEndOfMonth())
+        store.transaction {
+            val marks = store.weightsBetween(first, last).associateTo(mutableMapOf()) {
+                it.date to CalendarMark.Unrated
+            }
+            val entries = store.entriesBetween(first, last)
+            if (entries.isEmpty()) return@transaction marks
+            val current = foodsFor(entries)
+            val changes = store.goalHistory().sortedBy { it.date }
+            val goals = mutableMapOf<NutrientMetric, GoalCondition>()
+            var index = 0
+            for ((date, day) in entries.groupBy({ it.date }, current::present).toSortedMap()) {
+                while (index < changes.size && changes[index].date <= date) {
+                    val change = changes[index++]
+                    goals[change.metric] = change.condition
+                }
+                marks[date] = GoalAssessment.calendarMark(goals, Nutrition.summarize(day), date < today)
+            }
+            marks
+        }
+    }.distinctUntilChanged()
 
     private val ru: Locale = Locale.forLanguageTag("ru")
     private class ResolvedFood(val name: String, val per100: Nutrients)

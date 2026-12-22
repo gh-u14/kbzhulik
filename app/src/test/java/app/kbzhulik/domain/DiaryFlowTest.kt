@@ -14,7 +14,7 @@ class DiaryFlowTest {
         val service = DiaryService(InMemoryDiaryStore())
         val day = "2026-12-31"
         val metric = NutrientMetric.Calories
-        val dates = service.filledDates(YearMonth.of(2026, 12))
+        val dates = service.calendarMarks(YearMonth.of(2026, 12))
         val product = service.saveProduct(ProductInput(null, "Крупа", 300.0, 10.0, 4.0, 56.0))
         val recipe = service.saveRecipe(RecipeInput(
             name = "Каша", ingredients = listOf(RecipeIngredient(product, 100.0)), cookedWeightGrams = 250.0,
@@ -38,10 +38,10 @@ class DiaryFlowTest {
         assertEquals(GoalResults(1, 1), stats(tomorrow).goals)
         val backup = service.exportBackup()
         service.deleteEntry(entry.id)
-        assertEquals(emptySet(), dates.first())
+        assertEquals(emptySet(), dates.first().keys)
         assertEquals(null, stats(tomorrow).average)
         service.importBackup(backup)
-        assertEquals(setOf(day), dates.first())
+        assertEquals(setOf(day), dates.first().keys)
         assertEquals(150.0, stats(tomorrow).average)
         assertEquals(GoalResults(1, 1), stats(tomorrow).goals)
     }

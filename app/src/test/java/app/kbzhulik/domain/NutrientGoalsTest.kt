@@ -149,7 +149,7 @@ class NutrientGoalsTest {
             val below = Math.nextDown(lower)
             assertEquals(GoalStatus.Unrated, GoalAssessment.status(condition, below, true, false))
             assertEquals(GoalStatus.Unrated, GoalAssessment.status(condition, 0.0, false, true))
-            assertEquals(GoalStatus.Below, GoalAssessment.status(condition, 0.0, true, true))
+            assertEquals(GoalStatus.FarBelow, GoalAssessment.status(condition, 0.0, true, true))
             assertEquals(GoalStatus.Below, GoalAssessment.status(condition, below, true, true))
             assertEquals(GoalStatus.Met, GoalAssessment.status(condition, lower, true, true))
         }
