@@ -1,33 +1,17 @@
 package app.kbzhulik.ui.food
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
 import app.kbzhulik.data.HapticEvent
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.DiaryService
-import app.kbzhulik.domain.Format
-import app.kbzhulik.domain.PortionIngredient
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.FlowScreen
 import app.kbzhulik.ui.common.FoodRow
@@ -35,8 +19,6 @@ import app.kbzhulik.ui.common.NutrientTotals
 import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
 import app.kbzhulik.ui.common.haptic
-import app.kbzhulik.ui.theme.AppSpacing
-import app.kbzhulik.ui.theme.NutrientAccent
 
 @Composable
 fun EntryEditorScreen(
@@ -111,50 +93,5 @@ fun EntryEditorScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun PortionComposition(rows: List<PortionIngredient>) {
-    if (rows.isEmpty()) return
-    Column(Modifier.padding(top = AppSpacing.section - AppSpacing.group)) {
-        Text(stringResource(R.string.portion_composition), style = MaterialTheme.typography.titleMedium)
-        Row(Modifier.padding(vertical = 4.dp)) {
-            Text(stringResource(R.string.ingredient_product), Modifier.weight(1f),
-                style = MaterialTheme.typography.labelLarge)
-            Text(stringResource(R.string.portion_recipe_mass), style = MaterialTheme.typography.labelLarge)
-        }
-        HorizontalDivider()
-        rows.forEach { row ->
-            Row(Modifier.padding(top = AppSpacing.group)) {
-                Text(
-                    row.name,
-                    Modifier.weight(1f).padding(end = AppSpacing.group).alignByBaseline(),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    Format.macro(row.grams),
-                    Modifier.alignByBaseline(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            val values = row.nutrients
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                IngredientValue(NutrientAccent.Calories, stringResource(R.string.ingredient_calories, Format.kcal(values.kcal)))
-                IngredientValue(NutrientAccent.Protein, stringResource(R.string.ingredient_protein, Format.macro(values.protein)))
-                IngredientValue(NutrientAccent.Fat, stringResource(R.string.ingredient_fat, Format.macro(values.fat)))
-                IngredientValue(NutrientAccent.Carbs, stringResource(R.string.ingredient_carbs, Format.macro(values.carbs)))
-            }
-        }
-    }
-}
-
-@Composable
-private fun IngredientValue(accent: NutrientAccent, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.related)) {
-        Spacer(Modifier.size(5.dp).background(accent.color(), CircleShape))
-        Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

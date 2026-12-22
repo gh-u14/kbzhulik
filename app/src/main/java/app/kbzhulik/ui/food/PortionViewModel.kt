@@ -7,11 +7,12 @@ import androidx.lifecycle.viewModelScope
 import app.kbzhulik.R
 import app.kbzhulik.domain.DiaryService
 import app.kbzhulik.domain.FoodKind
-import app.kbzhulik.domain.FoodSummary
+import app.kbzhulik.domain.FoodSelection
 import app.kbzhulik.domain.FormKeys
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.domain.PortionField
+import app.kbzhulik.domain.PortionIngredient
 import app.kbzhulik.domain.Validation
 import app.kbzhulik.domain.ValidationResult
 import app.kbzhulik.ui.common.SubmitLock
@@ -27,7 +28,7 @@ data class PortionUiState(
     val dayBase: Nutrients? = null,
     val loading: Boolean = true,
     val missing: Boolean = false,
-    val food: FoodSummary? = null,
+    val food: FoodSelection? = null,
     val grams: String = "",
     val share: String = "",
     val edited: PortionField = PortionField.Grams,
@@ -38,13 +39,14 @@ data class PortionUiState(
     val done: Boolean = false,
     val goalReached: Boolean = false,
 ) {
+    private val mass: Double?
+        get() = food?.shareGrams?.let { portionGrams(edited, grams, share, it) }
+
     val preview: Nutrients?
-        get() {
-            val current = food ?: return null
-            val per100 = current.per100 ?: return null
-            val gramsValue = portionGrams(edited, grams, share, current.shareGrams) ?: return null
-            return Nutrition.portion(per100, gramsValue)
-        }
+        get() = food?.let { Nutrition.portion(it.per100, mass ?: return null) }
+
+    val ingredients: List<PortionIngredient>
+        get() = mass?.let { food?.details?.portionIngredients(it) }.orEmpty()
 }
 
 /** Ввод массы порции для выбранной позиции. Аргументы: `date`, `kind`, `id`. */
@@ -64,7 +66,7 @@ class PortionViewModel(
 
     init {
         viewModelScope.launch {
-            attempt { service.getFoodSummary(kind, foodId) }
+            attempt { service.entryFood(kind, foodId) }
                 .onSuccess { food ->
                     val base = if (showDayTotals && food != null) service.portionBase(date) else null
                     _state.update { it.copy(loading = false, food = food, missing = food == null, dayBase = base) }
@@ -114,7 +116,7 @@ class PortionViewModel(
         lock.run {
             val current = _state.value
             val food = current.food ?: return@run
-            if (food.per100 == null) {
+            if (food.shareGrams == null) {
                 _state.update { it.copy(formError = R.string.portion_no_nutrients) }
                 return@run
             }

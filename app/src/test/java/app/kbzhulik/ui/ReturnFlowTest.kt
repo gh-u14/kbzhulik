@@ -87,6 +87,51 @@ class ReturnFlowTest {
     }
 
     @Test
+    fun addingRecipeShowsTheSameCompositionAsEditingIt() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val service = DiaryService(InMemoryDiaryStore())
+            val product = ProductInput(name = "Рис", kcal = 350.0, protein = 7.0, fat = 1.0, carbs = 78.0)
+            val rice = service.saveProduct(product)
+            val milk = service.saveProduct(product.copy(name = "Молоко", kcal = 60.0))
+            val parts = listOf(RecipeIngredient(rice, 200.0), RecipeIngredient(milk, 399.5))
+            val dish = service.saveRecipe(RecipeInput(name = "Каша", ingredients = parts, cookedWeightGrams = 500.0))
+            service.archiveFood(FoodKind.Product, milk)
+            fun open(kind: FoodKind, id: String) = PortionViewModel(
+                service, SavedStateHandle(mapOf("date" to date, "kind" to kind.json, "id" to id)),
+            )
+            val add = open(FoodKind.Recipe, dish)
+            val plain = open(FoodKind.Product, rice)
+            advanceUntilIdle()
+            assertTrue(add.state.value.ingredients.isEmpty())
+            plain.onShare("100")
+            assertTrue(plain.state.value.ingredients.isEmpty())
+            add.onShare("100")
+            assertEquals(listOf(200.0, 399.5), add.state.value.ingredients.map { it.grams })
+            add.onGrams("125")
+            val rows = add.state.value.ingredients
+            assertEquals(listOf("Рис", "Молоко"), rows.map { it.name })
+            assertEquals(listOf(50.0, 99.875), rows.map { it.grams })
+            add.onGrams("")
+            assertTrue(add.state.value.ingredients.isEmpty())
+            add.onShare("0")
+            assertTrue(add.state.value.ingredients.isEmpty())
+            add.onShare("25")
+            assertEquals(rows, add.state.value.ingredients)
+            assertTrue(service.loadDay(date).entries.isEmpty())
+            add.submit()
+            advanceUntilIdle()
+            val entry = service.loadDay(date).entries.single()
+            val edit = EntryEditorViewModel(service, SavedStateHandle(mapOf("entryId" to entry.id)))
+            advanceUntilIdle()
+            assertEquals(rows, edit.state.value.ingredients)
+            assertEquals(add.state.value.preview, edit.state.value.preview)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun recipeRowsFollowPortionAndSelectionBeforeSave() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
