@@ -109,7 +109,7 @@ fun DiaryRoute(
     onGoals: (String) -> Unit,
     onAdd: (date: String) -> Unit,
     onEdit: (entryId: String) -> Unit,
-    onRepeat: (String) -> Unit,
+    onRepeat: (List<String>) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ReportDrawnWhen { state.pages[state.date] != null }
@@ -167,11 +167,17 @@ fun DiaryScreen(
     goalLines: Boolean = true,
     goalSigns: Boolean = true,
     showLabels: Boolean = true,
-    onRepeat: (String) -> Unit = {},
+    onRepeat: (List<String>) -> Unit = {},
 ) {
-    var selection by rememberSaveable(state.date) { mutableStateOf<String?>(null) }
-    val selectedId = selection?.takeIf { id -> state.pages[state.date]?.entries?.any { it.id == id } == true }
-    BackHandler(enabled = selectedId != null) { selection = null }
+    var selection by remember(state.date) { mutableStateOf(listOf<String>()) }
+    val entries = state.pages[state.date]?.entries.orEmpty()
+    val selected = remember(entries, selection) {
+        val ids = selection.toSet()
+        entries.filter { it.id in ids }
+    }
+    val selectedIds = remember(selected) { selected.map { it.id }.toSet() }
+    val selecting = selected.isNotEmpty()
+    BackHandler(enabled = selecting) { selection = emptyList() }
     var showPicker by rememberSaveable { mutableStateOf(false) }
     val slider = rememberDaySlider(state.date, onPrepare, onPickDate)
     val listBottom = topLevelContentPadding().calculateBottomPadding()
@@ -195,16 +201,16 @@ fun DiaryScreen(
                     .padding(start = AppSpacing.screen, end = AppSpacing.screen, top = AppSpacing.screen, bottom = DiaryItemGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (selectedId != null) {
-                    IconButton(onClick = { selection = null }) {
+                if (selecting) {
+                    IconButton(onClick = { selection = emptyList() }) {
                         Icon(AppIcons.X, stringResource(R.string.cancel))
                     }
                     PrimaryButton(
                         stringResource(R.string.repeat_today),
                         {
                             if (!slider.animating) {
-                                selection = null
-                                onRepeat(selectedId)
+                                selection = emptyList()
+                                onRepeat(selected.map { it.id })
                             }
                         },
                         modifier = Modifier.weight(1f).height(rowHeight),
@@ -271,17 +277,20 @@ fun DiaryScreen(
                 header = {
                     Box(Modifier.fillMaxWidth().padding(top = dateHeight).padding(horizontal = AppSpacing.screen)) {
                         if (page != null && !page.loadFailed) {
-                            val totals = remember(page.entries) { Nutrition.summarize(page.entries) }
-                            val statuses = remember(page.entries, page.goals, state.today, date, goalSigns) {
-                                if (!goalSigns) null else page.goals.mapValues { (metric, condition) ->
+                            val selectionHere = selecting && date == state.date
+                            val shown = if (selectionHere) selected else page.entries
+                            val totals = remember(shown) { Nutrition.summarize(shown) }
+                            val statuses = remember(shown, page.goals, state.today, date, goalSigns, selectionHere) {
+                                if (!goalSigns || selectionHere) null else page.goals.mapValues { (metric, condition) ->
                                     GoalAssessment.status(condition, metric.valueIn(totals), page.entries.isNotEmpty(), date < state.today)
                                 }
                             }
                             DayTotalsRow(
                                 nutrients = totals,
                                 statuses = statuses,
-                                goals = if (goalLines) page.goals else emptyMap(),
-                                animateTotals = page.animateTotals && date == state.date && slider.target == date,
+                                selectionCount = selected.size.takeIf { selectionHere },
+                                goals = if (goalLines && !selectionHere) page.goals else emptyMap(),
+                                animateTotals = !selectionHere && page.animateTotals && date == state.date && slider.target == date,
                                 weightKg = page.storedWeightKg,
                                 weightErrorRes = page.weightError,
                                 onPickWeight = onPickWeight,
@@ -303,8 +312,12 @@ fun DiaryScreen(
                         page.loadFailed -> item { ErrorWithRetry(R.string.diary_read_error, onRetry) }
                         else -> dayContent(
                             page, compactCards, showLabels, onAdd, onEdit, onRequestDelete,
-                            selectedId = selectedId,
-                            onSelect = { if (!slider.animating) selection = it },
+                            selectedIds = if (date == state.date) selectedIds else emptySet(),
+                            onSelect = { id ->
+                                if (!slider.animating && date == state.date) {
+                                    selection = if (id in selection) selection - id else selection + id
+                                }
+                            },
                         )
                     }
                 }
@@ -387,14 +400,14 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     onRequestDelete: (DiaryEntry) -> Unit,
-    selectedId: String?,
-    onSelect: (String?) -> Unit,
+    selectedIds: Set<String>,
+    onSelect: (String) -> Unit,
 ) {
     item {
         PrimaryButton(
             stringResource(R.string.diary_add_food),
             onAdd,
-            enabled = selectedId == null,
+            enabled = selectedIds.isEmpty(),
             modifier = Modifier.padding(top = DiaryItemGap - PinnedSummaryGap),
             compact = true,
         )
@@ -426,13 +439,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
                 nutrients = Nutrition.entry(entry),
                 compact = compactCards,
                 labels = if (showLabels) entry.labels else emptySet(),
-                isSelected = selectedId == entry.id,
+                isSelected = entry.id in selectedIds,
                 onSelect = { onSelect(entry.id) },
                 onEdit = {
-                    if (selectedId == null) onEdit(entry.id)
-                    else onSelect(entry.id.takeUnless { it == selectedId })
+                    if (selectedIds.isEmpty()) onEdit(entry.id)
+                    else onSelect(entry.id)
                 },
-                onDelete = if (selectedId == null) ({ onRequestDelete(entry) }) else null,
+                onDelete = if (selectedIds.isEmpty()) ({ onRequestDelete(entry) }) else null,
             )
         }
     }
@@ -444,6 +457,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
  */
 @Composable
 private fun DayTotalsRow(
+    selectionCount: Int?,
     statuses: Map<NutrientMetric, GoalStatus>?,
     goals: Map<NutrientMetric, GoalCondition>,
     animateTotals: Boolean,
@@ -456,7 +470,9 @@ private fun DayTotalsRow(
     var open by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(bottom = PinnedSummaryGap)) {
         DaySummary(
-            nutrients, weightKg, onWeightClick = { open = true }, onNutrientsClick = onNutrientsClick,
+            nutrients, weightKg, selectionCount = selectionCount,
+            onWeightClick = if (selectionCount == null) ({ open = true }) else null,
+            onNutrientsClick = onNutrientsClick.takeIf { selectionCount == null },
             goals = goals,
             statuses = statuses,
             displayed = displayedTotals(nutrients, animateTotals),
@@ -516,6 +532,7 @@ internal fun DaySummary(
     displayed: Nutrients = nutrients,
     goals: Map<NutrientMetric, GoalCondition> = emptyMap(),
     statuses: Map<NutrientMetric, GoalStatus>? = null,
+    selectionCount: Int? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val cellWidth = (maxWidth - SummaryGap * 4) / 5
@@ -536,9 +553,9 @@ internal fun DaySummary(
             val cell = Modifier.width(cellWidth).heightIn(min = 48.dp).semantics(mergeDescendants = true) {}
             val mass: @Composable () -> Unit = {
                 SummaryCellText(
-                    R.string.diary_body_mass,
-                    weightKg?.let(Format::inputNumber) ?: stringResource(R.string.value_unavailable),
-                    MaterialTheme.colorScheme.outline,
+                    if (selectionCount == null) R.string.diary_body_mass else R.string.repeat_count,
+                    selectionCount?.toString() ?: weightKg?.let(Format::inputNumber) ?: stringResource(R.string.value_unavailable),
+                    if (selectionCount == null) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
                 )
             }
             if (onWeightClick == null) {

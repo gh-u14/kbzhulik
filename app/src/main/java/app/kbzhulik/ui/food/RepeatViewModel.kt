@@ -44,42 +44,57 @@ internal data class RepeatPortion(
 
 internal data class RepeatState(
     val loading: Boolean = true,
-    val portion: RepeatPortion? = null,
+    val rows: List<RepeatPortion> = emptyList(),
     val percent: Boolean = false,
     val busy: Boolean = false,
     val error: Int? = null,
     val done: Boolean = false,
     val goalReached: Boolean = false,
-)
+) {
+    val total = if (rows.isEmpty()) null else Nutrition.sum(rows.mapNotNull { it.nutrients })
+    val canSubmit = rows.isNotEmpty() && rows.all { it.grams != null } && !busy && !done
+}
 
-internal class RepeatViewModel(private val service: DiaryService, private val id: String) : ViewModel() {
+internal class RepeatViewModel(private val service: DiaryService, ids: List<String>) : ViewModel() {
     private val current = MutableStateFlow(RepeatState())
     val state = current.asStateFlow()
     private val lock = SubmitLock(viewModelScope) { busy -> current.update { it.copy(busy = busy) } }
 
     init {
         viewModelScope.launch {
-            attempt { service.entryForEdit(id) }
-                .onSuccess { (entry, food) ->
-                    current.value = RepeatState(loading = false, portion = entry?.let { RepeatPortion(it, food?.shareGrams) })
+            attempt {
+                service.entriesForRepeat(ids).map { (entry, unit) -> RepeatPortion(entry, unit) }
+            }.onSuccess { rows -> current.value = RepeatState(loading = false, rows = rows) }
+                .onFailure { error ->
+                    current.value = RepeatState(loading = false, error = error.messageRes(R.string.diary_read_error))
                 }
-                .onFailure { current.value = RepeatState(loading = false, error = R.string.diary_read_error) }
         }
     }
 
-    fun toggle() = current.update {
-        it.copy(percent = !it.percent, portion = it.portion?.display(!it.percent))
+    private fun change(transform: (RepeatState) -> RepeatState) = current.update {
+        if (it.busy || it.done) it else transform(it)
     }
 
-    fun edit(text: String) = current.update {
-        it.copy(portion = it.portion?.edit(text, it.percent), error = null)
+    fun toggle() = change { state ->
+        state.copy(percent = !state.percent, rows = state.rows.map { it.display(!state.percent) })
+    }
+
+    fun edit(id: String, text: String) = change { state ->
+        val rows = state.rows.map { if (it.source.id == id) it.edit(text, state.percent) else it }
+        state.copy(rows = rows, error = null)
+    }
+
+    fun remove(id: String) = change { state ->
+        if (state.rows.size <= 1) state
+        else state.copy(rows = state.rows.filterNot { it.source.id == id }, error = null)
     }
 
     fun submit() {
-        val grams = current.value.portion?.grams ?: return
-        if (current.value.done) return
+        val snapshot = current.value
+        if (!snapshot.canSubmit) return
         lock.run {
-            attempt { service.repeatToday(id, grams) }
+            val amounts = snapshot.rows.associate { it.source.id to requireNotNull(it.grams) }
+            attempt { service.repeatToday(snapshot.rows.first().source.date, amounts) }
                 .onSuccess { reached -> current.update { it.copy(done = true, goalReached = reached) } }
                 .onFailure { error -> current.update { it.copy(error = error.messageRes(R.string.entry_save_failed)) } }
         }

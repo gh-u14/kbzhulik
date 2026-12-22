@@ -49,7 +49,7 @@ class PinnedDiaryHeaderTest {
         retry: () -> Unit = {},
         add: () -> Unit = {},
         onEdit: (String) -> Unit = {},
-        onRepeat: (String) -> Unit = {},
+        onRepeat: (List<String>) -> Unit = {},
     ) {
         ui.setContent {
             KbzhulikTheme {
@@ -72,14 +72,14 @@ class PinnedDiaryHeaderTest {
     fun longPressSelectsAndShortTapOutsideSelectionEdits() {
         val entry = DiaryEntry("1", date, FoodKind.Product, "1", "Рис", 100.0, Nutrients.Zero, 1, 1)
         var edits = 0
-        var repeated: String? = null
+        var repeated: List<String>? = null
         show(page = { DayPage(listOf(entry)) }, onEdit = { edits++ }, onRepeat = { repeated = it })
         val card = ui.onNodeWithText(entry.nameSnapshot)
         val original = card.getUnclippedBoundsInRoot()
         val totals = node(R.string.diary_body_mass).getUnclippedBoundsInRoot()
         card.performTouchInput { longClick(center) }
         node(R.string.repeat_today).assertIsDisplayed()
-        assertEquals(totals, node(R.string.diary_body_mass).getUnclippedBoundsInRoot())
+        assertEquals(totals, node(R.string.repeat_count).getUnclippedBoundsInRoot())
         assertEquals(original, card.getUnclippedBoundsInRoot())
         card.performClick()
         node(R.string.repeat_today).assertDoesNotExist()
@@ -89,8 +89,26 @@ class PinnedDiaryHeaderTest {
         node(R.string.repeat_today).performClick()
         ui.runOnIdle {
             assertEquals(1, edits)
-            assertEquals(entry.id, repeated)
+            assertEquals(listOf(entry.id), repeated)
         }
+    }
+
+    @Test
+    fun selectionUsesDiaryOrderAndClearsAfterOpeningRepeat() {
+        val entries = (1..3).map {
+            DiaryEntry("$it", date, FoodKind.Product, "rice", "Рис $it", it * 100.0, Nutrients(101.0, 1.0, 2.0, 3.0), 1, 1)
+        }
+        var repeated = emptyList<String>()
+        show(page = { DayPage(entries) }, compact = true, onRepeat = { repeated = it })
+        ui.onNodeWithText("Рис 3").performTouchInput { longClick(center) }
+        ui.onNodeWithText("Рис 1").performClick()
+        ui.onNodeWithText("404").assertIsDisplayed()
+        ui.onNodeWithText("Рис 3").performClick()
+        ui.onNodeWithText("Рис 2").performClick()
+        node(R.string.repeat_today).performClick()
+        ui.runOnIdle { assertEquals(listOf("1", "2"), repeated) }
+        node(R.string.repeat_today).assertDoesNotExist()
+        node(R.string.diary_body_mass).assertIsDisplayed()
     }
 
     private fun checkScroll(compact: Boolean) {

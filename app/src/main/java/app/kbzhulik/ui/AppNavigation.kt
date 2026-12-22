@@ -149,13 +149,14 @@ private object Routes {
     const val MANUAL = "manual/{date}"
     const val ADD = "add/{date}"
     const val PORTION = "portion/{date}/{kind}/{id}"
-    const val REPEAT = "repeat/{entryId}"
+    const val REPEAT = "repeat?ids={ids}"
     const val ENTRY = "entry/{entryId}"
     const val PICK = "pick"
     const val EDITOR = "editor/{kind}?id={id}&name={name}&date={date}&forEntry={forEntry}"
 
     fun add(date: String) = "add/$date"
     fun portion(date: String, kind: FoodKind, id: String) = "portion/$date/${kind.json}/${Uri.encode(id)}"
+    fun repeat(ids: List<String>) = ids.joinToString("&", prefix = "repeat?") { "ids=${Uri.encode(it)}" }
     fun entry(id: String) = "entry/${Uri.encode(id)}"
 
     fun editor(kind: FoodKind, id: String? = null, name: String? = null, date: String? = null, forEntry: Boolean = false): String {
@@ -484,7 +485,7 @@ private fun AppNavHost(
                             onGoals = { date -> controller.from(entry) { navigate(Routes.goals(date)) } },
                             onAdd = { date -> controller.navigate(Routes.add(date)) },
                             onEdit = { id -> controller.navigate(Routes.entry(id)) },
-                            onRepeat = { id -> controller.from(entry) { navigate("repeat/${Uri.encode(id)}") } },
+                            onRepeat = { ids -> controller.from(entry) { navigate(Routes.repeat(ids)) } },
                         )
                     }
                     DictionarySection -> {
@@ -605,10 +606,10 @@ private fun AppNavHost(
                 onDone = { controller.from(entry, afterSave = true) { returnToDiary() } },
             )
         }
-        screen(Routes.REPEAT, arguments = listOf(navArgument("entryId") { type = NavType.StringType })) { entry ->
+        screen(Routes.REPEAT, arguments = listOf(navArgument("ids") { type = NavType.StringArrayType })) { entry ->
             val vm: RepeatViewModel = viewModel(
                 factory = viewModelFactory { initializer {
-                    RepeatViewModel(service, requireNotNull(entry.arguments?.getString("entryId")))
+                    RepeatViewModel(service, entry.arguments?.getStringArray("ids").orEmpty().toList())
                 } },
             )
             RepeatScreen(

@@ -339,6 +339,10 @@ class DiaryService(
             change()
             return false
         }
+        return changeTodayAndCheckGoals(date, change)
+    }
+
+    private suspend fun changeTodayAndCheckGoals(date: String, change: suspend () -> Unit): Boolean {
         return store.transaction {
             val goals = goalsOn(date).filterValues { it.mode != GoalMode.None }
             suspend fun met(): Set<NutrientMetric> {
@@ -389,8 +393,12 @@ class DiaryService(
 
     suspend fun loadDay(date: String): DayData {
         val entries = store.entriesOn(date)
-        if (entries.none { it.foodKind != null }) return DayData(entries, store.weight(date))
+        val current = foodsFor(entries)
+        return DayData(entries.map(current::present), store.weight(date))
+    }
 
+    private suspend fun foodsFor(entries: List<DiaryEntry>): Foods {
+        if (entries.none { it.foodKind != null }) return Foods(emptyMap(), emptyMap())
         // Для страницы нужны только её позиции, включая архивные, и ингредиенты её блюд.
         fun ids(kind: FoodKind) = entries.mapNotNullTo(mutableSetOf()) {
             if (it.foodKind == kind) it.foodId else null
@@ -400,8 +408,23 @@ class DiaryService(
         val productIds = ids(FoodKind.Product)
         for (recipe in recipes) recipe.ingredients.mapTo(productIds) { it.productId }
         val products = if (productIds.isEmpty()) emptyList() else store.productsById(productIds)
-        val current = Foods(products.associateBy { it.id }, recipes.associateBy { it.id })
-        return DayData(entries.map(current::present), store.weight(date))
+        return Foods(products.associateBy { it.id }, recipes.associateBy { it.id })
+    }
+
+    /** Загружаем словарь сразу для всех выбранных порций, включая дубли одной еды. */
+    internal suspend fun entriesForRepeat(ids: List<String>): List<Pair<DiaryEntry, Double?>> {
+        val date = ids.firstOrNull()?.let { store.entry(it)?.date } ?: throw DomainException(DomainError.EntryNotFound)
+        val entries = store.entriesOn(date).associateBy { it.id }
+        val selected = ids.distinct().map { entries[it] ?: throw DomainException(DomainError.EntryNotFound) }
+        val foods = foodsFor(selected)
+        return selected.map { entry ->
+            val unit = when (entry.foodKind) {
+                FoodKind.Product -> foods.products[entry.foodId]?.let { Nutrition.productShareGrams(it.packageGrams) }
+                FoodKind.Recipe -> foods.recipes[entry.foodId]?.cookedWeightGrams?.takeIf { it.isFinite() && it > 0 }
+                null -> null
+            }
+            foods.present(entry) to unit
+        }
     }
 
     suspend fun saveManual(
@@ -422,23 +445,30 @@ class DiaryService(
         return entry
     }
 
-    /** Повтор доступен и по снимку, если исходной позиции уже нет в словаре. */
-    internal suspend fun repeatToday(id: String, grams: Double): Boolean {
-        assertPortion(grams)
+    /** Ключ — ID записи, а не еды: один продукт может встретиться несколько раз. */
+    internal suspend fun repeatToday(sourceDate: String, portions: Map<String, Double>): Boolean {
+        require(portions.isNotEmpty())
         val date = localToday()
-        return changeEntryAndCheckGoals(date) {
-            val source = getEntry(id) ?: throw DomainException(DomainError.EntryNotFound)
-            if (source.manual != null) {
-                saveManual(date, source.manual, source.nameSnapshot, grams)
-            } else {
-                val at = now()
+        return changeTodayAndCheckGoals(date) {
+            val sources = loadDay(sourceDate).entries.filter { it.id in portions }
+            if (sources.size != portions.size) throw DomainException(DomainError.EntryNotFound)
+            // Дневник сортируется по createdAt, затем по случайному ID. Разделяем метки внутри пакета.
+            val start = maxOf(now(), (store.entriesOn(date).maxOfOrNull { it.createdAt } ?: 0L) + 1)
+            sources.forEachIndexed { index, source ->
+                val grams = portions.getValue(source.id)
+                assertPortion(grams)
+                val at = start + index
+                val per100 = source.manual?.let { meal ->
+                    if (!meal.validFor(grams)) throw DomainException(DomainError.InvalidPortion)
+                    Nutrition.scale(meal.total, 100 / grams)
+                } ?: source.per100
                 store.putEntry(
                     source.copy(
-                        id = newId(), date = date, portionGrams = grams,
-                        labelPer100 = source.per100, createdAt = at, updatedAt = at,
+                        id = newId(), date = date, portionGrams = grams, per100 = per100,
+                        labelPer100 = per100, createdAt = at, updatedAt = at,
                     ),
                 )
-                touch(requireNotNull(source.foodKind), source.foodId, at)
+                source.foodKind?.let { touch(it, source.foodId, at) }
             }
         }
     }
