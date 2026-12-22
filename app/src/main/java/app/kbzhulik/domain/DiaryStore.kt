@@ -25,6 +25,9 @@ interface DiaryStore {
     suspend fun entriesBetween(first: String, last: String): List<DiaryEntry>
     suspend fun allEntries(): List<DiaryEntry>
 
+    /** Последняя по времени добавления порция независимо от даты дневника. */
+    suspend fun lastPortionGrams(kind: FoodKind, foodId: String): Double?
+
     /** Записи, которые ссылаются на позицию [foodId] вида [kind]. */
     suspend fun entriesOf(kind: FoodKind, foodId: String): List<DiaryEntry>
     suspend fun putEntry(entry: DiaryEntry)

@@ -90,6 +90,9 @@ interface DiaryDao {
     @Query("SELECT * FROM diary_entries")
     suspend fun all(): List<DiaryEntryEntity>
 
+    @Query("SELECT portionGrams FROM diary_entries WHERE foodKind = :foodKind AND foodId = :foodId ORDER BY createdAt DESC, id DESC LIMIT 1")
+    suspend fun lastPortionGrams(foodKind: String, foodId: String): Double?
+
     @Query("SELECT * FROM diary_entries WHERE foodKind = :foodKind AND foodId = :foodId ORDER BY createdAt, id")
     suspend fun ofFood(foodKind: String, foodId: String): List<DiaryEntryEntity>
 

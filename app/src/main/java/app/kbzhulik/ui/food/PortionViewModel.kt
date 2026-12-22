@@ -8,6 +8,7 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.DiaryService
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodSelection
+import app.kbzhulik.domain.Format
 import app.kbzhulik.domain.FormKeys
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
@@ -29,6 +30,7 @@ data class PortionUiState(
     val loading: Boolean = true,
     val missing: Boolean = false,
     val food: FoodSelection? = null,
+    val suggestedGrams: String? = null,
     val grams: String = "",
     val share: String = "",
     val edited: PortionField = PortionField.Grams,
@@ -69,7 +71,16 @@ class PortionViewModel(
             attempt { service.entryFood(kind, foodId) }
                 .onSuccess { food ->
                     val base = if (showDayTotals && food != null) service.portionBase(date) else null
-                    _state.update { it.copy(loading = false, food = food, missing = food == null, dayBase = base) }
+                    val suggestion = food?.let {
+                        val last = attempt { service.lastPortionGrams(kind, foodId) }.getOrNull()
+                        Format.inputNumber(last ?: 100.0)
+                    }
+                    _state.update {
+                        it.copy(
+                            loading = false, food = food, missing = food == null,
+                            dayBase = base, suggestedGrams = suggestion,
+                        )
+                    }
                 }
                 .onFailure { _state.update { it.copy(loading = false, missing = true) } }
         }

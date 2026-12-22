@@ -482,6 +482,9 @@ class DiaryService(
         return Nutrition.applySource(entry, food?.name, food?.per100) to food
     }
 
+    internal suspend fun lastPortionGrams(kind: FoodKind, id: String): Double? =
+        store.lastPortionGrams(kind, id)
+
     internal suspend fun entryFood(kind: FoodKind, id: String, fallback: DiaryEntry? = null): FoodSelection? {
         when (kind) {
             FoodKind.Product -> store.product(id)?.let {

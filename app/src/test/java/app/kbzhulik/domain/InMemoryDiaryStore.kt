@@ -58,6 +58,9 @@ class InMemoryDiaryStore : DiaryStore {
 
     override suspend fun allEntries() = entries.values.toList()
 
+    override suspend fun lastPortionGrams(kind: FoodKind, foodId: String) =
+        entriesOf(kind, foodId).maxWithOrNull(compareBy({ it.createdAt }, { it.id }))?.portionGrams
+
     override suspend fun entriesOf(kind: FoodKind, foodId: String) =
         entries.values.filter { it.foodKind == kind && it.foodId == foodId }
             .sortedWith(compareBy({ it.createdAt }, { it.id }))

@@ -85,6 +85,7 @@ fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () ->
                     gramsError = state.gramsError,
                     shareError = state.shareError,
                     shareHint = portionShareHint(food.kind, food.shareGrams),
+                    suggestedGrams = state.suggestedGrams,
                     onGrams = viewModel::onGrams,
                     onShare = viewModel::onShare,
                 )
@@ -115,12 +116,24 @@ fun PortionAmountFields(
     shareHint: String,
     onGrams: (String) -> Unit,
     onShare: (String) -> Unit,
+    suggestedGrams: String? = null,
     canFillFullPortion: Boolean = true,
 ) {
     AppTextField(
         label = stringResource(R.string.portion_grams_label),
         value = grams,
         onValueChange = onGrams,
+        trailingIcon = if (grams.isEmpty() && suggestedGrams != null) {
+            {
+                FilledTonalButton(
+                    onClick = { onGrams(suggestedGrams) },
+                    modifier = Modifier.padding(end = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                ) {
+                    Text(stringResource(R.string.grams_value, suggestedGrams), maxLines = 1)
+                }
+            }
+        } else null,
         errorRes = gramsError,
         keyboardType = KeyboardType.Decimal,
         imeAction = ImeAction.Next,

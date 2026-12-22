@@ -130,6 +130,63 @@ class ReturnFlowTest {
     }
 
     @Test
+    fun suggestedMassIsOptionalAndIndependentOfFullPackage() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val service = DiaryService(InMemoryDiaryStore())
+            val id = service.saveProduct(ProductInput(null, "Сыр", 200.0, 10.0, 15.0, 1.0, packageGrams = 250.0))
+            val args = SavedStateHandle(mapOf("date" to date, "kind" to "product", "id" to id))
+            val vm = PortionViewModel(service, args)
+            advanceUntilIdle()
+            assertEquals("", vm.state.value.grams)
+            assertEquals("100", vm.state.value.suggestedGrams)
+            vm.onGrams(requireNotNull(vm.state.value.suggestedGrams))
+            assertEquals("40", vm.state.value.share)
+            assertEquals(200.0, vm.state.value.preview?.kcal)
+            vm.onShare("100")
+            assertEquals("250", vm.state.value.grams)
+            assertEquals(500.0, vm.state.value.preview?.kcal)
+            assertTrue(service.loadDay(date).entries.isEmpty())
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun reopenedPortionUsesLatestAdditionByKindAndIdEvenWhenBackdated() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val store = InMemoryDiaryStore()
+            var time = 100L
+            val service = DiaryService(store, now = { ++time })
+            val id = service.saveProduct(ProductInput(null, "Рис", 350.0, 7.0, 1.0, 78.0))
+            val first = service.addEntry(date, FoodKind.Product, id, 80.0)
+            val last = service.addEntry("2026-12-01", FoodKind.Product, id, 72.25)
+            service.updateEntry(first.id, 95.0)
+            store.putEntry(first.copy(id = "other", foodId = "other", createdAt = ++time))
+            store.putEntry(first.copy(id = "dish", foodKind = FoodKind.Recipe, createdAt = ++time))
+            fun open() = PortionViewModel(
+                service, SavedStateHandle(mapOf("date" to date, "kind" to "product", "id" to id)),
+                showDayTotals = false,
+            )
+            val vm = open()
+            vm.onGrams("35")
+            advanceUntilIdle()
+            assertEquals("35", vm.state.value.grams)
+            assertEquals("72,25", vm.state.value.suggestedGrams)
+            vm.onGrams(requireNotNull(vm.state.value.suggestedGrams))
+            assertEquals("72,25", vm.state.value.share)
+            service.deleteEntry(last.id)
+            val reopened = open()
+            advanceUntilIdle()
+            assertEquals("95", reopened.state.value.suggestedGrams)
+            assertEquals("", reopened.state.value.grams)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun addingRecipeShowsTheSameCompositionAsEditingIt() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
