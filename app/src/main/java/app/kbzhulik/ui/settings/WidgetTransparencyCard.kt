@@ -25,7 +25,6 @@ import app.kbzhulik.ui.theme.LocalKbzhulikDarkTheme
 import app.kbzhulik.widget.todayViews
 import app.kbzhulik.widget.widgetBackgroundAlpha
 import app.kbzhulik.widget.widgetMetrics
-import java.time.LocalDate
 import kotlin.math.roundToInt
 
 @Composable
@@ -47,7 +46,7 @@ internal fun WidgetTransparencyCard(viewModel: SettingsViewModel) {
                         .padding(12.dp).height(60.dp),
                     factory = { context ->
                         val example = widgetMetrics(CompletedDayExample.totals, CompletedDayExample.goals(true))
-                        context.todayViews(LocalDate.now(), example, preview = true).apply(context, FrameLayout(context))
+                        context.todayViews(example, preview = true).apply(context, FrameLayout(context))
                     },
                     update = { root ->
                         root.findViewById<ImageView>(R.id.widget_background).imageAlpha = widgetBackgroundAlpha(percent)

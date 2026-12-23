@@ -18,12 +18,10 @@ import app.kbzhulik.domain.NutrientMetric
 import app.kbzhulik.ui.theme.DarkColors
 import app.kbzhulik.ui.theme.LightColors
 import app.kbzhulik.ui.theme.NutrientAccent
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
-private fun Context.launchAction(action: String): PendingIntent {
+private fun Context.openDiary(): PendingIntent {
     val intent = Intent(this, KbzhulikActivity::class.java).apply {
-        this.action = action
+        action = Intent.ACTION_MAIN
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
     }
     return PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
@@ -44,7 +42,6 @@ internal fun widgetBackgroundAlpha(transparency: Int): Int =
     ((100 - transparency.coerceIn(0, 100)) * 255 + 50) / 100
 
 internal fun Context.todayViews(
-    day: LocalDate,
     metrics: List<WidgetMetric>?,
     preview: Boolean = false,
 ): RemoteViews {
@@ -63,12 +60,8 @@ internal fun Context.todayViews(
         setImageViewResource(R.id.widget_background, if (dark) R.drawable.widget_dark else R.drawable.widget_light)
         setInt(R.id.widget_background, "setImageAlpha", widgetBackgroundAlpha(prefs.widgetTransparency.value))
         if (!preview) {
-            setOnClickPendingIntent(R.id.widget_root, launchAction(Intent.ACTION_MAIN))
-            setOnClickPendingIntent(R.id.widget_add, launchAction("app.kbzhulik.shortcut.add"))
+            setOnClickPendingIntent(R.id.widget_root, openDiary())
         }
-        setTextColor(R.id.widget_plus, colors.primary.toArgb())
-        setTextColor(R.id.widget_date, colors.onSurfaceVariant.toArgb())
-        setTextViewText(R.id.widget_date, day.format(DateTimeFormatter.ofPattern("dd.MM")))
         removeAllViews(R.id.widget_metrics)
         for (metric in NutrientMetric.entries) {
             val item = metrics?.first { it.metric == metric }

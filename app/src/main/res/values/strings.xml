@@ -495,7 +495,6 @@
   <string name="food_stats_last">Последний раз</string>
   <string name="shortcut_weight">Записать массу тела</string>
   <string name="widget_title">КБЖУ за сегодня</string>
-  <string name="widget_plus">+</string>
   <string name="widget_large">99999+</string>
   <string name="widget_transparency">Прозрачность фона</string>
   <string name="widget_transparency_percent">%1$d%%</string>

@@ -72,8 +72,7 @@ internal class WidgetUpdates(private val app: KbzhulikApplication) {
 
         val now = ZonedDateTime.now()
         alarms.setAndAllowWhileIdle(AlarmManager.RTC, nextMidnight(now), midnight)
-        val day = now.toLocalDate()
-        val key = DateKeys.format(day)
+        val key = DateKeys.format(now.toLocalDate())
         val service = app.container.service
         val metrics = try {
             store.transaction {
@@ -89,6 +88,6 @@ internal class WidgetUpdates(private val app: KbzhulikApplication) {
             refresh()
             return
         }
-        manager.updateAppWidget(ids, app.todayViews(day, metrics))
+        manager.updateAppWidget(ids, app.todayViews(metrics))
     }
 }

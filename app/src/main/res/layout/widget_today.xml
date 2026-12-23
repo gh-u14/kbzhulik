@@ -1,4 +1,5 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
     <ImageView
@@ -8,39 +9,9 @@
         android:scaleType="fitXY"
         android:src="@drawable/widget_light" />
     <LinearLayout
-        android:id="@+id/widget_root"
+        android:id="@+id/widget_metrics"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="horizontal"
-        android:paddingHorizontal="6dp">
-        <LinearLayout
-            android:id="@+id/widget_metrics"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="horizontal" />
-        <LinearLayout
-            android:id="@+id/widget_add"
-            android:layout_width="40dp"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:contentDescription="@string/diary_add_food"
-            android:orientation="vertical">
-            <TextView
-                android:id="@+id/widget_plus"
-                android:layout_width="wrap_content"
-                android:layout_height="22dp"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:text="@string/widget_plus"
-                android:textSize="22dp" />
-            <TextView
-                android:id="@+id/widget_date"
-                android:layout_width="match_parent"
-                android:layout_height="13dp"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:textSize="10dp" />
-        </LinearLayout>
-    </LinearLayout>
+        android:paddingHorizontal="6dp" />
 </FrameLayout>
