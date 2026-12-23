@@ -410,7 +410,11 @@ class DiaryService(
             val entries = store.entriesBetween(first, last).groupBy({ it.date }, current::present)
             val totals = entries.mapValues { Nutrition.summarize(it.value) }
             val weights = store.weightsBetween(DateKeys.format(window.weightStart), last)
-            window.calculate(totals, weights, store.goalHistory(), entries)
+            window.calculate(totals, weights, store.goalHistory(), entries) { id ->
+                val recipe = current.recipes[id] ?: return@calculate emptyList()
+                if (Nutrition.recipePer100(recipe, current.products) == null) return@calculate emptyList()
+                recipe.ingredients.map { current.products.getValue(it.productId) }
+            }
         }
     }
 

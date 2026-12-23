@@ -126,15 +126,28 @@ internal fun StatisticsSummary(data: DiaryStatistics, metric: StatisticsMetric, 
     }
     SourceRanking(stringResource(R.string.stats_sources, name), stats.sources, metric, dates)
     if (nutrient == NutrientMetric.Calories && data.frequentFoods.isNotEmpty()) {
-        FrequencyRanking(data.frequentFoods, dates)
+        FrequencyRanking(data.frequentFoods, data.frequentProducts, dates)
     }
 }
 
+private enum class FrequencyMode(val label: Int, val hint: Int) {
+    Diary(R.string.stats_frequency_diary, R.string.stats_frequency_hint),
+    Products(R.string.stats_frequency_products, R.string.stats_frequency_products_hint),
+}
+
 @Composable
-internal fun FrequencyRanking(foods: List<FoodFrequency>, dates: ClosedRange<LocalDate>) {
+internal fun FrequencyRanking(
+    foods: List<FoodFrequency>,
+    products: List<FoodFrequency>,
+    dates: ClosedRange<LocalDate>,
+) {
+    var mode by rememberSaveable { mutableStateOf(FrequencyMode.Diary) }
+    val items = if (mode == FrequencyMode.Diary) foods else products
     FoodRanking(
-        stringResource(R.string.stats_frequent_foods), foods, StatisticsMetric.Calories, dates,
-        description = stringResource(R.string.stats_frequency_hint, dates.summaryDates()),
+        stringResource(R.string.stats_frequent_foods), items, StatisticsMetric.Calories, dates,
+        description = stringResource(mode.hint, dates.summaryDates()),
+        emptyMessage = R.string.stats_frequency_empty,
+        tabs = { StatisticsTabs(FrequencyMode.entries, mode, { mode = it }) { it.label } },
     ) { visible ->
         val calendarDays = visible.first().calendarDays
         RankingTable(
@@ -240,7 +253,7 @@ internal fun SourceRanking(
     val unit = stringResource(metric.unit)
     var scale by rememberSaveable { mutableStateOf(SourceScale.Absolute) }
     FoodRanking(title, sources, metric, dates, tabs = {
-        StatisticsTabs(SourceScale.entries, scale, { scale = it }) { it.label }
+        if (sources.isNotEmpty()) StatisticsTabs(SourceScale.entries, scale, { scale = it }) { it.label }
     }) { visible ->
         // Sources are sorted by descending amount before the preview is taken.
         val maximum = sources.first().amount
@@ -328,19 +341,20 @@ private fun <T> FoodRanking(
     metric: StatisticsMetric,
     dates: ClosedRange<LocalDate>,
     description: String? = null,
+    emptyMessage: Int = R.string.stats_sources_zero,
     tabs: @Composable () -> Unit = {},
     rows: @Composable (List<T>) -> Unit,
 ) {
     var expanded by rememberSaveable(metric, dates) { mutableStateOf(false) }
     AppCard(Modifier.fillMaxWidth()) {
-        if (items.isNotEmpty()) tabs()
+        tabs()
         Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             if (description != null) {
                 Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (items.isEmpty()) {
-                Text(stringResource(R.string.stats_sources_zero), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(emptyMessage), style = MaterialTheme.typography.bodyMedium)
             } else rows(if (expanded) items else items.take(FoodPreviewCount))
             if (items.size > FoodPreviewCount) {
                 TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {

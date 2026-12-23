@@ -70,7 +70,7 @@ class StatisticsChartGestureTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
                 KbzhulikTheme(darkTheme = dark) {
                     Column(Modifier.width(280.dp).verticalScroll(rememberScrollState())) {
-                        FrequencyRanking(foods, today.minusDays(364)..today)
+                        FrequencyRanking(foods, emptyList(), today.minusDays(364)..today)
                     }
                 }
             }
@@ -102,6 +102,10 @@ class StatisticsChartGestureTest {
             ui.onNodeWithText("Еда 5").assertDoesNotExist()
             ui.onNodeWithText("Показать все (6)").performScrollTo().performClick()
             checkRow("Еда 5", 1, "0,3")
+            ui.onNodeWithText("По продуктам").performScrollTo().performClick().assertIsSelected()
+            ui.onNodeWithText("Не удалось определить продукты за этот период.").assertExists()
+            ui.onNodeWithText("Как в дневнике").performScrollTo().performClick().assertIsSelected()
+            ui.onNodeWithText("Еда 5").assertExists()
             ui.onNodeWithText("Свернуть").performScrollTo().performClick()
             ui.onNodeWithText("Еда 5").assertDoesNotExist()
         }

@@ -408,6 +408,10 @@
   <string name="stats_rolling_value">Среднее за 7 дней: %1$s</string>
   <string name="stats_trend_hint">Для тренда нужны хотя бы две точки на графике</string>
   <string name="stats_frequent_foods">Частые продукты и блюда</string>
+  <string name="stats_frequency_diary">Как в дневнике</string>
+  <string name="stats_frequency_products">По продуктам</string>
+  <string name="stats_frequency_products_hint">%1$s · Продукт отдельно и в составе блюд считается один раз за день. Доля учитывает и дни без записей.</string>
+  <string name="stats_frequency_empty">Не удалось определить продукты за этот период.</string>
   <string name="stats_frequency_hint">%1$s · Доля от всех календарных дней, включая дни без записей. Повторные порции за день считаются один раз.</string>
   <string name="stats_percent_header">%</string>
   <plurals name="stats_frequency_days">

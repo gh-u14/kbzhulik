@@ -162,6 +162,7 @@ data class DiaryStatistics(
     val weight: WeightStatistics,
     val frequentFoods: List<FoodFrequency> = emptyList(),
     val calorieGoalFraction: Float? = null,
+    val frequentProducts: List<FoodFrequency> = emptyList(),
 ) {
     val macroShares = Nutrition.sum(days.mapNotNull { it.nutrients }).energyShares()
 
@@ -204,6 +205,7 @@ internal class StatisticsWindow(selection: StatisticsSelection, val today: Local
         weights: List<WeightRecord>,
         history: List<GoalChange>,
         entries: Map<String, List<DiaryEntry>> = emptyMap(),
+        recipeProducts: (String) -> List<Product> = { emptyList() },
     ): DiaryStatistics {
         val changes = history.sortedBy { it.date }
         var index = 0
@@ -236,12 +238,24 @@ internal class StatisticsWindow(selection: StatisticsSelection, val today: Local
             totals.filterKeys { it in keys }.values
         }.orEmpty()
         val calendarDays = included?.calendarDays()?.toInt() ?: 0
+        val productDays = mutableMapOf<String, MutableSet<String>>()
+        val productNames = mutableMapOf<String, String>()
+        fun recordProduct(id: String, name: String, dates: Set<String>) {
+            productNames[id] = name
+            productDays.getOrPut(id) { mutableSetOf() }.addAll(dates)
+        }
+        val frequencyOrder = compareByDescending<FoodFrequency> { it.days }.thenBy { it.name }
         val foods = foodDays.flatMap { entries[DateKeys.format(it.date)].orEmpty() }
             .groupBy { entry -> entry.foodKind?.let { FoodRef(it, entry.foodId) } }
             .map { (food, portions) ->
-                val count = portions.mapTo(mutableSetOf()) { it.date }.size
+                val datesEaten = portions.mapTo(mutableSetOf()) { it.date }
                 val name = if (food == null) "Непредвиденные трапезы" else portions.last().nameSnapshot
-                val frequency = FoodFrequency(food, name, count, calendarDays)
+                when (food?.kind) {
+                    FoodKind.Product -> recordProduct(food.id, name, datesEaten)
+                    FoodKind.Recipe -> recipeProducts(food.id).forEach { recordProduct(it.id, it.name, datesEaten) }
+                    null -> Unit
+                }
+                val frequency = FoodFrequency(food, name, datesEaten.size, calendarDays)
                 FoodTotal(frequency, Nutrition.summarize(portions))
             }
         val completed = foodDays.filter { it.date < today }
@@ -260,7 +274,10 @@ internal class StatisticsWindow(selection: StatisticsSelection, val today: Local
         return DiaryStatistics(
             dates, included, previous, interval, days, days.find { it.date == today }, foodDays.size, summaries,
             WeightStatistics(measured.map { it.kg }.mean(), measured.firstOrNull(), measured.lastOrNull(), measured.size, previousWeight),
-            foods.map { it.frequency }.filter { it.food != null }.sortedWith(compareByDescending<FoodFrequency> { it.days }.thenBy { it.name }),
+            foods.map { it.frequency }.filter { it.food != null }.sortedWith(frequencyOrder),
+            frequentProducts = productDays.map { (id, datesEaten) ->
+                FoodFrequency(FoodRef(FoodKind.Product, id), productNames.getValue(id), datesEaten.size, calendarDays)
+            }.sortedWith(frequencyOrder),
             calorieGoalFraction = calorieGoal?.fraction(summaries.getValue(NutrientMetric.Calories).average),
         )
     }

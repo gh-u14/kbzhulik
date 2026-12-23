@@ -250,6 +250,48 @@ class DiaryStatisticsTest {
     }
 
     @Test
+    fun productFrequencyUnitesDirectAndRecipeDaysWithoutSplittingSources() = runTest {
+        val id = service.saveProduct(product)
+        val other = service.saveProduct(product.copy(name = "Арахис"))
+        val first = service.saveRecipe(RecipeInput(
+            name = "Каша", ingredients = listOf(RecipeIngredient(id, 100.0)), cookedWeightGrams = 100.0,
+        ))
+        val second = service.saveRecipe(RecipeInput(
+            name = "Смесь", ingredients = listOf(RecipeIngredient(id, 50.0), RecipeIngredient(other, 50.0)),
+            cookedWeightGrams = 100.0,
+        ))
+        val day = "2026-01-01"
+        service.addEntry(day, FoodKind.Product, id, 100.0)
+        service.addEntry(day, FoodKind.Recipe, first, 100.0)
+        service.addEntry(day, FoodKind.Recipe, second, 100.0)
+        service.addEntry("2026-01-03", FoodKind.Recipe, first, 100.0)
+        val today = "2026-01-04"
+        val data = service.loadStatistics(today, StatisticsPeriod.Month, today)
+        assertEquals(listOf(
+            FoodFrequency(FoodRef(FoodKind.Product, id), "Тест", 2, 4),
+            FoodFrequency(FoodRef(FoodKind.Product, other), "Арахис", 1, 4),
+        ), data.frequentProducts)
+        assertEquals(listOf(0.5, 0.25), data.frequentProducts.map { it.fraction })
+        assertEquals(mapOf("Каша" to 2, "Смесь" to 1, "Тест" to 1), data.frequentFoods.associate { it.name to it.days })
+        assertEquals(mapOf("Каша" to 0.5, "Смесь" to 0.25, "Тест" to 0.25), data.kcal.sources.associate { it.name to it.fraction })
+    }
+
+    @Test
+    fun productFrequencySkipsManualMealsAndMissingRecipes() = runTest {
+        val id = service.saveProduct(product)
+        val dish = service.saveRecipe(
+            RecipeInput(name = "Блюдо", ingredients = listOf(RecipeIngredient(id, 100.0)), cookedWeightGrams = 100.0),
+        )
+        val date = "2026-01-04"
+        service.addEntry(date, FoodKind.Recipe, dish, 100.0)
+        store.deleteRecipe(dish)
+        service.saveManual(date, ManualMeal(100.0), "Тест")
+        val data = service.loadStatistics(date, StatisticsPeriod.Month, date)
+        assertTrue(data.frequentProducts.isEmpty())
+        assertEquals("Блюдо", data.frequentFoods.single().name)
+    }
+
+    @Test
     fun frequencyIncludesZeroCaloriesAndUsesWholePastMonth() = runTest {
         val id = service.saveProduct(product.copy(kcal = 0.0, protein = 0.0, carbs = 0.0))
         service.addEntry("2024-02-29", FoodKind.Product, id, 100.0)
