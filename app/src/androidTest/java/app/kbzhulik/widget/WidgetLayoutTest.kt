@@ -38,7 +38,9 @@ class WidgetLayoutTest {
                     repeat(4) { i ->
                         val column = columns.getChildAt(i)
                         val value = column.findViewById<TextView>(R.id.widget_value)
-                        assertTrue(value.width > 0 && value.bottom <= height * context.resources.displayMetrics.density + 1)
+                        val label = column.findViewById<TextView>(R.id.widget_label)
+                        assertTrue(value.width > 0 && value.bottom <= label.top)
+                        assertTrue(label.bottom <= column.height)
                         assertTrue(value.paint.measureText(value.text.toString()) <= value.width + 1)
                         val bars = listOf(R.id.widget_top, R.id.widget_center, R.id.widget_bottom)
                         assertEquals(if (i == 1) 1 else 0, bars.count { column.findViewById<View>(it).visibility == View.VISIBLE })
