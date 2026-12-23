@@ -61,7 +61,9 @@ internal class WidgetUpdates(private val app: KbzhulikApplication) {
         val prefs = app.container.themePreferences
         val store = app.container.store
         if (observer?.isActive != true) {
-            observer = combine(store.calendarChanges(), prefs.mode, prefs.accentPosition) { _, _, _ -> Unit }
+            observer = combine(
+                store.calendarChanges(), prefs.mode, prefs.accentPosition, prefs.widgetTransparency,
+            ) { _, _, _, _ -> Unit }
                 .conflate()
                 .onEach { refresh().join() }
                 .catch { Log.e("TodayWidget", "Widget observation failed", it) }

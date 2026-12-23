@@ -40,7 +40,14 @@ private fun bar(progress: Float, color: Int, track: Int): Bitmap {
     return bitmap
 }
 
-internal fun Context.todayViews(day: LocalDate, metrics: List<WidgetMetric>?): RemoteViews {
+internal fun widgetBackgroundAlpha(transparency: Int): Int =
+    ((100 - transparency.coerceIn(0, 100)) * 255 + 50) / 100
+
+internal fun Context.todayViews(
+    day: LocalDate,
+    metrics: List<WidgetMetric>?,
+    preview: Boolean = false,
+): RemoteViews {
     val prefs = appContainer.themePreferences
     val dark = prefs.mode.value.isDark(
         resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES,
@@ -54,8 +61,11 @@ internal fun Context.todayViews(day: LocalDate, metrics: List<WidgetMetric>?): R
     }
     return RemoteViews(packageName, R.layout.widget_today).apply {
         setImageViewResource(R.id.widget_background, if (dark) R.drawable.widget_dark else R.drawable.widget_light)
-        setOnClickPendingIntent(R.id.widget_root, launchAction(Intent.ACTION_MAIN))
-        setOnClickPendingIntent(R.id.widget_add, launchAction("app.kbzhulik.shortcut.add"))
+        setInt(R.id.widget_background, "setImageAlpha", widgetBackgroundAlpha(prefs.widgetTransparency.value))
+        if (!preview) {
+            setOnClickPendingIntent(R.id.widget_root, launchAction(Intent.ACTION_MAIN))
+            setOnClickPendingIntent(R.id.widget_add, launchAction("app.kbzhulik.shortcut.add"))
+        }
         setTextColor(R.id.widget_plus, colors.primary.toArgb())
         setTextColor(R.id.widget_date, colors.onSurfaceVariant.toArgb())
         setTextViewText(R.id.widget_date, day.format(DateTimeFormatter.ofPattern("dd.MM")))

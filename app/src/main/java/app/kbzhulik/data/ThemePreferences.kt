@@ -107,6 +107,15 @@ class ThemePreferences(private val prefs: SharedPreferences) {
     private val _compactCards = MutableStateFlow(prefs.getBoolean(COMPACT_CARDS, false))
     val compactCards = _compactCards.asStateFlow()
 
+    private val _widgetTransparency = MutableStateFlow(prefs.getInt(WIDGET_TRANSPARENCY, 0).coerceIn(0, 100))
+    val widgetTransparency = _widgetTransparency.asStateFlow()
+
+    fun setWidgetTransparency(percent: Int) {
+        val value = percent.coerceIn(0, 100)
+        _widgetTransparency.value = value
+        prefs.edit().putInt(WIDGET_TRANSPARENCY, value).apply()
+    }
+
     private val _accentPosition = MutableStateFlow(AccentPosition.fromKey(prefs.getString(ACCENT_POSITION, null)))
     val accentPosition = _accentPosition.asStateFlow()
 
@@ -136,6 +145,7 @@ class ThemePreferences(private val prefs: SharedPreferences) {
     companion object {
         const val FILE = "settings"
         private const val COLORED_FOOD_ICONS = "colored_food_icons"
+        private const val WIDGET_TRANSPARENCY = "widget_background_transparency"
         private const val ACCENT_POSITION = "total_accent_position"
         private const val PORTION_TOTALS = "diary_portion_totals"
         private const val COLORED_FOOD_LABELS = "colored_food_labels"

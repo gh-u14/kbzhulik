@@ -109,6 +109,9 @@ class SettingsViewModel(
 
     fun setAccentPosition(position: AccentPosition) = theme.setAccentPosition(position)
 
+    val widgetTransparency = theme.widgetTransparency
+    fun setWidgetTransparency(percent: Int) = theme.setWidgetTransparency(percent)
+
     val portionTotals = theme.portionTotals
     fun setPortionTotals(enabled: Boolean) = theme.setPortionTotals(enabled)
 

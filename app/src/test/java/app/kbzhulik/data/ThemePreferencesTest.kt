@@ -11,18 +11,29 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ThemePreferencesTest {
+    @Test
+    fun widgetBackgroundDefaultsToOpaqueAndRestoresTransparency() {
+        val prefs = preferences()
+        val settings = ThemePreferences(prefs)
+        assertEquals(0, settings.widgetTransparency.value)
+        for (percent in listOf(37, 100, 0)) {
+            settings.setWidgetTransparency(percent)
+            assertEquals(percent, ThemePreferences(prefs).widgetTransparency.value)
+        }
+    }
+
     private fun preferences(): SharedPreferences {
         val values = mutableMapOf<String, Any>("compact_diary_cards" to true)
         val editor = proxy<SharedPreferences.Editor> { self, name, args ->
             when (name) {
-                "putBoolean", "putString" -> self.also { values[args[0] as String] = args[1] }
+                "putInt", "putBoolean", "putString" -> self.also { values[args[0] as String] = args[1] }
                 "apply" -> null
                 else -> error(name)
             }
         }
         return proxy<SharedPreferences> { _, name, args ->
             when (name) {
-                "getBoolean", "getString" -> values[args[0]] ?: args[1]
+                "getInt", "getBoolean", "getString" -> values[args[0]] ?: args[1]
                 "edit" -> editor
                 else -> error(name)
             }

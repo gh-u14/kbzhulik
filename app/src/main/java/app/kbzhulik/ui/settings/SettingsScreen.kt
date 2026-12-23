@@ -467,6 +467,8 @@ fun AppearanceScreen(viewModel: SettingsViewModel, openAccents: Boolean, onBack:
                 }
             }
         }
+        SettingsHeading(R.string.widget_title)
+        WidgetTransparencyCard(viewModel)
         SettingsHeading(R.string.app_icon_title)
         Text(stringResource(R.string.app_icon_action), style = MaterialTheme.typography.bodyMedium)
         AppCard(Modifier.fillMaxWidth()) {

@@ -9,6 +9,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class TodayWidgetTest {
+    @Test fun backgroundTransparencyCoversFullRange() {
+        assertEquals(255, widgetBackgroundAlpha(0))
+        assertEquals(128, widgetBackgroundAlpha(50))
+        assertEquals(0, widgetBackgroundAlpha(100))
+        assertEquals(101, (0..100).map(::widgetBackgroundAlpha).distinct().size)
+    }
+
     @Test fun emptyDayShowsZerosWithOnlyConfiguredTracks() {
         val goals = mapOf(NutrientMetric.Protein to GoalCondition(GoalMode.Minimum, lower = 100.0))
         val items = widgetMetrics(Nutrients.Zero, goals)
