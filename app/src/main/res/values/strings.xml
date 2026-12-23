@@ -494,4 +494,7 @@
   <string name="food_stats_average">Средняя порция</string>
   <string name="food_stats_last">Последний раз</string>
   <string name="shortcut_weight">Записать массу тела</string>
+  <string name="widget_title">КБЖУ за сегодня</string>
+  <string name="widget_plus">+</string>
+  <string name="widget_large">99999+</string>
 </resources>

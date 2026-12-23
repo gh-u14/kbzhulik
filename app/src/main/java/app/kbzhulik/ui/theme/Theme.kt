@@ -25,7 +25,7 @@ import app.kbzhulik.domain.FoodKind
  * onSurface, onSurfaceVariant. Остальные роли подобраны в той же палитре (песочные secondary/tertiary).
  * Ошибка — стандартные красные значения Material 3.
  */
-private val LightColors: ColorScheme = lightColorScheme(
+internal val LightColors: ColorScheme = lightColorScheme(
     primary = Color(0xFF23694F),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFAFF1CD),
@@ -69,7 +69,7 @@ private val LightColors: ColorScheme = lightColorScheme(
  * Выбранная вкладка: индикатор — secondaryContainer, значок — onSecondaryContainer.
  * Ошибка — стандартные значения Material 3 для тёмной темы.
  */
-private val DarkColors: ColorScheme = darkColorScheme(
+internal val DarkColors: ColorScheme = darkColorScheme(
     primary = Color(0xFFD0D0D0),
     onPrimary = Color(0xFF202020),
     primaryContainer = Color(0xFF383838),
@@ -178,7 +178,9 @@ internal enum class NutrientAccent(private val light: Color, private val dark: C
     Carbs(Color(0xFF8971A4), Color(0xFFB8A3D0));
 
     @Composable
-    fun color() = if (LocalKbzhulikDarkTheme.current) dark else light
+    fun color() = color(LocalKbzhulikDarkTheme.current)
+
+    fun color(isDark: Boolean) = if (isDark) dark else light
 }
 
 /** Светлая или тёмная схема по `darkTheme`. Dynamic color не используется. */
