@@ -19,6 +19,7 @@ class KbzhulikApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        if (container.autoBackups.state.value.enabled) container.autoBackups.configure()
         widgets.refresh()
     }
 }

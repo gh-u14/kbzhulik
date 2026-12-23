@@ -12,6 +12,7 @@ APK = ROOT / "kbzhulik-latest.apk"
 URL = "https://raw.githubusercontent.com/gh-u14/kbzhulik/main/kbzhulik-latest.apk"
 SIGNER = "e3a9cf83f5da5aa715e3204b6e80661b5121f007000c3c81e6d34999664755a1"
 PERMISSIONS = {
+    "android.permission.RECEIVE_BOOT_COMPLETED",
     "android.permission.INTERNET",
     "android.permission.REQUEST_INSTALL_PACKAGES",
     "app.kbzhulik.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",

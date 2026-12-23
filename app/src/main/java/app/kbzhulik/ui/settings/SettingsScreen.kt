@@ -83,6 +83,10 @@ import app.kbzhulik.data.LauncherIcon
 import app.kbzhulik.domain.AccentPosition
 import app.kbzhulik.domain.Backup
 import app.kbzhulik.domain.BackupSummary
+import app.kbzhulik.appContainer
+import app.kbzhulik.data.BackupIssue
+import java.text.DateFormat
+import java.util.Date
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.FoodLabel
@@ -740,6 +744,7 @@ fun BackupScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
                 }
             }
         }
+        AutoBackupCard()
         SettingsHeading(R.string.restore_title)
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
@@ -893,6 +898,62 @@ private fun <T> SettingsChoice(
                     ) { Text(stringResource(label)) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AutoBackupCard() {
+    val backups = LocalContext.current.appContainer.autoBackups
+    val state by backups.state.collectAsStateWithLifecycle()
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    LaunchedEffect(lifecycleState) {
+        if (lifecycleState == Lifecycle.State.RESUMED) backups.checkAccess()
+    }
+    val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) backups.configure(enabled = true, folder = uri)
+    }
+    SettingsHeading(R.string.auto_title)
+    AppCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+            SettingsSwitch(R.string.auto_enable, state.enabled) { enabled ->
+                if (enabled && state.folder.isEmpty()) choose.launch(null) else backups.configure(enabled = enabled)
+            }
+            if (state.enabled) {
+                Text(android.net.Uri.parse(state.folder).lastPathSegment.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                SecondaryButton(
+                    stringResource(if (state.issue == BackupIssue.ACCESS) R.string.auto_reselect else R.string.auto_change),
+                    { choose.launch(null) }, Modifier.fillMaxWidth(), enabled = !state.running,
+                )
+                Text(stringResource(R.string.auto_days), style = MaterialTheme.typography.titleSmall)
+                SettingsChoice(
+                    state.days, { backups.configure(days = it) },
+                    listOf(1 to R.string.auto_daily, 3 to R.string.auto_three, 7 to R.string.auto_week), 360,
+                )
+                Text(stringResource(R.string.auto_limit), style = MaterialTheme.typography.titleSmall)
+                SettingsChoice(
+                    state.limit, { backups.configure(limit = it) },
+                    listOf(3 to R.string.auto_3, 7 to R.string.auto_7, 14 to R.string.auto_14, 30 to R.string.auto_30), 220,
+                )
+                if (state.running) LinearProgressIndicator(Modifier.fillMaxWidth())
+                SecondaryButton(
+                    stringResource(R.string.auto_now), { backups.runNow() }, Modifier.fillMaxWidth(), enabled = !state.running,
+                )
+            }
+            if (state.last > 0) {
+                Text(stringResource(R.string.auto_last, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(state.last))))
+            }
+            state.issue?.let {
+                val message = when (it) {
+                    BackupIssue.ACCESS -> R.string.auto_access
+                    BackupIssue.INVALID -> R.string.auto_invalid
+                    BackupIssue.WRITE -> R.string.auto_error
+                    BackupIssue.CLEANUP -> R.string.auto_cleanup
+                    BackupIssue.SCHEDULE -> R.string.auto_schedule
+                }
+                Text(stringResource(message), color = MaterialTheme.colorScheme.error)
+            }
+            Text(stringResource(R.string.auto_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
