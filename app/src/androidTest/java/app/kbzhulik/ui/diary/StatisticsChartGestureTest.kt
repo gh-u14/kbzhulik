@@ -31,6 +31,27 @@ import org.junit.Test
 class StatisticsChartGestureTest {
     @get:Rule val ui = createComposeRule()
 
+    @Test
+    fun foodChartShowsThirtyDaysAndKeepsSelectedDate() {
+        val start = LocalDate.of(2026, 10, 1)
+        val day = FoodDay(start.plusDays(30), 1, 150.0, Nutrients(270.0, 10.0, 5.0, 20.0))
+        val data = FoodStatistics("Рис", start, 31, listOf(day))
+        var metric by mutableStateOf<StatisticsMetric?>(null)
+        var opened: String? = null
+        ui.setContent {
+            KbzhulikTheme {
+                FoodChart(data, metric, { metric = it }, { opened = it })
+            }
+        }
+        ui.onNodeWithText("На экране: 30").assertIsDisplayed()
+        ui.onNodeWithText("150,0 г").assertIsDisplayed()
+        ui.onNodeWithText("ккал").performClick()
+        ui.onNodeWithText("270 ккал").performClick()
+        ui.runOnIdle { assertEquals("2026-10-31", opened) }
+        ui.onNodeWithContentDescription("Предыдущая точка").performClick()
+        ui.onNodeWithText("Нет записей").assertIsDisplayed()
+    }
+
     private fun bounds(text: String) = ui.onNodeWithText(text, useUnmergedTree = true).apply {
         val layouts = mutableListOf<TextLayoutResult>()
         performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }

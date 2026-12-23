@@ -77,7 +77,6 @@ import app.kbzhulik.appContainer
 import app.kbzhulik.domain.BodyWeight
 import app.kbzhulik.domain.CalendarMark
 import app.kbzhulik.domain.DateKeys
-import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.Format
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -112,7 +111,6 @@ import kotlinx.coroutines.flow.Flow
 @Composable
 fun DiaryRoute(
     viewModel: DiaryViewModel,
-    onFoodStatistics: (FoodKind, String) -> Unit,
     onStatistics: (String) -> Unit,
     onGoals: (String) -> Unit,
     onAdd: (date: String) -> Unit,
@@ -149,7 +147,6 @@ fun DiaryRoute(
         onPrepare = viewModel::prepare,
         onPickDate = { if (viewModel.setDate(it)) view.haptic(HapticEvent.Day) },
         calendarMarks = viewModel::calendarMarks,
-        onFoodStatistics = onFoodStatistics,
         onStatistics = { onStatistics(state.date) },
         onGoals = onGoals,
         onAdd = { onAdd(state.date) },
@@ -198,7 +195,6 @@ fun DiaryScreen(
     goalLines: Boolean = true,
     goalSigns: Boolean = true,
     showLabels: Boolean = true,
-    onFoodStatistics: (FoodKind, String) -> Unit = { _, _ -> },
     onRepeat: (List<String>) -> Unit = {},
 ) {
     var selection by rememberSaveable(state.date) { mutableStateOf(listOf<String>()) }
@@ -347,7 +343,6 @@ fun DiaryScreen(
                         page.loadFailed -> item { ErrorWithRetry(R.string.diary_read_error, onRetry) }
                         else -> dayContent(
                             page, compactCards, showLabels, onAdd, onEdit, onRequestDelete,
-                            onFoodStatistics = onFoodStatistics,
                             selectedIds = if (date == state.date) selectedIds else emptySet(),
                             onSelect = { id ->
                                 if (!slider.animating && date == state.date) {
@@ -436,7 +431,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     onRequestDelete: (DiaryEntry) -> Unit,
-    onFoodStatistics: (FoodKind, String) -> Unit,
     selectedIds: Set<String>,
     onSelect: (String) -> Unit,
 ) {
@@ -481,9 +475,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
                 onEdit = {
                     if (selectedIds.isEmpty()) onEdit(entry.id)
                     else onSelect(entry.id)
-                },
-                onStatistics = entry.foodKind?.takeIf { entry.manual == null }?.let { kind ->
-                    { onFoodStatistics(kind, entry.foodId) }
                 },
                 onDelete = if (selectedIds.isEmpty()) ({ onRequestDelete(entry) }) else null,
             )

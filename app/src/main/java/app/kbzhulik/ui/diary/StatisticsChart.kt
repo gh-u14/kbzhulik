@@ -44,7 +44,7 @@ import app.kbzhulik.ui.theme.AppSpacing
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-internal fun StatisticsMetric.axisLabel(value: Double) =
+internal fun StatisticsMetric?.axisLabel(value: Double) =
     if (this == StatisticsMetric.Weight) Format.macro(value) else Format.kcal(value)
 
 internal data class ChartScale(val center: Double, val halfSpan: Double) {
@@ -181,30 +181,7 @@ internal fun StatisticsChart(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (viewport.limit > 1) {
-                var expanded by remember { mutableStateOf(false) }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { expanded = !expanded }) {
-                        Text(stringResource(R.string.stats_visible, viewport.count))
-                    }
-                    if (viewport.count < bars.size) {
-                        val from = data.points[first].dates.start
-                        val to = data.points[first + viewport.count - 1].dates.endInclusive
-                        Text(
-                            (from..to).summaryDates(), Modifier.weight(1f), textAlign = TextAlign.End,
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                if (expanded) {
-                    Slider(
-                        value = viewport.count.toFloat(),
-                        onValueChange = { resize(it.roundToInt()) },
-                        valueRange = 1f..viewport.limit.toFloat(),
-                        steps = viewport.limit - 2,
-                    )
-                }
-            }
+            ChartRangeControl(viewport, first, resize) { data.points[it].dates }
             Spacer(Modifier.height(AppSpacing.group))
             Plot(
                 bars, metric, index, data.interval, exactDayLabels, trend,
@@ -314,9 +291,43 @@ internal fun WeightLineSelector(interval: StatisticsInterval, selected: WeightLi
 }
 
 @Composable
-private fun Plot(
+internal fun ChartRangeControl(
+    viewport: ChartViewport,
+    first: Int,
+    resize: (Int) -> Unit,
+    dates: (Int) -> ClosedRange<LocalDate>,
+) {
+    if (viewport.limit > 1) {
+        var expanded by remember { mutableStateOf(false) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { expanded = !expanded }) {
+                Text(stringResource(R.string.stats_visible, viewport.count))
+            }
+            if (viewport.count < viewport.total) {
+                val from = dates(first).start
+                val to = dates(first + viewport.count - 1).endInclusive
+                Text(
+                    (from..to).summaryDates(), Modifier.weight(1f), textAlign = TextAlign.End,
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (expanded) {
+            Slider(
+                value = viewport.count.toFloat(),
+                onValueChange = { resize(it.roundToInt()) },
+                valueRange = 1f..viewport.limit.toFloat(),
+                steps = viewport.limit - 2,
+            )
+        }
+    }
+}
+
+// A null metric represents food mass in grams, drawn as bars like nutrients.
+@Composable
+internal fun Plot(
     bars: List<ChartBar>,
-    metric: StatisticsMetric,
+    metric: StatisticsMetric?,
     selected: Int,
     interval: StatisticsInterval,
     exactDayLabels: Boolean,
@@ -400,7 +411,7 @@ internal fun GoalLinePreview(gradient: Boolean) {
 @Composable
 private fun PlotCanvas(
     bars: List<ChartBar>,
-    metric: StatisticsMetric,
+    metric: StatisticsMetric?,
     index: Int?,
     interval: StatisticsInterval,
     exactDayLabels: Boolean,
@@ -411,7 +422,7 @@ private fun PlotCanvas(
     offset: () -> Float,
     modifier: Modifier = Modifier,
 ) {
-    val accent = metric.accent?.color() ?: MaterialTheme.colorScheme.primary
+    val accent = metric?.accent?.color() ?: MaterialTheme.colorScheme.primary
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val style = MaterialTheme.typography.labelSmall.copy(color = ink)
     val measurer = rememberTextMeasurer()
@@ -460,7 +471,7 @@ private fun PlotCanvas(
             if (index != null) translate(left = -offset * slot) {
                 drawRect(accent.copy(alpha = 0.14f), Offset(selected * slot, 0f), Size(slot, bottom))
             }
-            if (scale != null && metric.nutrient != null) {
+            if (scale != null && metric != StatisticsMetric.Weight) {
                 translate(left = (range.first - offset) * slot) {
                     drawNutrients(visible, selected - range.first, slot, top, bottom, accent, ink,
                         scale, average, lineColor, goalGradient)

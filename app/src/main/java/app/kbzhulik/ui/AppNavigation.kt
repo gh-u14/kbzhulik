@@ -492,7 +492,6 @@ private fun AppNavHost(
                         }
                         DiaryRoute(
                             viewModel = diary,
-                            onFoodStatistics = { kind, id -> controller.from(entry) { navigate(Routes.foodStats(kind, id)) } },
                             onStatistics = { date -> controller.from(entry) { navigate(Routes.statistics(date)) } },
                             onGoals = { date -> controller.from(entry) { navigate(Routes.goals(date)) } },
                             onAdd = { date -> controller.navigate(Routes.add(date)) },
@@ -663,6 +662,7 @@ private fun AppNavHost(
                 viewModel = vm,
                 onBack = { controller.from(entry) { popBackStack() } },
                 onDone = { controller.from(entry, afterSave = true) { returnToDiary() } },
+                onFoodStatistics = { kind, id -> controller.from(entry) { navigate(Routes.foodStats(kind, id)) } },
                 onPickOther = { controller.from(entry) { navigate(Routes.PICK) } },
             )
         }

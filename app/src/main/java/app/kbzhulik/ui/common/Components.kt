@@ -348,11 +348,13 @@ fun FlowScreen(
     @StringRes formError: Int? = null,
     keepButtonAboveIme: Boolean = false,
     bottomBar: (@Composable () -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(if (keepButtonAboveIme) modifier.fillMaxSize().imePadding() else modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text(title, modifier = Modifier.semantics { heading() }) },
+            actions = actions,
             navigationIcon = {
                 IconButton(onClick = onBack) {
                     Icon(AppIcons.ArrowLeft, contentDescription = stringResource(R.string.back))

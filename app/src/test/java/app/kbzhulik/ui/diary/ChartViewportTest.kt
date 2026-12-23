@@ -1,10 +1,35 @@
 package app.kbzhulik.ui.diary
 
+import app.kbzhulik.domain.FoodDay
+import app.kbzhulik.domain.FoodStatistics
+import app.kbzhulik.domain.NutrientMetric
+import app.kbzhulik.domain.Nutrients
+import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Test
 
 class ChartViewportTest {
+    @Test
+    fun foodChartKeepsEmptyDaysAndFractionalGramsWhenSwitchingMetrics() {
+        val start = LocalDate.of(2026, 11, 30)
+        val day = FoodDay(start.plusDays(29), 2, 55.25, Nutrients(90.0, 3.5, 0.0, 19.0))
+        val data = FoodStatistics("Рис", start, 31, listOf(day))
+        val mass = data.dailyBars(null)
+        assertEquals(31, mass.size)
+        assertEquals(30, ChartViewport(mass.size, 30).count)
+        assertEquals(start, mass.first().date)
+        assertEquals(null, mass[28].value)
+        assertEquals(55.25, mass[29].value)
+        assertEquals(null, mass.last().value)
+        for (metric in NutrientMetric.entries) {
+            val bars = data.dailyBars(metric)
+            assertEquals(mass.map { it.date }, bars.map { it.date })
+            assertEquals(metric.valueIn(day.nutrients), bars[29].value)
+            assertEquals(null, bars[30].value)
+        }
+    }
+
     @Test
     fun scrollsAcrossTheYearAndStopsAtBothEnds() {
         val window = ChartViewport(365, 100)

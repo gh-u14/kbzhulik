@@ -1,5 +1,7 @@
 package app.kbzhulik.ui.food
 
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -12,6 +14,8 @@ import app.kbzhulik.R
 import app.kbzhulik.data.HapticEvent
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.DiaryService
+import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.CenteredMessage
 import app.kbzhulik.ui.common.FlowScreen
 import app.kbzhulik.ui.common.FoodRow
@@ -27,6 +31,7 @@ fun EntryEditorScreen(
     onBack: () -> Unit,
     onDone: () -> Unit,
     onPickOther: () -> Unit,
+    onFoodStatistics: (FoodKind, String) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val view = LocalView.current
@@ -42,9 +47,20 @@ fun EntryEditorScreen(
         ManualMealScreen(service, entry.date, entry, onBack, onDone)
         return
     }
+    val chosen = state.chosen
     FlowScreen(
         title = stringResource(R.string.entry_title),
         onBack = onBack,
+        actions = {
+            if (entry != null && chosen != null && !state.loading) {
+                IconButton(
+                    enabled = !state.busy && !state.done,
+                    onClick = { onFoodStatistics(chosen.kind, chosen.id) },
+                ) {
+                    Icon(AppIcons.ChartColumn, stringResource(R.string.food_stats_open, chosen.name))
+                }
+            }
+        },
         formError = state.formError,
         keepButtonAboveIme = true,
         bottomBar = if (entry != null) {
@@ -59,7 +75,6 @@ fun EntryEditorScreen(
             null
         },
     ) {
-        val chosen = state.chosen
         when {
             state.loading -> CenteredMessage(stringResource(R.string.loading))
             entry == null || chosen == null -> CenteredMessage(stringResource(R.string.entry_not_found), isError = true)

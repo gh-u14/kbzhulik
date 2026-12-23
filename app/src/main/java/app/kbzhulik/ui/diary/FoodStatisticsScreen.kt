@@ -1,10 +1,8 @@
 package app.kbzhulik.ui.diary
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
@@ -14,8 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,7 +23,6 @@ import app.kbzhulik.domain.*
 import app.kbzhulik.ui.common.*
 import app.kbzhulik.ui.theme.AppSpacing
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CancellationException
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,7 +37,7 @@ internal fun FoodStatisticsScreen(
     var today by remember { mutableStateOf(LocalDate.parse(DateKeys.today())) }
     var window by rememberSaveable { mutableStateOf(StatisticsSelection(StatisticsPeriod.Month, today)) }
     var includeRecipes by rememberSaveable { mutableStateOf(false) }
-    var metric by rememberSaveable { mutableStateOf<NutrientMetric?>(null) }
+    var metric by rememberSaveable { mutableStateOf<StatisticsMetric?>(null) }
     var chooseDates by rememberSaveable { mutableStateOf(false) }
     var revision by remember { mutableIntStateOf(0) }
     var title by rememberSaveable { mutableStateOf("") }
@@ -117,7 +112,7 @@ internal fun FoodStatisticsScreen(
                             else -> {
                                 FoodSummaryCard(snapshot)
                                 NutrientTotals(snapshot.nutrients)
-                                FoodChart(snapshot, metric) { metric = it }
+                                FoodChart(snapshot, metric, { metric = it }, onDay)
                                 Text(stringResource(R.string.food_stats_history), Modifier.padding(top = AppSpacing.group), style = MaterialTheme.typography.titleMedium)
                                 HistoryRow(stringResource(R.string.food_stats_date), stringResource(R.string.food_stats_count), stringResource(R.string.ingredient_grams))
                                 HorizontalDivider()
@@ -160,46 +155,73 @@ private fun HistoryRow(date: String, count: String, mass: String, modifier: Modi
     }
 }
 
-private val shortDate = DateTimeFormatter.ofPattern("dd.MM")
+internal fun FoodStatistics.dailyBars(metric: NutrientMetric?): List<ChartBar> =
+    List(dayCount) { index ->
+        val date = start.plusDays(index.toLong())
+        val amount = days[date]?.let { day -> metric?.valueIn(day.nutrients) ?: day.grams }
+        ChartBar(date, amount, goal = null, mixed = false)
+    }
 
 @Composable
-private fun FoodChart(data: FoodStatistics, metric: NutrientMetric?, select: (NutrientMetric?) -> Unit) {
-    fun value(day: FoodDay) = metric?.valueIn(day.nutrients) ?: day.grams
-    val maximum = remember(data, metric) { data.history.maxOf(::value) }
-    val unit = stringResource(if (metric == NutrientMetric.Calories) R.string.total_kcal else R.string.goals_g)
+internal fun FoodChart(
+    data: FoodStatistics,
+    metric: StatisticsMetric?,
+    select: (StatisticsMetric?) -> Unit,
+    onDay: (String) -> Unit,
+) {
+    val bars = remember(data, metric) { data.dailyBars(metric?.nutrient) }
+    var visible by rememberSaveable { mutableIntStateOf(30) }
+    var selected by rememberSaveable { mutableIntStateOf(bars.indexOfLast { it.value != null }) }
+    var offset by rememberSaveable { mutableStateOf<Int?>(null) }
+    val viewport = ChartViewport(bars.size, visible)
+    val index = selected.coerceIn(bars.indices)
+    val first = offset?.coerceIn(0, viewport.lastStart) ?: viewport.showing(viewport.lastStart, index)
+    val bar = bars[index]
+    fun pick(next: Int) {
+        selected = next
+        offset = viewport.showing(first, next)
+    }
     AppCard {
-        StatisticsTabs(listOf(null) + NutrientMetric.entries, metric, select) { option ->
-            when (option) {
-                null -> R.string.diary_body_mass
-                NutrientMetric.Calories -> R.string.total_kcal
-                NutrientMetric.Protein -> R.string.total_protein
-                NutrientMetric.Fat -> R.string.total_fat
-                NutrientMetric.Carbs -> R.string.total_carbs
+        val options = listOf(null) + StatisticsMetric.entries.filter { it.nutrient != null }
+        StatisticsTabs(options, metric, select) { it?.label ?: R.string.diary_body_mass }
+        Column(Modifier.padding(AppSpacing.cardPadding)) {
+            ChartRangeControl(viewport, first, resize = { count ->
+                offset = ChartViewport(bars.size, count).showing(first, index)
+                visible = count
+            }) { bars[it].date..bars[it].date }
+            Spacer(Modifier.height(AppSpacing.group))
+            Plot(
+                bars, metric, index, StatisticsInterval.Day,
+                exactDayLabels = bars.first().date.month != bars.last().date.month || bars.size > 31,
+                trend = null, average = null, goalGradient = false,
+                viewport = viewport, first = first, scroll = { offset = it }, pick = ::pick,
+            )
+            if (bars.any { it.value == 0.0 }) {
+                Text(stringResource(R.string.stats_zero_hint), style = MaterialTheme.typography.bodySmall)
             }
-        }
-        LazyRow(
-            reverseLayout = true,
-            contentPadding = PaddingValues(AppSpacing.group),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.related, Alignment.CenterHorizontally),
-        ) {
-            items(data.dayCount) { index ->
-                val date = data.start.plusDays((data.dayCount - index - 1).toLong())
-                val amount = data.days[date]?.let(::value)
-                val label = amount?.let { if (metric == NutrientMetric.Calories) Format.kcal(it) else Format.macro(it) }
-                val description = date.format(statisticsDate) + ", " + (label?.let { "$it $unit" } ?: stringResource(R.string.stats_no_value))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(enabled = index > 0, onClick = { pick(index - 1) }) {
+                    Icon(AppIcons.ChevronLeft, stringResource(R.string.stats_prev_point))
+                }
+                val date = DateKeys.format(bar.date)
                 Column(
-                    Modifier.widthIn(min = 46.dp).clearAndSetSemantics { contentDescription = description },
+                    Modifier.weight(1f).clickable(onClickLabel = stringResource(R.string.stats_open_day)) {
+                        onDay(date)
+                    }.padding(vertical = AppSpacing.group),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Column(Modifier.height(136.dp), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (amount != null) {
-                            Text("$label $unit", style = MaterialTheme.typography.labelSmall)
-                            val fraction = if (maximum > 0) (amount / maximum).toFloat() else 0f
-                            Spacer(Modifier.size(if (amount == 0.0) 4.dp else 22.dp, maxOf(4.dp, 104.dp * fraction))
-                                .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small))
-                        }
-                    }
-                    Text(date.format(shortDate), Modifier.padding(top = AppSpacing.related), style = MaterialTheme.typography.labelSmall)
+                    Text(
+                        DateKeys.formatLong(date), color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
+                    )
+                    val value = bar.value?.let {
+                        stringResource(R.string.stats_value, metric?.format(it) ?: Format.macro(it),
+                            stringResource(metric?.unit ?: R.string.goals_g))
+                    } ?: stringResource(R.string.stats_no_value)
+                    Text(value, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                }
+                IconButton(enabled = index < bars.lastIndex, onClick = { pick(index + 1) }) {
+                    Icon(AppIcons.ChevronRight, stringResource(R.string.stats_next_point))
                 }
             }
         }
