@@ -122,7 +122,7 @@ internal fun StatisticsSummary(data: DiaryStatistics, metric: StatisticsMetric, 
     val nutrient = metric.nutrient ?: return
     val stats = data.nutrients.getValue(nutrient)
     if (nutrient == NutrientMetric.Calories) {
-        MacroChart(data.macroShares, stats.average?.let(metric::format) ?: missing, data.calorieGoalFraction)
+        CalorieCharts(data.calorieSplit, data.macroShares, stats.average?.let(metric::format) ?: missing, data.calorieGoalFraction)
     }
     SourceRanking(stringResource(R.string.stats_sources, name), stats.sources, metric, dates)
     if (nutrient == NutrientMetric.Calories && data.frequentFoods.isNotEmpty()) {
@@ -165,25 +165,84 @@ private fun rankingPercent(fraction: Double) = Format.macro(fraction * 100).remo
 private data class MacroSlice(val metric: NutrientMetric, val fraction: Double, val color: Color, val icon: ImageVector)
 
 @Composable
-internal fun MacroChart(shares: MacroShares?, average: String, goalFraction: Float?) {
+internal fun CalorieCharts(split: CalorieSplit?, shares: MacroShares?, average: String, goalFraction: Float?) {
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-            Text(stringResource(R.string.stats_macros), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            if (shares == null) {
-                Text(stringResource(R.string.stats_macros_empty), style = MaterialTheme.typography.bodyMedium)
-                return@Column
+            MacroChart(shares, average, goalFraction)
+            HorizontalDivider(Modifier.padding(vertical = AppSpacing.group))
+            Text(stringResource(R.string.stats_entry_types), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+            if (split == null) {
+                Text(stringResource(R.string.stats_calories_empty), style = MaterialTheme.typography.bodyMedium)
+            } else {
+                EntryTypeChart(split)
             }
-            val slices = listOf(
-                MacroSlice(NutrientMetric.Protein, shares.protein, NutrientAccent.Protein.color(), AppIcons.Protein),
-                MacroSlice(NutrientMetric.Fat, shares.fat, NutrientAccent.Fat.color(), AppIcons.Fat),
-                MacroSlice(NutrientMetric.Carbs, shares.carbs, NutrientAccent.Carbs.color(), AppIcons.Carbs),
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
-                MacroRing(slices, average, goalFraction, Modifier.widthIn(max = 324.dp).fillMaxWidth(0.38f))
-                Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                    for (slice in slices) MacroLegendRow(slice)
-                }
-            }
+        }
+    }
+}
+
+@Composable
+private fun EntryTypeChart(split: CalorieSplit) {
+    val dictionary = MaterialTheme.colorScheme.primary
+    val manual = MaterialTheme.colorScheme.outline
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
+        Box(Modifier.widthIn(max = 324.dp).fillMaxWidth(0.38f).aspectRatio(1f), contentAlignment = Alignment.Center) {
+            ShareRing(listOf(split.dictionaryFraction to dictionary, split.manualFraction to manual))
+            Text(stringResource(R.string.ingredient_calories, Format.kcal(split.total)), Modifier.fillMaxWidth(0.65f),
+                textAlign = TextAlign.Center, maxLines = 1, style = MaterialTheme.typography.titleMedium,
+                autoSize = TextAutoSize.StepBased(6.sp, 16.sp))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+            EntryTypeLegend(stringResource(R.string.dictionary_title), dictionary, split.dictionary, split.dictionaryFraction)
+            EntryTypeLegend(stringResource(R.string.stats_manual), manual, split.manual, split.manualFraction)
+        }
+    }
+}
+
+@Composable
+private fun EntryTypeLegend(label: String, color: Color, amount: Double, fraction: Double) {
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.related), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).background(color, CapsuleShape))
+        Column {
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.stats_entry_amount, Format.kcal(amount), rankingPercent(fraction)),
+                style = MaterialTheme.typography.titleSmall, maxLines = 1,
+                autoSize = TextAutoSize.StepBased(6.sp, 14.sp))
+        }
+    }
+}
+
+@Composable
+private fun MacroChart(shares: MacroShares?, average: String, goalFraction: Float?) {
+    Text(stringResource(R.string.stats_macros), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    if (shares == null) {
+        Text(stringResource(R.string.stats_macros_empty), style = MaterialTheme.typography.bodyMedium)
+        return
+    }
+    val slices = listOf(
+        MacroSlice(NutrientMetric.Protein, shares.protein, NutrientAccent.Protein.color(), AppIcons.Protein),
+        MacroSlice(NutrientMetric.Fat, shares.fat, NutrientAccent.Fat.color(), AppIcons.Fat),
+        MacroSlice(NutrientMetric.Carbs, shares.carbs, NutrientAccent.Carbs.color(), AppIcons.Carbs),
+    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
+        MacroRing(slices, average, goalFraction, Modifier.widthIn(max = 324.dp).fillMaxWidth(0.38f))
+        Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
+            for (slice in slices) MacroLegendRow(slice)
+        }
+    }
+}
+
+@Composable
+private fun ShareRing(slices: List<Pair<Double, Color>>) {
+    Canvas(Modifier.fillMaxSize().padding(6.dp)) {
+        val stroke = Stroke(12.dp.toPx())
+        val separated = slices.count { it.first > 0 } > 1
+        var start = -90f
+        for ((fraction, color) in slices) {
+            val sweep = (fraction * 360).toFloat()
+            val gap = if (separated) minOf(4f, sweep / 3) else 0f
+            if (sweep > 0f) drawArc(color, start + gap / 2, sweep - gap, false, style = stroke)
+            start += sweep
         }
     }
 }
@@ -191,17 +250,7 @@ internal fun MacroChart(shares: MacroShares?, average: String, goalFraction: Flo
 @Composable
 private fun MacroRing(slices: List<MacroSlice>, average: String, goalFraction: Float?, modifier: Modifier) {
     Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize().padding(6.dp)) {
-            val stroke = Stroke(12.dp.toPx())
-            val separated = slices.count { it.fraction > 0 } > 1
-            var start = -90f
-            for ((_, fraction, color) in slices) {
-                val sweep = (fraction * 360).toFloat()
-                val gap = if (separated) minOf(4f, sweep / 3) else 0f
-                if (sweep > 0f) drawArc(color, start + gap / 2, sweep - gap, false, style = stroke)
-                start += sweep
-            }
-        }
+        ShareRing(slices.map { it.fraction to it.color })
         Column(Modifier.fillMaxWidth(0.6f).aspectRatio(1.3f).semantics(mergeDescendants = true) {},
             verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(average, Modifier.weight(1.3f, fill = false), maxLines = 1,

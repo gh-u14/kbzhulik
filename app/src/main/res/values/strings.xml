@@ -420,6 +420,10 @@
     <item quantity="many">из %1$d дней</item>
     <item quantity="other">из %1$d дней</item>
   </plurals>
+  <string name="stats_entry_types">Калории по способу ввода</string>
+  <string name="stats_manual">Ручной ввод</string>
+  <string name="stats_calories_empty">Нет данных о калориях за этот период</string>
+  <string name="stats_entry_amount">%1$s ккал · %2$s %%</string>
   <string name="stats_macros">Соотношение БЖУ за период</string>
   <string name="stats_macro_percent">%1$s %%</string>
   <string name="stats_macros_empty">Нет данных о БЖУ за этот период</string>

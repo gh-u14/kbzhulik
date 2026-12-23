@@ -31,6 +31,31 @@ class DiaryStatisticsTest {
     }
 
     @Test
+    fun calorieSplitUsesRecordedCaloriesAndEntryTypeAcrossPeriods() = runTest {
+        val id = service.saveProduct(product.copy(kcal = 500.0))
+        service.addEntry("2026-01-31", FoodKind.Product, id, 300.0)
+        service.saveManual("2026-02-01", ManualMeal(500.0, 10.0, 0.0, 0.0), product.name, 250.0)
+        val today = "2026-02-01"
+        val january = service.loadStatistics("2026-01-31", StatisticsPeriod.Month, today)
+        val february = service.loadStatistics(today, StatisticsPeriod.Month, today)
+        val week = service.loadStatistics(today, StatisticsPeriod.Week, today)
+        assertEquals(0.0, january.calorieSplit?.manualFraction)
+        assertEquals(1.0, february.calorieSplit?.manualFraction)
+        assertEquals(CalorieSplit(1500.0, 500.0), week.calorieSplit)
+        assertEquals(0.25, week.calorieSplit?.manualFraction)
+        assertEquals(0.75, week.calorieSplit?.dictionaryFraction)
+    }
+
+    @Test
+    fun zeroCaloriesHaveNoSplitEvenWithMacros() = runTest {
+        val date = "2026-01-01"
+        service.saveManual(date, ManualMeal(0.0, 10.0, 0.0, 0.0))
+        val stats = service.loadStatistics(date, StatisticsPeriod.Month, date)
+        assertNull(stats.calorieSplit)
+        assertEquals(MacroShares(1.0, 0.0, 0.0), stats.macroShares)
+    }
+
+    @Test
     fun onlyProteinAccountsForAllEnergy() = runTest {
         val id = service.saveProduct(product.copy(carbs = 0.0))
         service.addEntry("2026-01-01", FoodKind.Product, id, 50.0)
@@ -44,6 +69,7 @@ class DiaryStatisticsTest {
         service.addEntry("2026-01-01", FoodKind.Product, id, 100.0)
         val stats = service.loadStatistics("2026-01-01", StatisticsPeriod.Month, "2026-01-01")
         assertNull(stats.macroShares)
+        assertEquals(CalorieSplit(100.0, 0.0), stats.calorieSplit)
         assertEquals(100.0, stats.kcal.average)
     }
 

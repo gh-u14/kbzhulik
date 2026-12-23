@@ -175,23 +175,25 @@ class StatisticsChartGestureTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
                 KbzhulikTheme(darkTheme = dark) {
                     Column(Modifier.width(280.dp).verticalScroll(rememberScrollState())) {
-                        MacroChart(shares, "2145", goalFraction = 0.75f)
+                        CalorieCharts(shares?.let { CalorieSplit(1500.0, 500.0) }, shares, "2145", goalFraction = 0.75f)
                     }
                 }
             }
         }
         for (theme in listOf(false, true)) {
             ui.runOnIdle { dark = theme; shares = MacroShares(0.001, 0.25, 0.749) }
-            for (text in listOf("2145", "ккал", "Белки", "Жиры", "Углеводы", "0,1\u00a0%", "25\u00a0%", "74,9\u00a0%")) {
+            for (text in listOf("2145", "ккал", "Белки", "Жиры", "Углеводы", "0,1\u00a0%", "25\u00a0%", "74,9\u00a0%",
+                "Словарь", "Ручной ввод", "1500\u00a0ккал · 75\u00a0%", "500\u00a0ккал · 25\u00a0%")) {
                 val layouts = mutableListOf<TextLayoutResult>()
-                ui.onNodeWithText(text, useUnmergedTree = true).assertIsDisplayed()
+                ui.onNodeWithText(text, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
                     .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
                 assertTrue(!layouts.single().hasVisualOverflow, text)
             }
             ui.runOnIdle { shares = MacroShares(1.0, 0.0, 0.0) }
-            ui.onNodeWithText("100\u00a0%").assertIsDisplayed()
+            ui.onNodeWithText("100\u00a0%").performScrollTo().assertIsDisplayed()
             ui.runOnIdle { shares = null }
             ui.onNodeWithText("Нет данных о БЖУ за этот период").assertIsDisplayed()
+            ui.onNodeWithText("Нет данных о калориях за этот период").performScrollTo().assertIsDisplayed()
             ui.onNodeWithText("2145").assertDoesNotExist()
         }
     }

@@ -139,6 +139,12 @@ data class WeightStatistics(
     val change: Double? get() = if (count > 1 && first != null && last != null) last.kg - first.kg else null
 }
 
+data class CalorieSplit(val dictionary: Double, val manual: Double) {
+    val total = dictionary + manual
+    val manualFraction = manual / total
+    val dictionaryFraction = dictionary / total
+}
+
 data class MacroShares(val protein: Double, val fat: Double, val carbs: Double)
 
 private fun Nutrients.energyShares(): MacroShares? {
@@ -164,6 +170,13 @@ data class DiaryStatistics(
     val calorieGoalFraction: Float? = null,
     val frequentProducts: List<FoodFrequency> = emptyList(),
 ) {
+    val calorieSplit = nutrients.getValue(NutrientMetric.Calories).sources.takeIf { it.isNotEmpty() }?.let { sources ->
+        // Sources contain only positive amounts. Manual entries have no dictionary reference.
+        CalorieSplit(
+            dictionary = sources.sumOf { if (it.food != null) it.amount else 0.0 },
+            manual = sources.sumOf { if (it.food == null) it.amount else 0.0 },
+        )
+    }
     val macroShares = Nutrition.sum(days.mapNotNull { it.nutrients }).energyShares()
 
     val points: List<StatisticsPoint> = days.groupBy { interval.start(it.date) }.values.map { group ->
