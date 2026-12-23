@@ -930,6 +930,22 @@ private fun AutoBackupCard() {
                     state.days, { backups.configure(days = it) },
                     listOf(1 to R.string.auto_daily, 3 to R.string.auto_three, 7 to R.string.auto_week), 360,
                 )
+                val context = LocalContext.current
+                val hour = state.minute / 60
+                val minute = state.minute % 60
+                SecondaryButton(
+                    stringResource(R.string.auto_time, hour, minute),
+                    {
+                        android.app.TimePickerDialog(
+                            context, { _, h, m -> backups.configure(minute = h * 60 + m) }, hour, minute, true,
+                        ).show()
+                    },
+                    Modifier.fillMaxWidth(),
+                )
+                if (state.nextAt > 0) {
+                    val planned = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(state.nextAt))
+                    Text(stringResource(R.string.auto_next, planned), style = MaterialTheme.typography.bodyMedium)
+                }
                 Text(stringResource(R.string.auto_limit), style = MaterialTheme.typography.titleSmall)
                 SettingsChoice(
                     state.limit, { backups.configure(limit = it) },

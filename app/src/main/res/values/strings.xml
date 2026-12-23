@@ -514,7 +514,9 @@
     <string name="auto_30">30</string>
     <string name="auto_now">Создать сейчас</string>
     <string name="auto_last">Последняя копия — %1$s</string>
-    <string name="auto_hint">Первая копия создаётся сразу. Время следующих выбирает Android. При отключении файлы сохранятся.</string>
+    <string name="auto_time">Время создания — %1$02d:%2$02d</string>
+    <string name="auto_next">Следующая копия запланирована на %1$s</string>
+    <string name="auto_hint">Первая копия создаётся сразу. Время местное. Android может отложить запуск для экономии заряда. При отключении файлы сохранятся.</string>
     <string name="auto_access">Нет доступа к папке. Выберите её заново.</string>
     <string name="auto_error">Не удалось записать или проверить копию. Проверьте свободное место и доступ к папке.</string>
     <string name="auto_invalid">Данные не прошли проверку формата или превышают лимит 15 МБ.</string>
