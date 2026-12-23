@@ -1,0 +1,38 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut
+    android:shortcutId="add"
+    android:icon="@drawable/shortcut_add"
+    android:shortcutShortLabel="@string/diary_add_food">
+    <intent
+      android:action="app.kbzhulik.shortcut.add"
+      android:targetPackage="app.kbzhulik"
+      android:targetClass="app.kbzhulik.KbzhulikActivity" />
+  </shortcut>
+  <shortcut
+    android:shortcutId="manual"
+    android:icon="@drawable/shortcut_manual"
+    android:shortcutShortLabel="@string/manual_action">
+    <intent
+      android:action="app.kbzhulik.shortcut.manual"
+      android:targetPackage="app.kbzhulik"
+      android:targetClass="app.kbzhulik.KbzhulikActivity" />
+  </shortcut>
+  <shortcut
+    android:shortcutId="weight"
+    android:icon="@drawable/shortcut_weight"
+    android:shortcutShortLabel="@string/shortcut_weight">
+    <intent
+      android:action="app.kbzhulik.shortcut.weight"
+      android:targetPackage="app.kbzhulik"
+      android:targetClass="app.kbzhulik.KbzhulikActivity" />
+  </shortcut>
+  <shortcut
+    android:shortcutId="statistics"
+    android:icon="@drawable/shortcut_statistics"
+    android:shortcutShortLabel="@string/diary_statistics">
+    <intent
+      android:action="app.kbzhulik.shortcut.statistics"
+      android:targetPackage="app.kbzhulik"
+      android:targetClass="app.kbzhulik.KbzhulikActivity" />
+  </shortcut>
+</shortcuts>

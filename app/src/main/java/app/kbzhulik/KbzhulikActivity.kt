@@ -1,6 +1,7 @@
 package app.kbzhulik
 
 import android.animation.ValueAnimator
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -36,6 +37,10 @@ class KbzhulikActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val fresh = savedInstanceState == null
+        // Статический ярлык запускает новую задачу. Из недавних восстанавливаем обычный дневник.
+        val shortcut = intent.action.takeIf {
+            fresh && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+        }
         val diary = viewModels<DiaryViewModel> {
             viewModelFactory {
                 initializer {
@@ -64,7 +69,7 @@ class KbzhulikActivity : ComponentActivity() {
                 accentPosition = accents,
                 coloredFoodIcons = coloredFoodIcons,
                 coloredFoodLabels = coloredFoodLabels,
-            ) { AppRoot(diary) }
+            ) { AppRoot(diary, shortcut) }
         }
     }
 

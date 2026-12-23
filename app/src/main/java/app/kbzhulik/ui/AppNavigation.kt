@@ -41,6 +41,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -70,6 +74,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -89,6 +94,7 @@ import androidx.navigation.navArgument
 import app.kbzhulik.BuildConfig
 import app.kbzhulik.R
 import app.kbzhulik.appContainer
+import app.kbzhulik.domain.BodyWeight
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.ui.common.AppIcons
@@ -97,6 +103,7 @@ import app.kbzhulik.ui.diary.GoalsScreen
 import app.kbzhulik.ui.diary.FoodStatisticsScreen
 import app.kbzhulik.ui.diary.StatisticsScreen
 import kotlinx.coroutines.Dispatchers
+import app.kbzhulik.ui.diary.WeightPickerSheet
 import app.kbzhulik.ui.diary.DiaryRoute
 import app.kbzhulik.ui.diary.DiaryViewModel
 import app.kbzhulik.ui.dictionary.ArchiveScreen
@@ -158,6 +165,7 @@ private object Routes {
     const val PICK = "pick"
     const val EDITOR = "editor/{kind}?id={id}&copyFrom={copyFrom}&name={name}&date={date}&forEntry={forEntry}"
 
+    fun manual(date: String) = "manual/$date"
     fun add(date: String) = "add/$date"
     fun portion(date: String, kind: FoodKind, id: String) = "portion/$date/${kind.json}/${Uri.encode(id)}"
     fun repeat(ids: List<String>) = ids.joinToString("&", prefix = "repeat?") { "ids=${Uri.encode(it)}" }
@@ -202,8 +210,36 @@ internal fun topLevelContentPadding(): PaddingValues {
 }
 
 @Composable
-fun AppRoot(diary: DiaryViewModel) {
-    AppNavHost(rememberNavController(), diary, Modifier.fillMaxSize())
+fun AppRoot(diary: DiaryViewModel, shortcut: String? = null) {
+    val controller = rememberNavController()
+    AppNavHost(controller, diary, Modifier.fillMaxSize())
+
+    var weightDate by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(shortcut) {
+        val today = diary.state.value.date // При новом запуске дневник уже создан на сегодня.
+        when (shortcut) {
+            "app.kbzhulik.shortcut.add" -> controller.navigate(Routes.add(today))
+            "app.kbzhulik.shortcut.manual" -> controller.navigate(Routes.manual(today))
+            "app.kbzhulik.shortcut.statistics" -> controller.navigate(Routes.statistics(today))
+            "app.kbzhulik.shortcut.weight" -> weightDate = today
+        }
+    }
+    weightDate?.let { date ->
+        val state by diary.state.collectAsStateWithLifecycle()
+        val page = state.pages[date]
+        if (state.date != date || page?.loadFailed == true) {
+            LaunchedEffect(date) { weightDate = null }
+        } else if (page != null) {
+            WeightPickerSheet(
+                initial = page.storedWeightKg?.let(BodyWeight::partsOf) ?: BodyWeight.default,
+                onDismiss = { weightDate = null },
+                onConfirm = {
+                    weightDate = null
+                    diary.pickWeight(it)
+                },
+            )
+        }
+    }
 }
 
 /** Капсула и градиент принадлежат корневой странице и перекрываются вместе с ней. */
@@ -612,7 +648,7 @@ private fun AppNavHost(
             val date = requireNotNull(entry.arguments?.getString("date"))
             val vm: FoodListViewModel = viewModel(factory = viewModelFactory { initializer { FoodListViewModel(service) } })
             AddFoodScreen(
-                onManual = { controller.from(entry) { navigate("manual/$date") } },
+                onManual = { controller.from(entry) { navigate(Routes.manual(date)) } },
                 viewModel = vm,
                 date = date,
                 onBack = { controller.from(entry) { popBackStack() } },
