@@ -15,8 +15,8 @@ import app.kbzhulik.R
 import app.kbzhulik.appContainer
 import app.kbzhulik.domain.AccentPosition
 import app.kbzhulik.domain.NutrientMetric
-import app.kbzhulik.ui.theme.DarkColors
-import app.kbzhulik.ui.theme.LightColors
+import app.kbzhulik.domain.ThemePalette
+import app.kbzhulik.ui.theme.colors
 import app.kbzhulik.ui.theme.NutrientAccent
 
 private fun Context.openDiary(): PendingIntent {
@@ -46,10 +46,11 @@ internal fun Context.todayViews(
     preview: Boolean = false,
 ): RemoteViews {
     val prefs = appContainer.themePreferences
-    val dark = prefs.mode.value.isDark(
+    val palette = prefs.mode.value.palette(
         resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES,
     )
-    val colors = if (dark) DarkColors else LightColors
+    val dark = palette.isDark
+    val colors = palette.colors
     val position = prefs.accentPosition.value
     val line = when (position) {
         AccentPosition.Top -> R.id.widget_top
@@ -57,7 +58,11 @@ internal fun Context.todayViews(
         else -> R.id.widget_bottom
     }
     return RemoteViews(packageName, R.layout.widget_today).apply {
-        setImageViewResource(R.id.widget_background, if (dark) R.drawable.widget_dark else R.drawable.widget_light)
+        setImageViewResource(R.id.widget_background, when (palette) {
+            ThemePalette.Light -> R.drawable.widget_light
+            ThemePalette.Dark -> R.drawable.widget_dark
+            ThemePalette.Amoled -> R.drawable.widget_amoled
+        })
         setInt(R.id.widget_background, "setImageAlpha", widgetBackgroundAlpha(prefs.widgetTransparency.value))
         if (!preview) {
             setOnClickPendingIntent(R.id.widget_root, openDiary())

@@ -16,6 +16,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.kbzhulik.R
 import app.kbzhulik.domain.CalendarMark
 import app.kbzhulik.domain.DateKeys
+import app.kbzhulik.domain.ThemeMode
 import app.kbzhulik.ui.theme.KbzhulikTheme
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
@@ -40,7 +41,7 @@ class DateDialogTest {
             "2024-02-04" to CalendarMark.Unrated,
         )
         ui.setContent {
-            KbzhulikTheme(darkTheme = dark) {
+            KbzhulikTheme(palette = ThemeMode.System.palette(dark)) {
                 CompositionLocalProvider(LocalLifecycleOwner provides diary) {
                     DateDialog(current, current, { month, _ ->
                         flowOf(marks.filterKeys { it.startsWith(month.toString()) })

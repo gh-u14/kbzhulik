@@ -2,6 +2,7 @@ package app.kbzhulik.data
 
 import android.content.SharedPreferences
 import app.kbzhulik.domain.AccentPosition
+import app.kbzhulik.domain.ThemeMode
 import app.kbzhulik.domain.StatisticsPeriod
 import app.kbzhulik.domain.StatisticsSelection
 import java.lang.reflect.Proxy
@@ -11,6 +12,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ThemePreferencesTest {
+    @Test
+    fun restoresAmoledAndSwitchesBackToSystem() {
+        val prefs = preferences()
+        for (mode in listOf(ThemeMode.Amoled, ThemeMode.System)) {
+            val settings = ThemePreferences(prefs)
+            settings.set(mode)
+            assertEquals(mode, settings.mode.value)
+            assertEquals(mode, ThemePreferences(prefs).mode.value)
+        }
+    }
+
     @Test
     fun widgetBackgroundDefaultsToOpaqueAndRestoresTransparency() {
         val prefs = preferences()

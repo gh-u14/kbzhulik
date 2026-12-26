@@ -26,6 +26,7 @@ import app.kbzhulik.domain.FoodLabel
 import app.kbzhulik.domain.FoodSummary
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.ui.common.FoodCard
+import app.kbzhulik.domain.ThemeMode
 import app.kbzhulik.ui.theme.KbzhulikTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -48,7 +49,7 @@ class FoodLabelsTest {
         var diary by mutableStateOf(false)
         var count by mutableStateOf(0)
         ui.setContent {
-            KbzhulikTheme(darkTheme = diary, coloredFoodLabels = kind == FoodKind.Recipe) {
+            KbzhulikTheme(palette = ThemeMode.System.palette(diary), coloredFoodLabels = kind == FoodKind.Recipe) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {
                     Box(Modifier.width(250.dp)) {
                         val shown = labels.take(count).toSet()
@@ -97,7 +98,7 @@ class FoodLabelsTest {
         var edits = 0
         var deletes = 0
         ui.setContent {
-            KbzhulikTheme(darkTheme = dark) {
+            KbzhulikTheme(palette = ThemeMode.System.palette(dark)) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {
                     Box(Modifier.width(250.dp)) {
                         EntryCard(
@@ -160,7 +161,7 @@ class FoodLabelsTest {
         var edits = 0
         var deletes = 0
         ui.setContent {
-            KbzhulikTheme(darkTheme = dark) {
+            KbzhulikTheme(palette = ThemeMode.System.palette(dark)) {
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1.6f)) {
                     Box(Modifier.width(280.dp)) {
                         EntryCard(name, 100.0, Nutrients(410.0, 20.0, 15.0, 30.0), compact = false,

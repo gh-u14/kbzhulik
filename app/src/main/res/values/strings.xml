@@ -266,6 +266,7 @@
   <string name="theme_title">Тема оформления</string>
   <string name="theme_system">Системная</string>
   <string name="theme_light">Светлая</string>
+  <string name="theme_amoled" translatable="false">AMOLED</string>
   <string name="theme_dark">Тёмная</string>
   <string name="backup_title">Резервная копия</string>
   <string name="backup_products">Продукты</string>

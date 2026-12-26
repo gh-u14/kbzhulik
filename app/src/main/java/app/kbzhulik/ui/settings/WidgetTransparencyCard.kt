@@ -39,7 +39,7 @@ internal fun WidgetTransparencyCard(viewModel: SettingsViewModel) {
 
     AppCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(AppSpacing.cardPadding)) {
-            key(dark, LocalAccentPosition.current) {
+            key(MaterialTheme.colorScheme, LocalAccentPosition.current) {
                 AndroidView(
                     modifier = Modifier.fillMaxWidth()
                         .background(Brush.linearGradient(wallpaper), MaterialTheme.shapes.medium)

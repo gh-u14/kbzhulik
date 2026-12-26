@@ -21,6 +21,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import app.kbzhulik.domain.*
+import app.kbzhulik.domain.ThemeMode
 import app.kbzhulik.ui.theme.KbzhulikTheme
 import java.time.LocalDate
 import kotlin.test.assertEquals
@@ -68,7 +69,7 @@ class StatisticsChartGestureTest {
         var dark by mutableStateOf(false)
         ui.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
-                KbzhulikTheme(darkTheme = dark) {
+                KbzhulikTheme(palette = ThemeMode.System.palette(dark)) {
                     Column(Modifier.width(280.dp).verticalScroll(rememberScrollState())) {
                         FrequencyRanking(foods, emptyList(), today.minusDays(364)..today)
                     }
@@ -127,7 +128,7 @@ class StatisticsChartGestureTest {
         var single by mutableStateOf(false)
         ui.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
-                KbzhulikTheme(darkTheme = dark) {
+                KbzhulikTheme(palette = ThemeMode.System.palette(dark)) {
                     Column(Modifier.width(280.dp).verticalScroll(rememberScrollState())) {
                         SourceRanking("Источники", if (single) listOf(sources.first().copy(fraction = 1.0)) else sources,
                             metric, today..today)
@@ -173,7 +174,7 @@ class StatisticsChartGestureTest {
         var shares by mutableStateOf<MacroShares?>(null)
         ui.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
-                KbzhulikTheme(darkTheme = dark) {
+                KbzhulikTheme(palette = ThemeMode.System.palette(dark)) {
                     Column(Modifier.width(280.dp).verticalScroll(rememberScrollState())) {
                         CalorieCharts(shares?.let { CalorieSplit(1500.0, 500.0) }, shares, "2145", goalFraction = 0.75f)
                     }
@@ -211,7 +212,7 @@ class StatisticsChartGestureTest {
         var dark by mutableStateOf(false)
         ui.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
-                KbzhulikTheme(darkTheme = dark) {
+                KbzhulikTheme(palette = ThemeMode.System.palette(dark)) {
                     Column(Modifier.width(280.dp).verticalScroll(rememberScrollState())) {
                         val grouped = data.copy(interval = interval)
                         val viewport = ChartViewport(grouped.points.size, 30)
@@ -250,7 +251,7 @@ class StatisticsChartGestureTest {
         var selected by mutableStateOf(WeightLine.None)
         ui.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
-                KbzhulikTheme(darkTheme = dark) {
+                KbzhulikTheme(palette = ThemeMode.System.palette(dark)) {
                     Column(Modifier.width(160.dp)) {
                         WeightLineSelector(interval, selected.forInterval(interval, WeightLine.None)) { selected = it }
                     }

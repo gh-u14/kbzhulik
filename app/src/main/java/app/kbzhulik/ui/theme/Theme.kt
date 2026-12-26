@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kbzhulik.domain.AccentPosition
 import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.domain.ThemePalette
 
 /**
  * Светлая тема — «Хвоя и тёплый песок»: хвойно-зелёный акцент на тёплом светлом фоне.
@@ -108,6 +109,31 @@ internal val DarkColors: ColorScheme = darkColorScheme(
     surfaceContainerHighest = Color(0xFF333333),
 )
 
+internal val AmoledColors = DarkColors.copy(
+    background = Color.Black,
+    surface = Color.Black,
+    surfaceDim = Color.Black,
+    surfaceTint = Color.Transparent,
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = Color(0xFF0D0D0D),
+    surfaceContainer = Color(0xFF121212),
+    surfaceContainerHigh = Color(0xFF191919),
+    surfaceContainerHighest = Color(0xFF232323),
+    surfaceVariant = Color(0xFF222222),
+    surfaceBright = Color(0xFF292929),
+    primaryContainer = Color(0xFF303030),
+    secondaryContainer = Color(0xFF282828),
+    tertiaryContainer = Color(0xFF242424),
+    outlineVariant = Color(0xFF393939),
+)
+
+internal val ThemePalette.colors: ColorScheme
+    get() = when (this) {
+        ThemePalette.Light -> LightColors
+        ThemePalette.Dark -> DarkColors
+        ThemePalette.Amoled -> AmoledColors
+    }
+
 /** Схема, которую сейчас рисует `KbzhulikTheme`. Ресурсы `values-night` сами за ней не следуют. */
 val LocalKbzhulikDarkTheme = staticCompositionLocalOf { false }
 
@@ -183,23 +209,22 @@ internal enum class NutrientAccent(private val light: Color, private val dark: C
     fun color(isDark: Boolean) = if (isDark) dark else light
 }
 
-/** Светлая или тёмная схема по `darkTheme`. Dynamic color не используется. */
 @Composable
 fun KbzhulikTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    palette: ThemePalette = if (isSystemInDarkTheme()) ThemePalette.Dark else ThemePalette.Light,
     accentPosition: AccentPosition = AccentPosition.Default,
     coloredFoodIcons: Boolean = true,
     coloredFoodLabels: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
-        LocalKbzhulikDarkTheme provides darkTheme,
+        LocalKbzhulikDarkTheme provides palette.isDark,
         LocalAccentPosition provides accentPosition,
         LocalColoredFoodLabels provides coloredFoodLabels,
         LocalColoredFoodIcons provides coloredFoodIcons,
     ) {
         MaterialTheme(
-            colorScheme = if (darkTheme) DarkColors else LightColors,
+            colorScheme = palette.colors,
             typography = AppTypography,
             shapes = AppShapes,
             content = content,

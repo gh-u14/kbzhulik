@@ -3,6 +3,7 @@ package app.kbzhulik.ui.settings
 import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
@@ -97,6 +98,11 @@ import app.kbzhulik.domain.NutrientMetric
 import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.domain.ThemeMode
+import app.kbzhulik.ui.theme.colors
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
 import app.kbzhulik.domain.foodLabels
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppIcons
@@ -328,10 +334,50 @@ private fun SettingsRow(
     }
 }
 
+@Composable
+private fun ThemeChoices(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    val systemDark = isSystemInDarkTheme()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 304.dp * LocalDensity.current.fontScale) 2 else 1
+        Column(Modifier.selectableGroup()) {
+            themeOptions.chunked(columns).forEach { choices ->
+                Row(Modifier.fillMaxWidth()) {
+                    choices.forEach { (mode, label) ->
+                        Row(
+                            Modifier.weight(1f).heightIn(min = 48.dp)
+                                .selectable(selected == mode, role = Role.RadioButton, onClick = { onSelect(mode) }),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
+                        ) {
+                            RadioButton(selected == mode, onClick = null)
+                            val scheme = mode.palette(systemDark).colors
+                            Canvas(Modifier.size(24.dp, 32.dp)) {
+                                val radius = CornerRadius(5.dp.toPx())
+                                drawRoundRect(scheme.surface, cornerRadius = radius)
+                                drawRoundRect(scheme.outline, cornerRadius = radius, style = Stroke(1.dp.toPx()))
+                                for (y in listOf(5f, 17f)) {
+                                    drawRoundRect(
+                                        scheme.surfaceContainerHigh,
+                                        Offset(4.dp.toPx(), y.dp.toPx()),
+                                        Size(16.dp.toPx(), 10.dp.toPx()),
+                                        CornerRadius(2.dp.toPx()),
+                                    )
+                                }
+                            }
+                            Text(stringResource(label), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 private val themeOptions = listOf(
     ThemeMode.System to R.string.theme_system,
     ThemeMode.Light to R.string.theme_light,
     ThemeMode.Dark to R.string.theme_dark,
+    ThemeMode.Amoled to R.string.theme_amoled,
 )
 
 private val accentOptions = listOf(
@@ -444,7 +490,7 @@ fun AppearanceScreen(viewModel: SettingsViewModel, openAccents: Boolean, onBack:
         SettingsHeading(R.string.theme_title, first = true)
         AppCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(AppSpacing.cardPadding), verticalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
-                SettingsChoice(state.themeMode, viewModel::setThemeMode, themeOptions, segmentedWidth = 312)
+                ThemeChoices(state.themeMode, viewModel::setThemeMode)
                 if (state.themeMode == ThemeMode.System) {
                     Text(
                         stringResource(if (isSystemInDarkTheme()) R.string.theme_device_dark else R.string.theme_device_light),

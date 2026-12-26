@@ -5,13 +5,14 @@ enum class ThemeMode(val key: String) {
     System("system"),
     Light("light"),
     Dark("dark"),
+    Amoled("amoled"),
     ;
 
-    /** Нужна ли тёмная тема при текущей системной настройке [systemDark]. */
-    fun isDark(systemDark: Boolean): Boolean = when (this) {
-        System -> systemDark
-        Light -> false
-        Dark -> true
+    fun palette(systemDark: Boolean): ThemePalette = when (this) {
+        System -> if (systemDark) ThemePalette.Dark else ThemePalette.Light
+        Light -> ThemePalette.Light
+        Dark -> ThemePalette.Dark
+        Amoled -> ThemePalette.Amoled
     }
 
     companion object {
@@ -20,4 +21,8 @@ enum class ThemeMode(val key: String) {
         /** Неизвестное или отсутствующее значение даёт [Default]. */
         fun fromKey(key: String?): ThemeMode = entries.firstOrNull { it.key == key } ?: Default
     }
+}
+
+enum class ThemePalette(val isDark: Boolean) {
+    Light(false), Dark(true), Amoled(true)
 }

@@ -2,20 +2,21 @@ package app.kbzhulik.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 class ThemeModeTest {
     @Test
     fun `системная тема следует настройке устройства`() {
-        assertTrue(ThemeMode.System.isDark(systemDark = true))
-        assertFalse(ThemeMode.System.isDark(systemDark = false))
+        assertEquals(ThemePalette.Dark, ThemeMode.System.palette(true))
+        assertEquals(ThemePalette.Light, ThemeMode.System.palette(false))
     }
 
     @Test
-    fun `явный выбор не зависит от системной темы`() {
-        assertFalse(ThemeMode.Light.isDark(systemDark = true))
-        assertTrue(ThemeMode.Dark.isDark(systemDark = false))
+    fun explicitThemeIgnoresSystem() {
+        for (dark in listOf(false, true)) {
+            assertEquals(ThemePalette.Light, ThemeMode.Light.palette(dark))
+            assertEquals(ThemePalette.Dark, ThemeMode.Dark.palette(dark))
+            assertEquals(ThemePalette.Amoled, ThemeMode.Amoled.palette(dark))
+        }
     }
 
     @Test

@@ -54,7 +54,8 @@ class KbzhulikActivity : ComponentActivity() {
             val mode by themePreferences.mode.collectAsStateWithLifecycle()
             val coloredFoodIcons by themePreferences.coloredFoodIcons.collectAsStateWithLifecycle()
             val accents by themePreferences.accentPosition.collectAsStateWithLifecycle()
-            val dark = mode.isDark(isSystemInDarkTheme())
+            val palette = mode.palette(isSystemInDarkTheme())
+            val dark = palette.isDark
             // Значки системных панелей следуют выбранной теме, а не только системной.
             DisposableEffect(dark) {
                 enableEdgeToEdge(
@@ -65,7 +66,7 @@ class KbzhulikActivity : ComponentActivity() {
             }
             val coloredFoodLabels by themePreferences.coloredFoodLabels.collectAsStateWithLifecycle()
             KbzhulikTheme(
-                darkTheme = dark,
+                palette = palette,
                 accentPosition = accents,
                 coloredFoodIcons = coloredFoodIcons,
                 coloredFoodLabels = coloredFoodLabels,
