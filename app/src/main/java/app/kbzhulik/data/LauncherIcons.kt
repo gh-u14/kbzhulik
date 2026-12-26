@@ -6,25 +6,17 @@ import android.content.pm.PackageManager
 import android.os.Build
 import app.kbzhulik.R
 
-enum class IconDrawing { Green, Dark }
+enum class IconDrawing { Green, Dark, Glass }
 
 enum class IconBackground(val color: Int, val label: Int) {
     White(R.color.launcher_white_background, R.string.launcher_white),
     Graphite(R.color.launcher_dark_background, R.string.launcher_graphite),
     Black(R.color.launcher_black_background, R.string.launcher_black),
     Cream(R.color.launcher_green_background, R.string.launcher_cream),
-    Lemon(R.color.launcher_lemon_background, R.string.launcher_lemon),
     Peach(R.color.launcher_peach_background, R.string.launcher_peach),
-    Rose(R.color.launcher_rose_background, R.string.launcher_rose),
     Lilac(R.color.launcher_lilac_background, R.string.launcher_lilac),
-    Mint(R.color.launcher_mint_background, R.string.launcher_mint),
-    Lime(R.color.launcher_lime_background, R.string.launcher_lime),
     Sky(R.color.launcher_sky_background, R.string.launcher_sky),
-    Blue(R.color.launcher_blue_background, R.string.launcher_blue),
-    Teal(R.color.launcher_teal_background, R.string.launcher_teal),
     Navy(R.color.launcher_navy_background, R.string.launcher_navy),
-    Plum(R.color.launcher_plum_background, R.string.launcher_plum),
-    Wine(R.color.launcher_wine_background, R.string.launcher_wine),
 }
 
 enum class LauncherIcon(
@@ -41,45 +33,56 @@ enum class LauncherIcon(
     DarkBlack("DarkBlackLauncher", IconDrawing.Dark, IconBackground.Black, R.mipmap.ic_dark_black),
     Green("MainActivity", IconDrawing.Green, IconBackground.Cream, R.mipmap.ic_kbzhulik),
     DarkCream("DarkCreamLauncher", IconDrawing.Dark, IconBackground.Cream, R.mipmap.ic_dark_cream),
-    GreenLemon("GreenLemonLauncher", IconDrawing.Green, IconBackground.Lemon, R.mipmap.ic_green_lemon),
-    DarkLemon("DarkLemonLauncher", IconDrawing.Dark, IconBackground.Lemon, R.mipmap.ic_dark_lemon),
     GreenPeach("GreenPeachLauncher", IconDrawing.Green, IconBackground.Peach, R.mipmap.ic_green_peach),
     DarkPeach("DarkPeachLauncher", IconDrawing.Dark, IconBackground.Peach, R.mipmap.ic_dark_peach),
-    GreenRose("GreenRoseLauncher", IconDrawing.Green, IconBackground.Rose, R.mipmap.ic_green_rose),
-    DarkRose("DarkRoseLauncher", IconDrawing.Dark, IconBackground.Rose, R.mipmap.ic_dark_rose),
     GreenLilac("GreenLilacLauncher", IconDrawing.Green, IconBackground.Lilac, R.mipmap.ic_green_lilac),
     DarkLilac("DarkLilacLauncher", IconDrawing.Dark, IconBackground.Lilac, R.mipmap.ic_dark_lilac),
-    GreenMint("GreenMintLauncher", IconDrawing.Green, IconBackground.Mint, R.mipmap.ic_green_mint),
-    DarkMint("DarkMintLauncher", IconDrawing.Dark, IconBackground.Mint, R.mipmap.ic_dark_mint),
-    GreenLime("GreenLimeLauncher", IconDrawing.Green, IconBackground.Lime, R.mipmap.ic_green_lime),
-    DarkLime("DarkLimeLauncher", IconDrawing.Dark, IconBackground.Lime, R.mipmap.ic_dark_lime),
     GreenSky("GreenSkyLauncher", IconDrawing.Green, IconBackground.Sky, R.mipmap.ic_green_sky),
     DarkSky("DarkSkyLauncher", IconDrawing.Dark, IconBackground.Sky, R.mipmap.ic_dark_sky),
-    GreenBlue("GreenBlueLauncher", IconDrawing.Green, IconBackground.Blue, R.mipmap.ic_green_blue),
-    DarkBlue("DarkBlueLauncher", IconDrawing.Dark, IconBackground.Blue, R.mipmap.ic_dark_blue),
-    GreenTeal("GreenTealLauncher", IconDrawing.Green, IconBackground.Teal, R.mipmap.ic_green_teal),
-    DarkTeal("DarkTealLauncher", IconDrawing.Dark, IconBackground.Teal, R.mipmap.ic_dark_teal),
     GreenNavy("GreenNavyLauncher", IconDrawing.Green, IconBackground.Navy, R.mipmap.ic_green_navy),
     DarkNavy("DarkNavyLauncher", IconDrawing.Dark, IconBackground.Navy, R.mipmap.ic_dark_navy),
-    GreenPlum("GreenPlumLauncher", IconDrawing.Green, IconBackground.Plum, R.mipmap.ic_green_plum),
-    DarkPlum("DarkPlumLauncher", IconDrawing.Dark, IconBackground.Plum, R.mipmap.ic_dark_plum),
-    GreenWine("GreenWineLauncher", IconDrawing.Green, IconBackground.Wine, R.mipmap.ic_green_wine),
-    DarkWine("DarkWineLauncher", IconDrawing.Dark, IconBackground.Wine, R.mipmap.ic_dark_wine);
+    GlassWhite("GlassWhiteLauncher", IconDrawing.Glass, IconBackground.White, R.mipmap.ic_glass_white),
+    GlassGraphite("GlassGraphiteLauncher", IconDrawing.Glass, IconBackground.Graphite, R.mipmap.ic_glass_graphite),
+    GlassBlack("GlassBlackLauncher", IconDrawing.Glass, IconBackground.Black, R.mipmap.ic_glass_black),
+    GlassCream("GlassCreamLauncher", IconDrawing.Glass, IconBackground.Cream, R.mipmap.ic_glass_cream),
+    GlassPeach("GlassPeachLauncher", IconDrawing.Glass, IconBackground.Peach, R.mipmap.ic_glass_peach),
+    GlassLilac("GlassLilacLauncher", IconDrawing.Glass, IconBackground.Lilac, R.mipmap.ic_glass_lilac),
+    GlassSky("GlassSkyLauncher", IconDrawing.Glass, IconBackground.Sky, R.mipmap.ic_glass_sky),
+    GlassNavy("GlassNavyLauncher", IconDrawing.Glass, IconBackground.Navy, R.mipmap.ic_glass_navy);
 
     companion object {
+        // Сохраняем адреса активных ярлыков 5.23.0, даже если их фон убран.
+        internal val byAlias = buildMap {
+            for (icon in LauncherIcon.entries) put(icon.alias, icon)
+            val replacements = mapOf(
+                "Lemon" to IconBackground.Peach,
+                "Rose" to IconBackground.Peach,
+                "Mint" to IconBackground.Sky,
+                "Lime" to IconBackground.Cream,
+                "Blue" to IconBackground.Sky,
+                "Teal" to IconBackground.Navy,
+                "Plum" to IconBackground.Navy,
+                "Wine" to IconBackground.Navy,
+            )
+            for ((old, background) in replacements) {
+                put("Green${old}Launcher", find(IconDrawing.Green, background))
+                put("Dark${old}Launcher", find(IconDrawing.Dark, background))
+            }
+        }
+
         fun find(drawing: IconDrawing, background: IconBackground) =
             entries.single { it.drawing == drawing && it.background == background }
     }
 }
 
 class LauncherIcons internal constructor(
-    private val enabled: (LauncherIcon) -> Boolean,
-    private val switch: (LauncherIcon, List<LauncherIcon>) -> Unit,
+    private val enabled: (String) -> Boolean,
+    private val switch: (String, List<String>) -> Unit,
 ) {
     constructor(context: Context) : this(
         enabled = { icon ->
             when (context.packageManager.getComponentEnabledSetting(context.component(icon))) {
-                PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> icon == LauncherIcon.Green
+                PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> icon == LauncherIcon.Green.alias
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
                 else -> false
             }
@@ -105,10 +108,10 @@ class LauncherIcons internal constructor(
         },
     )
 
-    fun current(): LauncherIcon? = active()?.singleOrNull()
+    fun current(): LauncherIcon? = active()?.singleOrNull()?.let(LauncherIcon.byAlias::get)
 
-    private fun active(): List<LauncherIcon>? = try {
-        LauncherIcon.entries.filter(enabled)
+    private fun active(): List<String>? = try {
+        LauncherIcon.byAlias.keys.filter(enabled)
     } catch (_: RuntimeException) {
         null
     }
@@ -116,14 +119,14 @@ class LauncherIcons internal constructor(
     fun select(next: LauncherIcon): LauncherIcon? {
         val active = active() ?: return null
         val previous = active.singleOrNull()
-        if (previous == next) return next
+        if (previous != null && LauncherIcon.byAlias[previous] == next) return next
         try {
-            switch(next, active - next)
+            switch(next.alias, active - next.alias)
         } catch (_: RuntimeException) {
             // При частичной смене откатываемся только при наличии прежней точки запуска.
             if (previous != null && current() == null) {
                 try {
-                    switch(previous, listOf(next))
+                    switch(previous, listOf(next.alias))
                 } catch (_: RuntimeException) {
                     // При недоступности PackageManager не показываем неподтверждённый выбор.
                 }
@@ -133,4 +136,4 @@ class LauncherIcons internal constructor(
     }
 }
 
-private fun Context.component(icon: LauncherIcon) = ComponentName(this, "$packageName.${icon.alias}")
+private fun Context.component(alias: String) = ComponentName(this, "$packageName.$alias")

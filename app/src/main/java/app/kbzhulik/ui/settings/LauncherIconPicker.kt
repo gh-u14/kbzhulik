@@ -38,6 +38,7 @@ import app.kbzhulik.ui.theme.AppSpacing
 private val drawings = listOf(
     IconDrawing.Green to R.string.app_icon_green,
     IconDrawing.Dark to R.string.app_icon_dark,
+    IconDrawing.Glass to R.string.app_icon_glass,
 )
 
 @Composable
@@ -72,7 +73,7 @@ internal fun LauncherIconPicker(current: LauncherIcon?, apply: (LauncherIcon) ->
                 }
             }
             Text(stringResource(R.string.app_icon_drawing), style = MaterialTheme.typography.labelLarge)
-            SettingsChoice(draft.drawing, { draft = LauncherIcon.find(it, draft.background) }, drawings, 260)
+            SettingsChoice(draft.drawing, { draft = LauncherIcon.find(it, draft.background) }, drawings, 340)
             Text(stringResource(R.string.app_icon_background), style = MaterialTheme.typography.labelLarge)
             BackgroundPalette(draft.background) { draft = LauncherIcon.find(draft.drawing, it) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
@@ -97,7 +98,6 @@ internal fun LauncherIconPicker(current: LauncherIcon?, apply: (LauncherIcon) ->
 private fun BackgroundPalette(selected: IconBackground, onSelect: (IconBackground) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = when {
-            maxWidth >= 384.dp -> 8
             maxWidth >= 192.dp -> 4
             else -> 2
         }

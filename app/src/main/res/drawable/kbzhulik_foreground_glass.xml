@@ -1,0 +1,60 @@
+<vector xmlns:aapt="http://schemas.android.com/aapt" xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="200" android:viewportHeight="200">
+  <group android:pivotX="100" android:pivotY="100" android:scaleX="0.71" android:scaleY="0.71">
+    <path android:pathData="M 100,18 C 145,18 181,55 181,100 C 181,145 145,182 100,182 C 55,182 19,145 19,100 C 19,55 55,18 100,18 Z M 100,31 C 62,31 32,62 32,100 C 32,138 62,169 100,169 C 138,169 168,138 168,100 C 168,62 138,31 100,31 Z" android:strokeWidth="2.4" android:strokeLineJoin="round">
+      <aapt:attr name="android:fillColor">
+        <gradient android:startX="77" android:startY="18" android:endX="123" android:endY="182">
+          <item android:offset="0" android:color="#B8FFFFFF"/>
+          <item android:offset="0.45" android:color="#48FFFFFF"/>
+          <item android:offset="0.72" android:color="#260C1726"/>
+          <item android:offset="1" android:color="#690C1726"/>
+        </gradient>
+      </aapt:attr>
+      <aapt:attr name="android:strokeColor">
+        <gradient android:startX="77" android:startY="18" android:endX="123" android:endY="182"
+            android:startColor="#E6D1DAE3" android:centerColor="#88949DA5" android:endColor="#B5485668"/>
+      </aapt:attr>
+    </path>
+    <path android:pathData="M 36,98 C 36,71 54,46 82,39 Q 98,35 98,50 L 97,83 Q 97,90 90,94 L 51,119 Q 41,126 38,115 Q 36,107 36,98 Z" android:strokeWidth="2.4" android:strokeLineJoin="round">
+      <aapt:attr name="android:fillColor">
+        <gradient android:startX="57" android:startY="42" android:endX="90" android:endY="115">
+          <item android:offset="0" android:color="#91FFFFFF"/>
+          <item android:offset="0.45" android:color="#48FFFFFF"/>
+          <item android:offset="0.72" android:color="#260C1726"/>
+          <item android:offset="1" android:color="#490C1726"/>
+        </gradient>
+      </aapt:attr>
+      <aapt:attr name="android:strokeColor">
+        <gradient android:startX="57" android:startY="42" android:endX="90" android:endY="115"
+            android:startColor="#E6D1DAE3" android:centerColor="#88949DA5" android:endColor="#B5485668"/>
+      </aapt:attr>
+    </path>
+    <path android:pathData="M 105,47 Q 105,37 115,40 C 138,46 154,63 160,85 Q 165,98 153,96 L 113,90 Q 104,89 104,81 Z" android:strokeWidth="2.4" android:strokeLineJoin="round">
+      <aapt:attr name="android:fillColor">
+        <gradient android:startX="122" android:startY="42" android:endX="138" android:endY="97">
+          <item android:offset="0" android:color="#75FFFFFF"/>
+          <item android:offset="0.45" android:color="#48FFFFFF"/>
+          <item android:offset="0.72" android:color="#260C1726"/>
+          <item android:offset="1" android:color="#630C1726"/>
+        </gradient>
+      </aapt:attr>
+      <aapt:attr name="android:strokeColor">
+        <gradient android:startX="122" android:startY="42" android:endX="138" android:endY="97"
+            android:startColor="#E6D1DAE3" android:centerColor="#88949DA5" android:endColor="#B5485668"/>
+      </aapt:attr>
+    </path>
+    <path android:pathData="M 98,101 Q 103,97 110,98 L 151,104 Q 163,105 159,117 C 151,146 128,163 101,164 C 79,165 61,155 49,141 Q 43,134 52,129 Z" android:strokeWidth="2.4" android:strokeLineJoin="round">
+      <aapt:attr name="android:fillColor">
+        <gradient android:startX="94" android:startY="100" android:endX="115" android:endY="164">
+          <item android:offset="0" android:color="#80FFFFFF"/>
+          <item android:offset="0.45" android:color="#48FFFFFF"/>
+          <item android:offset="0.72" android:color="#260C1726"/>
+          <item android:offset="1" android:color="#500C1726"/>
+        </gradient>
+      </aapt:attr>
+      <aapt:attr name="android:strokeColor">
+        <gradient android:startX="94" android:startY="100" android:endX="115" android:endY="164"
+            android:startColor="#E6D1DAE3" android:centerColor="#88949DA5" android:endColor="#B5485668"/>
+      </aapt:attr>
+    </path>
+  </group>
+</vector>

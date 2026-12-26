@@ -244,6 +244,7 @@
   <string name="color_accents">Цветовые акценты КБЖУ</string>
   <string name="app_icon_title">Иконка приложения</string>
   <string name="app_icon_green">Зелёная</string>
+  <string name="app_icon_glass">Стекло</string>
   <string name="app_icon_dark">Тёмная</string>
   <string name="app_icon_action">После нажатия «Применить» иконка изменится на рабочем столе и в списке приложений.</string>
   <string name="app_icon_drawing">Рисунок</string>
@@ -251,7 +252,7 @@
   <string name="app_icon_apply">Применить</string>
   <string name="app_icon_active">Установлена</string>
   <string name="app_icon_preview">Предпросмотр</string>
-  <string name="app_icon_pair">%1$s иконка · %2$s фон</string>
+  <string name="app_icon_pair">%1$s · %2$s фон</string>
   <string name="app_icon_hint">Иконка не зависит от темы. Рабочий стол может обновиться с задержкой. Если ярлык исчезнет, добавьте его снова из списка приложений.</string>
   <string name="app_icon_error">Не удалось сменить иконку. Попробуйте ещё раз.</string>
   <string name="app_icon_unknown">Не удалось определить текущую иконку</string>

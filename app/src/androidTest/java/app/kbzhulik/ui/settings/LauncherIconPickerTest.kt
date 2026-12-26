@@ -48,8 +48,10 @@ class LauncherIconPickerTest {
         ui.runOnIdle { assertEquals(0, writes.size) }
 
         ui.onNodeWithContentDescription("Чёрный").performScrollTo().performClick()
+        ui.onNodeWithText("Стекло").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Чёрный").assertIsSelected()
         ui.onNodeWithText("Применить").performScrollTo().performClick()
         ui.onNodeWithText("Применить").assertIsNotEnabled()
-        ui.runOnIdle { assertEquals(listOf(LauncherIcon.GreenBlack), writes) }
+        ui.runOnIdle { assertEquals(listOf(LauncherIcon.GlassBlack), writes) }
     }
 }

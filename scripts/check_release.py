@@ -23,6 +23,9 @@ ICON_BACKGROUNDS = (
     "Mint", "Lime", "Sky", "Blue", "Teal", "Navy", "Plum", "Wine",
 )
 EXPORTED = {
+    ("activity-alias", f"app.kbzhulik.Glass{background}Launcher", None)
+    for background in ("White", "Graphite", "Black", "Cream", "Peach", "Lilac", "Sky", "Navy")
+} | {
     ("activity-alias", f"app.kbzhulik.{drawing}{background}Launcher", None)
     for drawing in ("Green", "Dark")
     for background in ICON_BACKGROUNDS
