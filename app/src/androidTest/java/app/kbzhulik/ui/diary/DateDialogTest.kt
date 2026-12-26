@@ -1,5 +1,6 @@
 package app.kbzhulik.ui.diary
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -7,6 +8,10 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.platform.app.InstrumentationRegistry
 import app.kbzhulik.R
 import app.kbzhulik.domain.CalendarMark
@@ -22,7 +27,10 @@ class DateDialogTest {
     @Test
     fun marksAndSelectionSurviveMonthAndThemeChanges() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        var opened = false
+        val diary = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+        ui.runOnIdle { diary.lifecycle.currentState = Lifecycle.State.RESUMED }
         var dark by mutableStateOf(false)
         val current = "2024-02-01"
         val marks = mapOf(
@@ -33,9 +41,12 @@ class DateDialogTest {
         )
         ui.setContent {
             KbzhulikTheme(darkTheme = dark) {
-                DateDialog(current, current, { month, _ ->
-                    flowOf(marks.filterKeys { it.startsWith(month.toString()) })
-                }, onStatistics = { opened = true }, onDismiss = {}, onSelected = { error("Unexpected date change") })
+                CompositionLocalProvider(LocalLifecycleOwner provides diary) {
+                    DateDialog(current, current, { month, _ ->
+                        flowOf(marks.filterKeys { it.startsWith(month.toString()) })
+                    }, onStatistics = { diary.lifecycle.currentState = Lifecycle.State.STARTED },
+                        onDismiss = {}, onSelected = { error("Unexpected date change") })
+                }
             }
         }
         fun checkMarks() {
@@ -51,10 +62,12 @@ class DateDialogTest {
         ui.onNodeWithContentDescription(context.getString(R.string.calendar_next)).performClick()
         ui.onNodeWithContentDescription(DateKeys.formatLong("2024-03-01")).assertExists()
         ui.onNodeWithContentDescription(context.getString(R.string.goal_stats)).performClick()
+        ui.onNodeWithContentDescription(context.getString(R.string.goal_stats)).assertDoesNotExist()
         ui.runOnIdle {
-            check(opened)
             dark = true
+            diary.lifecycle.currentState = Lifecycle.State.RESUMED
         }
+        ui.onNodeWithContentDescription(DateKeys.formatLong("2024-03-01")).assertExists()
         ui.onNodeWithContentDescription(context.getString(R.string.calendar_previous)).performClick()
         checkMarks()
     }

@@ -60,6 +60,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kbzhulik.R
 import app.kbzhulik.domain.CalendarMark
@@ -94,6 +97,10 @@ internal fun DateDialog(
         initialSelectedDateMillis = initial.toEpochDay() * MillisPerDay,
         yearRange = minOf(initial.year, years.first)..maxOf(initial.year, years.last),
     )
+    // During predictive Back the diary is already composed, but a dialog would steal
+    // window focus and cancel the gesture. Keep the picker state outside this gate.
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    if (lifecycle != Lifecycle.State.RESUMED) return
     val selected = picker.selectedDateMillis?.calendarDate()
     DatePickerDialog(
         onDismissRequest = onDismiss,

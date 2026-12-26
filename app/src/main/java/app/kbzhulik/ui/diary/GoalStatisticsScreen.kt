@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -18,6 +19,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import app.kbzhulik.R
 import app.kbzhulik.data.HapticEvent
 import app.kbzhulik.domain.*
@@ -26,6 +29,23 @@ import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.LocalKbzhulikDarkTheme
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
+
+private const val TimelineDays = 30
+
+internal fun StatisticsSelection.timelineDates(today: LocalDate): ClosedRange<LocalDate> {
+    val range = dates
+    // Reserve blank slots for the rest of the first window early in a month or year.
+    val end = if (period == StatisticsPeriod.Month || period == StatisticsPeriod.Year) {
+        maxOf(today, range.start.plusDays(TimelineDays - 1L))
+    } else today
+    return range.start..minOf(end, range.endInclusive)
+}
+
+// Distribute rounding pixels so any 30 consecutive slots fill exactly one viewport.
+internal fun goalSlotPixels(width: Int, days: Int, index: Int): Int {
+    val visible = minOf(days, TimelineDays)
+    return (index + 1) * width / visible - index * width / visible
+}
 
 private val zones = listOf(CalendarMark.Met, CalendarMark.Minor, CalendarMark.Major, CalendarMark.Unrated)
 
@@ -65,7 +85,8 @@ internal fun GoalStatisticsScreen(service: DiaryService, onDay: (String) -> Unit
             view.haptic(HapticEvent.Period)
         }
     }
-    if (chooseDates) {
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    if (chooseDates && lifecycle == Lifecycle.State.RESUMED) {
         StatisticsDateRangeDialog(
             initial = window.dates, today = today, onDismiss = { chooseDates = false },
             onSelected = {
@@ -107,13 +128,13 @@ internal fun GoalStatisticsScreen(service: DiaryService, onDay: (String) -> Unit
                 failed -> ErrorWithRetry(R.string.stats_error) { revision++ }
                 data == null -> CenteredMessage(stringResource(R.string.stats_loading))
                 data.isEmpty() -> CenteredMessage(stringResource(R.string.goal_stats_empty))
-                else -> GoalTimeline(dates, data, scroll, selected, { selected = it }, onDay)
+                else -> GoalTimeline(window.timelineDates(today), data, scroll, selected, { selected = it }, onDay)
             }
         }
         if (!failed && !data.isNullOrEmpty()) {
             val groups = remember(data) { data.keys.sortedDescending().groupBy { data.getValue(it) } }
             GoalDistribution(groups, data.size) { zone = it }
-            zone?.let { mark ->
+            if (lifecycle == Lifecycle.State.RESUMED) zone?.let { mark ->
                 GoalDates(mark, groups[mark].orEmpty(), onDay, onDismiss = { zone = null })
             }
         }
@@ -144,9 +165,17 @@ private fun GoalTimeline(
             }
             BoxWithConstraints(Modifier.weight(1f)) {
                 val dayCount = dates.calendarDays().toInt().coerceAtLeast(1)
-                val dayWidth = maxOf(42.dp, maxWidth / dayCount)
+                val density = LocalDensity.current
+                val width = constraints.maxWidth
+                val slot = with(density) { goalSlotPixels(width, dayCount, 0).toDp() }
+                val labelWidth = with(density) { (style.fontSize * 3.5f).toDp() }
+                val spacing = (1..minOf(dayCount, TimelineDays) step 2).firstOrNull {
+                    slot * it >= labelWidth
+                } ?: dayCount
+                val dot = minOf(9.dp, slot * .72f)
                 LazyRow(state = scroll, reverseLayout = true, modifier = Modifier.fillMaxWidth()) {
                     items(dayCount) { offset ->
+                        val dayWidth = with(density) { goalSlotPixels(width, dayCount, offset).toDp() }
                         val date = dates.endInclusive.minusDays(offset.toLong())
                         val key = DateKeys.format(date)
                         val mark = marks[key]
@@ -162,11 +191,15 @@ private fun GoalTimeline(
                                     .background(color.copy(alpha = if (key == selected) .24f else .09f)),
                                     contentAlignment = Alignment.Center) {
                                     if (band == mark) {
-                                        Spacer(Modifier.size(if (key == selected) 14.dp else 9.dp).background(color, CircleShape))
+                                        Spacer(Modifier.size(if (key == selected) minOf(14.dp, dayWidth) else dot).background(color, CircleShape))
                                     }
                                 }
                             }
-                            Text(date.format(statisticsDate).take(5), Modifier.padding(top = 6.dp), style = style)
+                            if (offset % spacing == spacing / 2) {
+                                Text(date.format(statisticsDate).take(5),
+                                    Modifier.requiredWidth(slot * spacing).padding(top = 6.dp),
+                                    style = style, textAlign = TextAlign.Center, maxLines = 1)
+                            }
                         }
                     }
                 }

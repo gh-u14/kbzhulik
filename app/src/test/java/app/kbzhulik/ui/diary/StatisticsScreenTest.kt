@@ -10,6 +10,22 @@ import org.junit.Test
 
 class StatisticsScreenTest {
     @Test
+    fun goalTimelineFitsThirtyDaysWithoutRoundingDrift() {
+        val today = LocalDate.of(2024, 1, 4)
+        for (period in listOf(StatisticsPeriod.Month, StatisticsPeriod.Year, StatisticsPeriod.Last30)) {
+            assertEquals(30L, StatisticsSelection(period, today).timelineDates(today).calendarDays())
+        }
+        val feb = LocalDate.of(2024, 2, 10)
+        assertEquals(29L, StatisticsSelection(StatisticsPeriod.Month, feb).timelineDates(feb).calendarDays())
+        for (days in listOf(1, 7, 14, 29, 30, 31, 90, 366)) {
+            val count = minOf(days, 30)
+            for (start in 0..days - count) {
+                assertEquals(733, (start until start + count).sumOf { goalSlotPixels(733, days, it) })
+            }
+        }
+    }
+
+    @Test
     fun weekKeepsSelectedDayAcrossYearsAndScales() {
         val date = LocalDate.of(2026, 1, 1)
         val week = StatisticsPeriod.Week
