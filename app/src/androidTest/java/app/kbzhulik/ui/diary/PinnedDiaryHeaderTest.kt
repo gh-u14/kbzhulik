@@ -16,6 +16,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.semantics.SemanticsActions
@@ -55,6 +56,8 @@ class PinnedDiaryHeaderTest {
         add: () -> Unit = {},
         onEdit: (String) -> Unit = {},
         onRepeat: (List<String>) -> Unit = {},
+        onGoalStatistics: () -> Unit = {},
+        onPickDate: (String) -> Unit = {},
     ) {
         ui.setContent {
             KbzhulikTheme {
@@ -63,7 +66,8 @@ class PinnedDiaryHeaderTest {
                         DiaryScreen(
                             state = DiaryUiState(date, date, page()?.let { mapOf(date to it) }.orEmpty()),
                             calendarMarks = { _, _ -> kotlinx.coroutines.flow.flowOf(emptyMap()) },
-                            compactCards = compact, onPrepare = {}, onPickDate = {}, onStatistics = {}, onGoals = {}, onGoalStatistics = {},
+                            compactCards = compact, onPrepare = {}, onPickDate = onPickDate, onStatistics = {},
+                            onGoals = {}, onGoalStatistics = onGoalStatistics,
                             onAdd = add, onEdit = onEdit, onRepeat = onRepeat, onRequestDelete = {}, onCancelDelete = {},
                             onConfirmDelete = {}, onPickWeight = {}, onRetry = retry,
                         )
@@ -71,6 +75,22 @@ class PinnedDiaryHeaderTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun goalStatisticsClosesCalendarWithoutConfirmingDate() {
+        var opened = 0
+        show(
+            page = { DayPage(emptyList()) },
+            onGoalStatistics = { opened++ },
+            onPickDate = { error("Unexpected date change to $it") },
+        )
+        ui.onNodeWithText(DateKeys.formatNumeric(date)).performClick()
+        ui.onNodeWithContentDescription(DateKeys.formatLong("2026-12-03")).performClick()
+        ui.onNodeWithContentDescription(text(R.string.goal_stats)).performClick()
+        ui.runOnIdle { assertEquals(1, opened) }
+        node(R.string.diary_pick_confirm).assertDoesNotExist()
+        ui.onNodeWithText(DateKeys.formatNumeric(date)).assertIsDisplayed()
     }
 
     @Test

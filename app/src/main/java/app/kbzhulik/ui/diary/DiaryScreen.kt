@@ -364,7 +364,10 @@ fun DiaryScreen(
             current = state.date,
             today = state.today,
             calendarMarks = calendarMarks,
-            onStatistics = onGoalStatistics,
+            onStatistics = {
+                showPicker = false
+                onGoalStatistics()
+            },
             onDismiss = { showPicker = false },
             onSelected = {
                 showPicker = false
