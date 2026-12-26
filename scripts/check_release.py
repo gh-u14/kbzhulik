@@ -17,7 +17,17 @@ PERMISSIONS = {
     "android.permission.REQUEST_INSTALL_PACKAGES",
     "app.kbzhulik.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
 }
+# Only the two original aliases may use their historical names.
+ICON_BACKGROUNDS = (
+    "White", "Graphite", "Black", "Cream", "Lemon", "Peach", "Rose", "Lilac",
+    "Mint", "Lime", "Sky", "Blue", "Teal", "Navy", "Plum", "Wine",
+)
 EXPORTED = {
+    ("activity-alias", f"app.kbzhulik.{drawing}{background}Launcher", None)
+    for drawing in ("Green", "Dark")
+    for background in ICON_BACKGROUNDS
+    if (drawing, background) not in {("Green", "Cream"), ("Dark", "Graphite")}
+} | {
     ("activity-alias", "app.kbzhulik.MainActivity", None),
     ("activity-alias", "app.kbzhulik.DarkLauncher", None),
     ("receiver", "androidx.profileinstaller.ProfileInstallReceiver", "android.permission.DUMP"),

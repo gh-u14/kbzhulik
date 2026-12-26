@@ -1,0 +1,32 @@
+<resources>
+  <color name="launcher_white_background">#FFFFFF</color>
+  <string name="launcher_white">Белый</string>
+  <string name="launcher_graphite">Графитовый</string>
+  <color name="launcher_black_background">#000000</color>
+  <string name="launcher_black">Чёрный</string>
+  <string name="launcher_cream">Кремовый</string>
+  <color name="launcher_lemon_background">#FFE891</color>
+  <string name="launcher_lemon">Лимонный</string>
+  <color name="launcher_peach_background">#FFB88F</color>
+  <string name="launcher_peach">Персиковый</string>
+  <color name="launcher_rose_background">#F8AABD</color>
+  <string name="launcher_rose">Розовый</string>
+  <color name="launcher_lilac_background">#CEB5FC</color>
+  <string name="launcher_lilac">Сиреневый</string>
+  <color name="launcher_mint_background">#A7E8CE</color>
+  <string name="launcher_mint">Мятный</string>
+  <color name="launcher_lime_background">#CDEB89</color>
+  <string name="launcher_lime">Салатовый</string>
+  <color name="launcher_sky_background">#9CD9FF</color>
+  <string name="launcher_sky">Голубой</string>
+  <color name="launcher_blue_background">#779BEE</color>
+  <string name="launcher_blue">Синий</string>
+  <color name="launcher_teal_background">#206567</color>
+  <string name="launcher_teal">Бирюзовый</string>
+  <color name="launcher_navy_background">#253959</color>
+  <string name="launcher_navy">Тёмно-синий</string>
+  <color name="launcher_plum_background">#603C64</color>
+  <string name="launcher_plum">Сливовый</string>
+  <color name="launcher_wine_background">#82394D</color>
+  <string name="launcher_wine">Бордовый</string>
+</resources>

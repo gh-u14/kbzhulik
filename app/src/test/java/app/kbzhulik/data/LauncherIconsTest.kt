@@ -13,7 +13,28 @@ class LauncherIconsTest {
     private fun icons() = LauncherIcons(active::contains) { next, old ->
         writes++
         active.add(next)
-        active.remove(old)
+        active.removeAll(old)
+    }
+
+    @Test fun everyPairHasItsOwnResourceAndAlias() {
+        val variants = IconBackground.entries.flatMap { background ->
+            IconDrawing.entries.map { LauncherIcon.find(it, background) }
+        }
+        assertEquals(32, variants.map { it.alias }.distinct().size)
+        assertEquals(32, variants.map { it.mipmap }.distinct().size)
+        assertEquals("MainActivity", LauncherIcon.find(IconDrawing.Green, IconBackground.Cream).alias)
+        assertEquals("DarkLauncher", LauncherIcon.find(IconDrawing.Dark, IconBackground.Graphite).alias)
+    }
+
+    @Test fun everyTransitionKeepsExactlyOneLauncher() {
+        for (from in LauncherIcon.entries) {
+            for (to in LauncherIcon.entries) {
+                active.clear()
+                active.add(from)
+                assertEquals(to, icons().select(to))
+                assertEquals(to, icons().current())
+            }
+        }
     }
 
     @Test fun switchBothWaysAndReadAfterRecreation() {
@@ -39,15 +60,15 @@ class LauncherIconsTest {
     @Test fun partialChangeRestoresPreviousIcon() {
         val icons = LauncherIcons(active::contains) { next, old ->
             active.add(next)
-            if (old == Green) throw SecurityException()
-            active.remove(old)
+            if (Green in old) throw SecurityException()
+            active.removeAll(old)
         }
         assertEquals(Green, icons.select(Dark))
         assertEquals(setOf(Green), active)
     }
 
     @Test fun ambiguousStateCanBeRepaired() {
-        active.add(Dark)
+        active.addAll(LauncherIcon.entries)
         assertNull(icons().current())
         assertEquals(Dark, icons().select(Dark))
         assertEquals(setOf(Dark), active)

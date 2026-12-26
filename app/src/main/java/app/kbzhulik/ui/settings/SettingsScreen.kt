@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -57,7 +56,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
@@ -71,7 +69,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -80,7 +77,6 @@ import app.kbzhulik.BuildConfig
 import app.kbzhulik.R
 import app.kbzhulik.data.ApkInstall
 import app.kbzhulik.data.HapticEvent
-import app.kbzhulik.data.LauncherIcon
 import app.kbzhulik.domain.AccentPosition
 import app.kbzhulik.domain.Backup
 import app.kbzhulik.domain.BackupSummary
@@ -453,11 +449,6 @@ fun FoodIconsScreen(viewModel: SettingsViewModel, onBack: () -> Unit) {
     }
 }
 
-private fun iconLabel(icon: LauncherIcon) = when (icon) {
-    LauncherIcon.Green -> R.string.app_icon_green
-    LauncherIcon.Dark -> R.string.app_icon_dark
-}
-
 @Composable
 private fun SampleEntry(compact: Boolean, showLabels: Boolean) {
     val samplePer100 = Nutrients(154.0, 9.8, 3.5, 20.8)
@@ -474,7 +465,6 @@ private fun SampleEntry(compact: Boolean, showLabels: Boolean) {
 @Composable
 fun AppearanceScreen(viewModel: SettingsViewModel, openAccents: Boolean, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val scroll = rememberScrollState()
     val showLabels by viewModel.showFoodLabels.collectAsStateWithLifecycle()
     val goalLines by viewModel.goalLines.collectAsStateWithLifecycle()
@@ -521,31 +511,7 @@ fun AppearanceScreen(viewModel: SettingsViewModel, openAccents: Boolean, onBack:
         WidgetTransparencyCard(viewModel)
         SettingsHeading(R.string.app_icon_title)
         Text(stringResource(R.string.app_icon_action), style = MaterialTheme.typography.bodyMedium)
-        AppCard(Modifier.fillMaxWidth()) {
-            Row(Modifier.fillMaxWidth().selectableGroup()) {
-                for (icon in LauncherIcon.entries) {
-                    val selected = state.launcherIcon == icon
-                    val preview = remember(context, icon) {
-                        val id = if (icon == LauncherIcon.Green) R.mipmap.ic_kbzhulik else R.mipmap.ic_kbzhulik_dark
-                        checkNotNull(context.getDrawable(id)).toBitmap().asImageBitmap()
-                    }
-                    Column(
-                        Modifier.weight(1f)
-                            .selectable(selected, role = Role.RadioButton, onClick = { viewModel.setLauncherIcon(icon) })
-                            .padding(vertical = AppSpacing.cards),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(AppSpacing.group),
-                    ) {
-                        Image(preview, contentDescription = stringResource(iconLabel(icon)), modifier = Modifier.size(56.dp))
-                        Box(Modifier.size(AppIcons.Auxiliary)) {
-                            if (selected) {
-                                Icon(AppIcons.GoalMet, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        LauncherIconPicker(state.launcherIcon, viewModel::setLauncherIcon)
         if (state.launcherIcon == null || state.iconChangeFailed) {
             val error = if (state.launcherIcon == null) R.string.app_icon_unknown else R.string.app_icon_error
             Text(stringResource(error), color = MaterialTheme.colorScheme.error)
@@ -912,7 +878,7 @@ private fun BackupRow(label: String, device: String, file: String?) {
 }
 
 @Composable
-private fun <T> SettingsChoice(
+internal fun <T> SettingsChoice(
     selected: T,
     onSelect: (T) -> Unit,
     options: List<Pair<T, Int>>,
