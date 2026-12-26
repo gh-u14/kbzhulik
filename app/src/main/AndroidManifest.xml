@@ -604,6 +604,710 @@
       <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
     </activity-alias>
 
+    <!-- BEGIN generate_launcher_icons.py -->
+    <activity-alias
+      android:name=".ForkGreenWhiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_green_white">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkGreenGraphiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_green_graphite">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkGreenBlackLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_green_black">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkGreenCreamLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_green_cream">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkGreenMintLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_green_mint">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkGreenPineLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_green_pine">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkDarkWhiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_dark_white">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkDarkGraphiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_dark_graphite">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkDarkBlackLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_dark_black">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkDarkCreamLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_dark_cream">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkDarkMintLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_dark_mint">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkDarkPineLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_dark_pine">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkGlassWhiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_glass_white">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkGlassGraphiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_glass_graphite">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkGlassBlackLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_glass_black">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkGlassCreamLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_glass_cream">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkGlassMintLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_glass_mint">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".ForkGlassPineLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_fork_glass_pine">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlGreenWhiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_green_white">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlGreenGraphiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_green_graphite">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlGreenBlackLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_green_black">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlGreenCreamLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_green_cream">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlGreenMintLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_green_mint">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlGreenPineLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_green_pine">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlDarkWhiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_dark_white">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlDarkGraphiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_dark_graphite">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlDarkBlackLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_dark_black">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlDarkCreamLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_dark_cream">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlDarkMintLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_dark_mint">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlDarkPineLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_dark_pine">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlGlassWhiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_glass_white">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlGlassGraphiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_glass_graphite">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlGlassBlackLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_glass_black">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlGlassCreamLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_glass_cream">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlGlassMintLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_glass_mint">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".BowlGlassPineLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_bowl_glass_pine">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameGreenWhiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_green_white">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameGreenGraphiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_green_graphite">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameGreenBlackLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_green_black">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameGreenCreamLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_green_cream">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameGreenMintLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_green_mint">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameGreenPineLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_green_pine">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameDarkWhiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_dark_white">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameDarkGraphiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_dark_graphite">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameDarkBlackLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_dark_black">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameDarkCreamLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_dark_cream">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameDarkMintLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_dark_mint">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameDarkPineLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_dark_pine">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameGlassWhiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_glass_white">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameGlassGraphiteLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_glass_graphite">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameGlassBlackLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_glass_black">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameGlassCreamLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_glass_cream">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameGlassMintLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_glass_mint">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".FlameGlassPineLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_flame_glass_pine">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+    <!-- END generate_launcher_icons.py -->
+
     <receiver
       android:name=".widget.TodayWidget"
       android:exported="false"

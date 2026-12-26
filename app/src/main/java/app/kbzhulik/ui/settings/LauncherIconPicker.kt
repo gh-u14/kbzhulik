@@ -31,6 +31,7 @@ import androidx.core.graphics.drawable.toBitmap
 import app.kbzhulik.R
 import app.kbzhulik.data.IconBackground
 import app.kbzhulik.data.IconDrawing
+import app.kbzhulik.data.IconShape
 import app.kbzhulik.data.LauncherIcon
 import app.kbzhulik.ui.common.AppCard
 import app.kbzhulik.ui.common.AppIcons
@@ -49,6 +50,34 @@ private fun IconPreview(icon: LauncherIcon, size: Dp) {
 }
 
 @Composable
+private fun ShapeChoices(draft: LauncherIcon, select: (LauncherIcon) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 224.dp) 4 else 2
+        Column(Modifier.selectableGroup()) {
+            for (row in IconShape.entries.chunked(columns)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    for (shape in row) {
+                        val option = LauncherIcon.find(draft.drawing, draft.background, shape)
+                        val selected = option == draft
+                        val label = stringResource(shape.label)
+                        Box(
+                            Modifier.size(56.dp)
+                                .semantics { contentDescription = label }
+                                .selectable(selected, role = Role.RadioButton, onClick = { select(option) })
+                                .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary,
+                                    MaterialTheme.shapes.medium) else Modifier),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            IconPreview(option, 42.dp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun DrawingChoices(draft: LauncherIcon, select: (LauncherIcon) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = if (maxWidth >= 456.dp * LocalDensity.current.fontScale) 3 else 1
@@ -56,7 +85,7 @@ private fun DrawingChoices(draft: LauncherIcon, select: (LauncherIcon) -> Unit) 
             for (row in IconDrawing.entries.chunked(columns)) {
                 Row(Modifier.fillMaxWidth()) {
                     for (drawing in row) {
-                        val option = LauncherIcon.find(drawing, draft.background)
+                        val option = LauncherIcon.find(drawing, draft.background, draft.shape)
                         val selected = option == draft
                         Row(
                             Modifier.weight(1f).heightIn(min = 48.dp)
@@ -95,6 +124,7 @@ internal fun LauncherIconPicker(current: LauncherIcon?, apply: (LauncherIcon) ->
                     Text(
                         stringResource(
                             R.string.app_icon_pair,
+                            stringResource(draft.shape.label),
                             stringResource(draft.drawing.label),
                             stringResource(draft.background.label),
                         ),
@@ -103,10 +133,12 @@ internal fun LauncherIconPicker(current: LauncherIcon?, apply: (LauncherIcon) ->
                     )
                 }
             }
+            Text(stringResource(R.string.app_icon_shape), style = MaterialTheme.typography.labelLarge)
+            ShapeChoices(draft) { draft = it }
             Text(stringResource(R.string.app_icon_drawing), style = MaterialTheme.typography.labelLarge)
             DrawingChoices(draft) { draft = it }
             Text(stringResource(R.string.app_icon_background), style = MaterialTheme.typography.labelLarge)
-            BackgroundPalette(draft.background) { draft = LauncherIcon.find(draft.drawing, it) }
+            BackgroundPalette(draft.background) { draft = LauncherIcon.find(draft.drawing, it, draft.shape) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
                 SecondaryButton(
                     stringResource(R.string.cancel),

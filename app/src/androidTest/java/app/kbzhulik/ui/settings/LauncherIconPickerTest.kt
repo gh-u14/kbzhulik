@@ -37,22 +37,28 @@ class LauncherIconPickerTest {
                 }
             }
         }
+        ui.onNodeWithContentDescription("К с вилкой").performScrollTo().performClick()
         ui.onNodeWithContentDescription("Мятный").performScrollTo().performClick()
         ui.onNodeWithText("Тёмная").performScrollTo().performClick()
         ui.onNodeWithContentDescription("Мятный").assertIsSelected()
         ui.onNodeWithContentDescription("Чёрный").performScrollTo().performClick()
         ui.onNodeWithText("Тёмная").assertIsSelected()
         ui.onNodeWithText("Отмена").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Тарелка").assertIsSelected()
         ui.onNodeWithText("Зелёная").assertIsSelected()
         ui.onNodeWithContentDescription("Кремовый").assertIsSelected()
         ui.onNodeWithText("Применить").assertIsNotEnabled()
         ui.runOnIdle { assertEquals(0, writes.size) }
 
         ui.onNodeWithContentDescription("Хвойный").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Чаша с графиком").performScrollTo().performClick()
         ui.onNodeWithText("Стекло").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Чаша с графиком").assertIsSelected()
+        ui.onNodeWithContentDescription("Пламя с листом").performScrollTo().performClick()
+        ui.onNodeWithText("Стекло").assertIsSelected()
         ui.onNodeWithContentDescription("Хвойный").assertIsSelected()
         ui.onNodeWithText("Применить").performScrollTo().performClick()
         ui.onNodeWithText("Применить").assertIsNotEnabled()
-        ui.runOnIdle { assertEquals(listOf(LauncherIcon.GlassPine), writes) }
+        ui.runOnIdle { assertEquals(listOf(LauncherIcon.FlameGlassPine), writes) }
     }
 }

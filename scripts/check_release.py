@@ -23,6 +23,11 @@ ICON_BACKGROUNDS = (
     "Mint", "Lime", "Sky", "Blue", "Teal", "Navy", "Plum", "Wine", "Pine",
 )
 EXPORTED = {
+    ("activity-alias", f"app.kbzhulik.{shape}{style}{background}Launcher", None)
+    for shape in ("Fork", "Bowl", "Flame")
+    for style in ("Green", "Dark", "Glass")
+    for background in ("White", "Graphite", "Black", "Cream", "Mint", "Pine")
+} | {
     ("activity-alias", f"app.kbzhulik.Glass{background}Launcher", None)
     for background in ("White", "Graphite", "Black", "Cream", "Peach", "Lilac", "Sky", "Navy", "Mint", "Pine")
 } | {
@@ -71,6 +76,7 @@ def check_manifest(xml, release):
 
 
 def main():
+    subprocess.run([sys.executable, ROOT / "scripts/generate_launcher_icons.py", "--check"], check=True)
     release = json.loads((ROOT / "update/latest.json").read_text())
     require(release["apkUrl"] == URL, "unexpected download URL")
     data = APK.read_bytes()

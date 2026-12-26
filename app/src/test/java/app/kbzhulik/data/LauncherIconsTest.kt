@@ -10,20 +10,33 @@ class LauncherIconsTest {
     private val active = mutableSetOf(Green.alias)
     private var writes = 0
 
-    private fun icons() = LauncherIcons(active::contains) { next, old ->
+    private fun icons() = LauncherIcons({ active.toList() }) { next, old ->
         writes++
         active.add(next)
         active.removeAll(old)
     }
 
     @Test fun everyPairHasItsOwnResourceAndAlias() {
-        val variants = IconBackground.entries.flatMap { background ->
-            IconDrawing.entries.map { LauncherIcon.find(it, background) }
+        val variants = IconShape.entries.flatMap { shape ->
+            IconBackground.entries.flatMap { background ->
+                IconDrawing.entries.map { LauncherIcon.find(it, background, shape) }
+            }
         }
-        assertEquals(18, variants.map { it.alias }.distinct().size)
-        assertEquals(18, variants.map { it.mipmap }.distinct().size)
+        assertEquals(72, variants.map { it.alias }.distinct().size)
+        assertEquals(72, variants.map { it.mipmap }.distinct().size)
         assertEquals("MainActivity", LauncherIcon.find(IconDrawing.Green, IconBackground.Cream).alias)
         assertEquals("DarkLauncher", LauncherIcon.find(IconDrawing.Dark, IconBackground.Graphite).alias)
+    }
+
+    @Test fun allShapesKeepStyleAndBackgroundWhenSwitching() {
+        for (start in LauncherIcon.entries) {
+            for (shape in IconShape.entries) {
+                val option = LauncherIcon.find(start.drawing, start.background, shape)
+                assertEquals(shape, option.shape)
+                assertEquals(start.drawing, option.drawing)
+                assertEquals(start.background, option.background)
+            }
+        }
     }
 
     @Test fun everyTransitionKeepsExactlyOneLauncher() {
@@ -49,7 +62,7 @@ class LauncherIconsTest {
     }
 
     @Test fun previousAliasRemainsLaunchableUntilAnotherVariantIsApplied() {
-        assertEquals(44, LauncherIcon.byAlias.size)
+        assertEquals(98, LauncherIcon.byAlias.size)
         active.clear()
         active.add("DarkWineLauncher")
         assertEquals(LauncherIcon.DarkPine, icons().current())
@@ -75,12 +88,12 @@ class LauncherIconsTest {
     }
 
     @Test fun rejectedChangeKeepsPreviousIcon() {
-        val icons = LauncherIcons(active::contains) { _, _ -> throw SecurityException() }
+        val icons = LauncherIcons({ active.toList() }) { _, _ -> throw SecurityException() }
         assertEquals(Green, icons.select(Dark))
     }
 
     @Test fun partialChangeRestoresPreviousIcon() {
-        val icons = LauncherIcons(active::contains) { next, old ->
+        val icons = LauncherIcons({ active.toList() }) { next, old ->
             active.add(next)
             if (Green.alias in old) throw SecurityException()
             active.removeAll(old)

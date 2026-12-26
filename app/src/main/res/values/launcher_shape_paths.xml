@@ -1,0 +1,10 @@
+<resources>
+  <string name="launcher_fork_path_0" translatable="false">M 90,124 L 117,103 L 161,149 C 179,166 156,191 138,175 Z</string>
+  <string name="launcher_fork_path_1" translatable="false">M 75,91 L 137,42 C 156,27 179,53 160,69 L 75,136 Z</string>
+  <string name="launcher_fork_path_2" translatable="false">M 33,26 C 33,18 45,18 45,26 L 45,51 C 45,57 54,57 54,51 L 54,26 C 54,18 66,18 66,26 L 66,51 C 66,57 75,57 75,51 L 75,26 C 75,18 87,18 87,26 L 87,59 Q 87,74 75,82 L 75,165 C 75,185 45,185 45,165 L 45,82 Q 33,74 33,59 Z</string>
+  <string name="launcher_bowl_path_0" translatable="false">M 23,105 H 177 Q 182,105 181,110 C 176,151 144,181 100,181 C 56,181 24,151 19,110 Q 18,105 23,105 Z</string>
+  <string name="launcher_bowl_path_1" translatable="false">M 29,98 V 80 Q 29,66 43,66 H 53 Q 67,66 67,80 V 98 Z</string>
+  <string name="launcher_bowl_path_2" translatable="false">M 81,98 V 57 Q 81,43 95,43 H 105 Q 119,43 119,57 V 98 Z</string>
+  <string name="launcher_bowl_path_3" translatable="false">M 133,98 V 32 Q 133,18 147,18 H 157 Q 171,18 171,32 V 98 Z</string>
+  <string name="launcher_flame_path_0" translatable="false">M 100,15 Q 100,10 105,14 C 129,30 145,56 143,82 Q 154,77 156,66 Q 157,62 160,66 C 200,121 159,195 87,184 Q 98,169 119,162 C 143,153 149,124 141,92 C 126,99 98,102 79,114 C 60,126 59,149 69,160 Q 89,134 119,120 Q 124,118 121,122 C 102,137 82,157 76,179 C 34,163 15,122 35,90 C 44,75 57,70 65,54 Q 67,50 69,54 Q 74,65 72,77 C 92,57 100,34 100,15 Z</string>
+</resources>

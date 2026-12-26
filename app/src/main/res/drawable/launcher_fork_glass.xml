@@ -1,0 +1,48 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp"
+    android:viewportWidth="200" android:viewportHeight="200">
+  <group android:pivotX="100" android:pivotY="100" android:scaleX="0.55" android:scaleY="0.55">
+    <path android:pathData="@string/launcher_fork_path_0" android:strokeWidth="3" android:strokeLineJoin="round">
+      <aapt:attr name="android:fillColor">
+        <gradient android:startX="90" android:startY="95" android:endX="110" android:endY="179">
+          <item android:offset="0" android:color="#B8FFFFFF"/>
+          <item android:offset="0.45" android:color="#48FFFFFF"/>
+          <item android:offset="0.72" android:color="#260C1726"/>
+          <item android:offset="1" android:color="#690C1726"/>
+        </gradient>
+      </aapt:attr>
+      <aapt:attr name="android:strokeColor">
+        <gradient android:startX="90" android:startY="95" android:endX="110" android:endY="179"
+            android:startColor="#E6BAC7D1" android:centerColor="#88949DA5" android:endColor="#C5627386"/>
+      </aapt:attr>
+    </path>
+    <path android:pathData="@string/launcher_fork_path_1" android:strokeWidth="3" android:strokeLineJoin="round">
+      <aapt:attr name="android:fillColor">
+        <gradient android:startX="90" android:startY="39" android:endX="110" android:endY="130">
+          <item android:offset="0" android:color="#B8FFFFFF"/>
+          <item android:offset="0.45" android:color="#48FFFFFF"/>
+          <item android:offset="0.72" android:color="#260C1726"/>
+          <item android:offset="1" android:color="#690C1726"/>
+        </gradient>
+      </aapt:attr>
+      <aapt:attr name="android:strokeColor">
+        <gradient android:startX="90" android:startY="39" android:endX="110" android:endY="130"
+            android:startColor="#E6BAC7D1" android:centerColor="#88949DA5" android:endColor="#C5627386"/>
+      </aapt:attr>
+    </path>
+    <path android:pathData="@string/launcher_fork_path_2" android:strokeWidth="3" android:strokeLineJoin="round">
+      <aapt:attr name="android:fillColor">
+        <gradient android:startX="90" android:startY="20" android:endX="110" android:endY="180">
+          <item android:offset="0" android:color="#B8FFFFFF"/>
+          <item android:offset="0.45" android:color="#48FFFFFF"/>
+          <item android:offset="0.72" android:color="#260C1726"/>
+          <item android:offset="1" android:color="#690C1726"/>
+        </gradient>
+      </aapt:attr>
+      <aapt:attr name="android:strokeColor">
+        <gradient android:startX="90" android:startY="20" android:endX="110" android:endY="180"
+            android:startColor="#E6BAC7D1" android:centerColor="#88949DA5" android:endColor="#C5627386"/>
+      </aapt:attr>
+    </path>
+  </group>
+</vector>
