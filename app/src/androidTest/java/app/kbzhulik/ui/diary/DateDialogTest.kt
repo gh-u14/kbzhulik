@@ -22,6 +22,7 @@ class DateDialogTest {
     @Test
     fun marksAndSelectionSurviveMonthAndThemeChanges() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        var opened = false
         var dark by mutableStateOf(false)
         val current = "2024-02-01"
         val marks = mapOf(
@@ -34,7 +35,7 @@ class DateDialogTest {
             KbzhulikTheme(darkTheme = dark) {
                 DateDialog(current, current, { month, _ ->
                     flowOf(marks.filterKeys { it.startsWith(month.toString()) })
-                }, {}, {})
+                }, onStatistics = { opened = true }, onDismiss = {}, onSelected = { error("Unexpected date change") })
             }
         }
         fun checkMarks() {
@@ -49,7 +50,11 @@ class DateDialogTest {
         checkMarks()
         ui.onNodeWithContentDescription(context.getString(R.string.calendar_next)).performClick()
         ui.onNodeWithContentDescription(DateKeys.formatLong("2024-03-01")).assertExists()
-        ui.runOnIdle { dark = true }
+        ui.onNodeWithContentDescription(context.getString(R.string.goal_stats)).performClick()
+        ui.runOnIdle {
+            check(opened)
+            dark = true
+        }
         ui.onNodeWithContentDescription(context.getString(R.string.calendar_previous)).performClick()
         checkMarks()
     }

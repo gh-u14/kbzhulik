@@ -113,6 +113,7 @@ fun DiaryRoute(
     viewModel: DiaryViewModel,
     onStatistics: (String) -> Unit,
     onGoals: (String) -> Unit,
+    onGoalStatistics: () -> Unit,
     onAdd: (date: String) -> Unit,
     onEdit: (entryId: String) -> Unit,
     onRepeat: (List<String>) -> Unit,
@@ -149,6 +150,7 @@ fun DiaryRoute(
         calendarMarks = viewModel::calendarMarks,
         onStatistics = { onStatistics(state.date) },
         onGoals = onGoals,
+        onGoalStatistics = onGoalStatistics,
         onAdd = { onAdd(state.date) },
         onEdit = onEdit,
         onRepeat = onRepeat,
@@ -185,6 +187,7 @@ fun DiaryScreen(
     calendarMarks: (YearMonth, String) -> Flow<Map<String, CalendarMark>>,
     onStatistics: () -> Unit,
     onGoals: (String) -> Unit,
+    onGoalStatistics: () -> Unit,
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
     onRequestDelete: (DiaryEntry) -> Unit,
@@ -361,6 +364,7 @@ fun DiaryScreen(
             current = state.date,
             today = state.today,
             calendarMarks = calendarMarks,
+            onStatistics = onGoalStatistics,
             onDismiss = { showPicker = false },
             onSelected = {
                 showPicker = false

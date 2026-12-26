@@ -87,4 +87,44 @@ class CalendarTest {
         assertEquals(setOf("2024-12-31"), service.calendarMarks(YearMonth.of(2024, 12)).first().keys)
         assertEquals(setOf("2025-01-01"), service.calendarMarks(YearMonth.of(2025, 1)).first().keys)
     }
+
+    @Test
+    fun goalStatisticsAcrossMonthsAndFilters() = runTest {
+        val first = "2024-02-28"
+        val leap = "2024-02-29"
+        val today = "2024-03-02"
+        val dates = february.atDay(27)..february.plusMonths(1).atDay(2)
+        val food = service.saveProduct(ProductInput(null, "Каша", 80.0, 12.0, 0.0, 0.0))
+        for (day in listOf(first, leap, today)) service.addEntry(day, FoodKind.Product, food, 100.0)
+        service.setWeight("2024-03-01", 70.0)
+        service.setWeight("2024-02-26", 71.0)
+        service.setGoal(NutrientMetric.Calories, GoalCondition(GoalMode.Minimum, lower = 100.0), first)
+        service.setGoal(NutrientMetric.Calories, GoalCondition(GoalMode.Minimum, lower = 85.0), leap)
+        service.setGoal(NutrientMetric.Protein, GoalCondition(GoalMode.Maximum, upper = 10.0), first)
+        service.setGoal(NutrientMetric.Protein, GoalCondition(GoalMode.Maximum, upper = 12.0), leap)
+        val all = service.goalMarks(dates, today)
+        val calendar = service.calendarMarks(february, today).first() +
+            service.calendarMarks(february.plusMonths(1), today).first()
+        assertEquals(calendar.filterKeys { java.time.LocalDate.parse(it) in dates }, all)
+        assertEquals(setOf(first, leap, "2024-03-01", today), all.keys)
+        for (metric in NutrientMetric.entries) {
+            val marks = service.goalMarks(dates, today, metric)
+            assertEquals(all.keys, marks.keys)
+            assertEquals(CalendarMark.Unrated, marks["2024-03-01"])
+            when (metric) {
+                NutrientMetric.Calories -> {
+                    assertEquals(CalendarMark.Major, marks[first])
+                    assertEquals(CalendarMark.Minor, marks[leap])
+                    assertEquals(CalendarMark.Unrated, marks[today])
+                }
+                NutrientMetric.Protein -> {
+                    assertEquals(CalendarMark.Major, marks[first])
+                    assertEquals(CalendarMark.Met, marks[leap])
+                    assertEquals(CalendarMark.Met, marks[today])
+                }
+                else -> assertEquals(setOf(CalendarMark.Unrated), marks.values.toSet())
+            }
+        }
+        assertEquals(mapOf(leap to CalendarMark.Minor), service.goalMarks(february.atEndOfMonth()..february.atEndOfMonth(), today))
+    }
 }

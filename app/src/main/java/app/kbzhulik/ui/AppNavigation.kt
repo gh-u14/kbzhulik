@@ -100,6 +100,7 @@ import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.bottomScrim
 import app.kbzhulik.ui.diary.GoalsScreen
+import app.kbzhulik.ui.diary.GoalStatisticsScreen
 import app.kbzhulik.ui.diary.FoodStatisticsScreen
 import app.kbzhulik.ui.diary.StatisticsScreen
 import kotlinx.coroutines.Dispatchers
@@ -151,6 +152,7 @@ private object Routes {
     const val HAPTICS = "settings/haptics"
     const val BACKUP = "settings/backup"
     const val ARCHIVE = "archive"
+    const val GOAL_STATS = "goalStatistics"
     const val FOOD_STATS = "foodStatistics/{kind}/{id}"
     fun foodStats(kind: FoodKind, id: String) = "foodStatistics/${kind.json}/${Uri.encode(id)}"
     const val STATISTICS = "statistics/{date}"
@@ -529,6 +531,7 @@ private fun AppNavHost(
                         DiaryRoute(
                             viewModel = diary,
                             onStatistics = { date -> controller.from(entry) { navigate(Routes.statistics(date)) } },
+                            onGoalStatistics = { controller.from(entry) { navigate(Routes.GOAL_STATS) } },
                             onGoals = { date -> controller.from(entry) { navigate(Routes.goals(date)) } },
                             onAdd = { date -> controller.navigate(Routes.add(date)) },
                             onEdit = { id -> controller.navigate(Routes.entry(id)) },
@@ -598,20 +601,19 @@ private fun AppNavHost(
             val vm: ArchiveViewModel = viewModel(factory = viewModelFactory { initializer { ArchiveViewModel(service) } })
             ArchiveScreen(viewModel = vm, onBack = { controller.from(entry) { popBackStack() } })
         }
+        screen(Routes.GOAL_STATS) { entry ->
+            GoalStatisticsScreen(
+                service = service,
+                onDay = { date -> controller.from(entry) { openHistoryDay(date) } },
+                onBack = { controller.from(entry) { popBackStack() } },
+            )
+        }
         screen(Routes.FOOD_STATS) { entry ->
             FoodStatisticsScreen(
                 kind = requireNotNull(FoodKind.fromJson(requireNotNull(entry.arguments?.getString("kind")))),
                 id = requireNotNull(entry.arguments?.getString("id")),
                 service = service,
-                onDay = { date ->
-                    controller.from(entry) {
-                        navigate(Routes.DIARY)
-                        currentBackStackEntry?.savedStateHandle?.apply {
-                            set("historyDay", true)
-                            set(KEY_CHART_DATE, date)
-                        }
-                    }
-                },
+                onDay = { date -> controller.from(entry) { openHistoryDay(date) } },
                 onBack = { controller.from(entry) { popBackStack() } },
             )
         }
@@ -633,6 +635,7 @@ private fun AppNavHost(
             GoalsScreen(
                 date = requireNotNull(entry.arguments?.getString("date")),
                 service = service,
+                onStatistics = { controller.from(entry) { navigate(Routes.GOAL_STATS) } },
                 onToday = { date -> controller.from(entry) { navigate(Routes.goals(date)) } },
                 onBack = { controller.from(entry) { popBackStack() } },
             )
@@ -805,5 +808,13 @@ private fun NavController.finishEditor(result: FoodEditorResult, date: String?, 
             returnSelection(result.kind, result.id)
         }
         else -> popBackStack()
+    }
+}
+
+private fun NavController.openHistoryDay(date: String) {
+    navigate(Routes.DIARY)
+    currentBackStackEntry?.savedStateHandle?.apply {
+        set("historyDay", true)
+        set(KEY_CHART_DATE, date)
     }
 }

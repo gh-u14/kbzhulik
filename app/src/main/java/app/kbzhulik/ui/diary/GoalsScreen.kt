@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 private data class GoalDay(val conditions: Map<NutrientMetric, GoalCondition>, val totals: Nutrients?)
 
 @Composable
-internal fun GoalsScreen(date: String, service: DiaryService, onToday: (String) -> Unit, onBack: () -> Unit) {
+internal fun GoalsScreen(date: String, service: DiaryService, onToday: (String) -> Unit, onStatistics: () -> Unit, onBack: () -> Unit) {
     var goals by remember(date) { mutableStateOf<GoalDay?>(null) }
     var loadFailed by remember { mutableStateOf(false) }
     var revision by remember { mutableIntStateOf(0) }
@@ -87,7 +87,7 @@ internal fun GoalsScreen(date: String, service: DiaryService, onToday: (String) 
         return
     }
 
-    FlowScreen(stringResource(R.string.goals), onBack) {
+    FlowScreen(stringResource(R.string.goals), onBack, actions = { GoalStatisticsButton(onStatistics) }) {
         Text(DateKeys.formatLong(date), style = MaterialTheme.typography.titleMedium)
         when {
             loadFailed -> ErrorWithRetry(R.string.goals_read_error) { revision++ }

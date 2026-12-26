@@ -84,6 +84,7 @@ internal fun DateDialog(
     current: String,
     today: String,
     calendarMarks: (YearMonth, String) -> Flow<Map<String, CalendarMark>>,
+    onStatistics: () -> Unit,
     onDismiss: () -> Unit,
     onSelected: (String) -> Unit,
 ) {
@@ -117,6 +118,7 @@ internal fun DateDialog(
                         Modifier.weight(1f).semantics { heading() },
                         style = MaterialTheme.typography.titleMedium,
                     )
+                    GoalStatisticsButton(onStatistics)
                     IconButton(onClick = { picker.displayMode = DisplayMode.Input }) {
                         Icon(AppIcons.NotebookPen, stringResource(R.string.calendar_input))
                     }
@@ -227,6 +229,13 @@ private fun MonthDays(
     }
 }
 
+internal fun CalendarMark.style(lightDot: Boolean) = when (this) {
+    CalendarMark.Major -> R.string.calendar_major to if (lightDot) Color(0xFFFF9999) else Color(0xFFB52030)
+    CalendarMark.Minor -> R.string.calendar_minor to if (lightDot) Color(0xFFFFDA50) else Color(0xFFB68C00)
+    CalendarMark.Met -> R.string.calendar_met to if (lightDot) Color(0xFF80F5A3) else Color(0xFF128043)
+    CalendarMark.Unrated -> R.string.calendar_unrated to if (lightDot) Color(0xFFDDDDDD) else Color(0xFF666666)
+}
+
 @Composable
 private fun CalendarDay(date: LocalDate, chosen: Boolean, today: Boolean, mark: CalendarMark?, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -238,13 +247,7 @@ private fun CalendarDay(date: LocalDate, chosen: Boolean, today: Boolean, mark: 
     var label = DateKeys.formatLong(DateKeys.format(date))
     if (today) label = stringResource(R.string.calendar_today, label)
     val lightDot = LocalKbzhulikDarkTheme.current != chosen
-    val dot = when (mark) {
-        CalendarMark.Major -> R.string.calendar_major to if (lightDot) Color(0xFFFF9999) else Color(0xFFB52030)
-        CalendarMark.Minor -> R.string.calendar_minor to if (lightDot) Color(0xFFFFDA50) else Color(0xFFB68C00)
-        CalendarMark.Met -> R.string.calendar_met to if (lightDot) Color(0xFF80F5A3) else Color(0xFF128043)
-        CalendarMark.Unrated -> R.string.calendar_unrated to if (lightDot) Color(0xFFDDDDDD) else Color(0xFF666666)
-        null -> null
-    }
+    val dot = mark?.style(lightDot)
     if (dot != null) label = stringResource(R.string.calendar_filled, label, stringResource(dot.first))
     Box(
         Modifier.fillMaxSize().clip(CircleShape)

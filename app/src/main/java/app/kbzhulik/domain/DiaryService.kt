@@ -47,16 +47,24 @@ class DiaryService(
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
     fun calendarMarks(month: YearMonth, today: String = DateKeys.today()) = store.calendarChanges().map {
-        val first = DateKeys.format(month.atDay(1))
-        val last = DateKeys.format(month.atEndOfMonth())
-        store.transaction {
+        goalMarks(month.atDay(1)..month.atEndOfMonth(), today)
+    }.distinctUntilChanged()
+
+    internal suspend fun goalMarks(
+        dates: ClosedRange<java.time.LocalDate>,
+        today: String,
+        metric: NutrientMetric? = null,
+    ): Map<String, CalendarMark> {
+        val first = DateKeys.format(dates.start)
+        val last = DateKeys.format(dates.endInclusive)
+        return store.transaction {
             val marks = store.weightsBetween(first, last).associateTo(mutableMapOf()) {
                 it.date to CalendarMark.Unrated
             }
             val entries = store.entriesBetween(first, last)
             if (entries.isEmpty()) return@transaction marks
             val current = foodsFor(entries)
-            val changes = store.goalHistory().sortedBy { it.date }
+            val changes = store.goalHistory().filter { metric == null || it.metric == metric }.sortedBy { it.date }
             val goals = mutableMapOf<NutrientMetric, GoalCondition>()
             var index = 0
             for ((date, day) in entries.groupBy({ it.date }, current::present).toSortedMap()) {
@@ -68,7 +76,7 @@ class DiaryService(
             }
             marks
         }
-    }.distinctUntilChanged()
+    }
 
     private val ru: Locale = Locale.forLanguageTag("ru")
     private class ResolvedFood(val name: String, val per100: Nutrients)
