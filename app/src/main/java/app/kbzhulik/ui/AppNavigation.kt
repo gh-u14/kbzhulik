@@ -97,6 +97,7 @@ import app.kbzhulik.appContainer
 import app.kbzhulik.domain.BodyWeight
 import app.kbzhulik.domain.DateKeys
 import app.kbzhulik.domain.FoodKind
+import app.kbzhulik.ui.common.panelGlassStyle
 import app.kbzhulik.ui.common.AppIcons
 import app.kbzhulik.ui.common.bottomScrim
 import app.kbzhulik.ui.diary.GoalsScreen
@@ -136,8 +137,6 @@ import app.kbzhulik.ui.theme.AppSpacing
 import app.kbzhulik.ui.theme.CapsuleShape
 import app.kbzhulik.ui.theme.LocalKbzhulikDarkTheme
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -307,14 +306,7 @@ private fun FloatingNavigationBar(
 ) {
     val scheme = MaterialTheme.colorScheme
     val capsule = if (LocalKbzhulikDarkTheme.current) scheme.surfaceContainerHigh else scheme.surfaceContainerLowest
-    val glass = capsule.copy(alpha = CapsuleAlpha)
-    val hazeStyle = HazeStyle(
-        backgroundColor = Color.Transparent,
-        tints = listOf(HazeTint(glass)),
-        blurRadius = CapsuleBlurRadius,
-        noiseFactor = 0f,
-        fallbackTint = HazeTint(glass),
-    )
+    val hazeStyle = panelGlassStyle(capsule, CapsuleAlpha)
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -458,7 +450,6 @@ private val CapsuleMinHeight = 64.dp
 private val CapsuleSideMargin = AppSpacing.screen
 private val CapsuleBottomGap = AppSpacing.group
 private val CapsuleShadow = 3.dp
-private val CapsuleBlurRadius = 20.dp
 private val CapsuleListGap = AppSpacing.screen
 private const val CapsuleAlpha = 0.75f
 private val NavItemSpacing = AppSpacing.group

@@ -14,8 +14,8 @@ android {
         applicationId = "app.kbzhulik"
         minSdk = 26
         targetSdk = 36
-        versionCode = 196
-        versionName = "5.24.1"
+        versionCode = 197
+        versionName = "5.24.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

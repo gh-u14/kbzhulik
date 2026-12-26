@@ -11,19 +11,24 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
-/** Общая подложка дневника и словаря. Источник — только список под шапкой. */
+// Непрозрачная основа под размываемым контентом скрывает резкий оригинал в просветах списка.
 @Composable
-internal fun Modifier.pinnedHeaderGlass(state: HazeState, intensity: () -> Float): Modifier {
-    val glass = MaterialTheme.colorScheme.surface.copy(alpha = 0.80f)
-    val style = remember(glass) {
+internal fun panelGlassStyle(tint: Color, tintAlpha: Float): HazeStyle {
+    val surface = MaterialTheme.colorScheme.surface
+    return remember(surface, tint, tintAlpha) {
         HazeStyle(
-            backgroundColor = Color.Transparent,
-            tints = listOf(HazeTint(glass)),
+            backgroundColor = surface,
+            tints = listOf(HazeTint(tint.copy(alpha = tintAlpha))),
             blurRadius = 20.dp,
             noiseFactor = 0f,
-            fallbackTint = HazeTint(glass),
+            fallbackTint = HazeTint(tint),
         )
     }
+}
+
+@Composable
+internal fun Modifier.pinnedHeaderGlass(state: HazeState, intensity: () -> Float): Modifier {
+    val style = panelGlassStyle(MaterialTheme.colorScheme.surface, tintAlpha = 0.80f)
     return hazeEffect(state = state, style = style) {
         val amount = intensity()
         alpha = amount
