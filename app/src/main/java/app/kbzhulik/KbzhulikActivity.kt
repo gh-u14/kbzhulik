@@ -116,7 +116,6 @@ class KbzhulikActivity : ComponentActivity() {
                 val frame = launchFrame(it.animatedFraction)
                 icon.scaleX = frame.scale
                 icon.scaleY = frame.scale
-                icon.rotation = frame.rotation
                 layer.alpha = frame.opacity
             }
             doOnEnd {

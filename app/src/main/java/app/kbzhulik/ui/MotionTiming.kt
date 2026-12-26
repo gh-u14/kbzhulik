@@ -34,9 +34,9 @@ internal fun slideMillis(offset: Float, end: Float, speedFactor: Float): Int {
     return if (offset == 0f) duration else (duration * ReleaseMultiplier).roundToInt()
 }
 
-internal data class LaunchFrame(val scale: Float, val rotation: Float, val opacity: Float)
+internal data class LaunchFrame(val scale: Float, val opacity: Float)
 
-/** Один поворот на сектор логотипа. Фон начинает открывать дневник во время увеличения. */
+/** Фон начинает открывать дневник во время увеличения. */
 internal fun launchFrame(progress: Float): LaunchFrame {
     fun ease(start: Float, end: Float): Float {
         val t = ((progress - start) / (end - start)).coerceIn(0f, 1f)
@@ -44,7 +44,6 @@ internal fun launchFrame(progress: Float): LaunchFrame {
     }
     return LaunchFrame(
         scale = 1f + 0.14f * ease(0f, 0.42f) - 0.36f * ease(0.42f, 1f),
-        rotation = 120f * ease(0f, 0.9f),
         opacity = 1f - ease(0.15f, 1f),
     )
 }
