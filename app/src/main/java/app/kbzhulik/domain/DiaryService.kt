@@ -362,7 +362,7 @@ class DiaryService(
 
     // ---------- дневник ----------
 
-    private fun localToday() = DateKeys.format(Instant.ofEpochMilli(now()).atZone(ZoneId.systemDefault()).toLocalDate())
+    internal fun localToday() = DateKeys.format(Instant.ofEpochMilli(now()).atZone(ZoneId.systemDefault()).toLocalDate())
 
     /** Сравниваем только два фактических состояния одной правки, включая возврат из превышения. */
     internal suspend fun changeEntryAndCheckGoals(date: String, change: suspend () -> Unit): Boolean {

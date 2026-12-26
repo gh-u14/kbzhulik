@@ -11,6 +11,7 @@ import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.domain.ProductInput
 import app.kbzhulik.domain.RecipeIngredient
 import app.kbzhulik.domain.RecipeInput
+import app.kbzhulik.ui.common.forecastTotal
 import app.kbzhulik.ui.food.RepeatViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,6 +42,28 @@ class RepeatTest {
         } finally {
             Dispatchers.resetMain()
         }
+    }
+
+    @Test
+    fun repeatForecastUsesTodayAndTracksChanges() = withMain {
+        val id = service.saveProduct(product)
+        val current = service.addEntry(today, FoodKind.Product, id, 100.0)
+        val first = service.addEntry(past, FoodKind.Product, id, 50.0)
+        val second = service.addEntry(past, FoodKind.Product, id, 25.0)
+        val vm = RepeatViewModel(service, listOf(first.id, second.id))
+        val sameDay = RepeatViewModel(service, listOf(current.id))
+        val hidden = RepeatViewModel(service, listOf(current.id), showDayTotals = false)
+        advanceUntilIdle()
+        fun forecast() = vm.state.value.run { forecastTotal(dayBase, total) }
+        assertEquals(Nutrition.portion(current.per100, 175.0), forecast())
+        vm.edit(first.id, "75")
+        assertEquals(Nutrition.portion(current.per100, 200.0), forecast())
+        vm.remove(second.id)
+        assertEquals(Nutrition.portion(current.per100, 175.0), forecast())
+        assertEquals(Nutrition.entry(current), sameDay.state.value.dayBase)
+        assertNull(hidden.state.value.dayBase)
+        assertEquals(Nutrition.entry(current), hidden.state.value.total)
+        assertEquals(listOf(current), store.entriesOn(today))
     }
 
     @Test

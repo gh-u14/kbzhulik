@@ -6,6 +6,7 @@ import app.kbzhulik.R
 import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.DiaryService
 import app.kbzhulik.domain.Format
+import app.kbzhulik.domain.Nutrients
 import app.kbzhulik.domain.Nutrition
 import app.kbzhulik.domain.PortionField
 import app.kbzhulik.domain.ValidationResult
@@ -45,6 +46,7 @@ internal data class RepeatPortion(
 internal data class RepeatState(
     val loading: Boolean = true,
     val rows: List<RepeatPortion> = emptyList(),
+    val dayBase: Nutrients? = null,
     val percent: Boolean = false,
     val busy: Boolean = false,
     val error: Int? = null,
@@ -55,7 +57,11 @@ internal data class RepeatState(
     val canSubmit = rows.isNotEmpty() && rows.all { it.grams != null } && !busy && !done
 }
 
-internal class RepeatViewModel(private val service: DiaryService, ids: List<String>) : ViewModel() {
+internal class RepeatViewModel(
+    private val service: DiaryService,
+    ids: List<String>,
+    showDayTotals: Boolean = true,
+) : ViewModel() {
     private val current = MutableStateFlow(RepeatState())
     val state = current.asStateFlow()
     private val lock = SubmitLock(viewModelScope) { busy -> current.update { it.copy(busy = busy) } }
@@ -64,10 +70,12 @@ internal class RepeatViewModel(private val service: DiaryService, ids: List<Stri
         viewModelScope.launch {
             attempt {
                 service.entriesForRepeat(ids).map { (entry, unit) -> RepeatPortion(entry, unit) }
-            }.onSuccess { rows -> current.value = RepeatState(loading = false, rows = rows) }
-                .onFailure { error ->
-                    current.value = RepeatState(loading = false, error = error.messageRes(R.string.diary_read_error))
-                }
+            }.onSuccess { rows ->
+                val base = if (showDayTotals) service.portionBase(service.localToday()) else null
+                current.value = RepeatState(loading = false, rows = rows, dayBase = base)
+            }.onFailure { error ->
+                current.value = RepeatState(loading = false, error = error.messageRes(R.string.diary_read_error))
+            }
         }
     }
 

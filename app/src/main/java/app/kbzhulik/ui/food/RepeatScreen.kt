@@ -80,7 +80,7 @@ internal fun RepeatScreen(viewModel: RepeatViewModel, onBack: () -> Unit, onDone
                 Modifier.weight(1f).padding(horizontal = AppSpacing.screen, vertical = AppSpacing.group),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.group),
             ) {
-                NutrientTotals(state.total)
+                NutrientTotals(state.total, dayBase = state.dayBase)
                 RepeatTable(state, viewModel, Modifier.weight(1f))
                 state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
                 PrimaryButton(

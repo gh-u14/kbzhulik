@@ -678,7 +678,10 @@ private fun AppNavHost(
         screen(Routes.REPEAT, arguments = listOf(navArgument("ids") { type = NavType.StringArrayType })) { entry ->
             val vm: RepeatViewModel = viewModel(
                 factory = viewModelFactory { initializer {
-                    RepeatViewModel(service, entry.arguments?.getStringArray("ids").orEmpty().toList())
+                    RepeatViewModel(
+                        service, entry.arguments?.getStringArray("ids").orEmpty().toList(),
+                        showDayTotals = container.themePreferences.portionTotals.value,
+                    )
                 } },
             )
             RepeatScreen(
