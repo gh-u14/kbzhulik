@@ -37,8 +37,9 @@ class LauncherIconPickerTest {
                 }
             }
         }
+        ui.onNodeWithContentDescription("Мятный").performScrollTo().performClick()
         ui.onNodeWithText("Тёмная").performScrollTo().performClick()
-        ui.onNodeWithContentDescription("Кремовый").assertIsSelected()
+        ui.onNodeWithContentDescription("Мятный").assertIsSelected()
         ui.onNodeWithContentDescription("Чёрный").performScrollTo().performClick()
         ui.onNodeWithText("Тёмная").assertIsSelected()
         ui.onNodeWithText("Отмена").performScrollTo().performClick()
@@ -47,11 +48,11 @@ class LauncherIconPickerTest {
         ui.onNodeWithText("Применить").assertIsNotEnabled()
         ui.runOnIdle { assertEquals(0, writes.size) }
 
-        ui.onNodeWithContentDescription("Чёрный").performScrollTo().performClick()
+        ui.onNodeWithContentDescription("Хвойный").performScrollTo().performClick()
         ui.onNodeWithText("Стекло").performScrollTo().performClick()
-        ui.onNodeWithContentDescription("Чёрный").assertIsSelected()
+        ui.onNodeWithContentDescription("Хвойный").assertIsSelected()
         ui.onNodeWithText("Применить").performScrollTo().performClick()
         ui.onNodeWithText("Применить").assertIsNotEnabled()
-        ui.runOnIdle { assertEquals(listOf(LauncherIcon.GlassBlack), writes) }
+        ui.runOnIdle { assertEquals(listOf(LauncherIcon.GlassPine), writes) }
     }
 }

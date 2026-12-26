@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="200" android:viewportHeight="200">
+  <group android:pivotX="100" android:pivotY="100" android:scaleX="0.71" android:scaleY="0.71">
+    <path android:fillColor="#175B41" android:pathData="@string/launcher_path_rim"/>
+    <path android:fillColor="#53B485" android:pathData="@string/launcher_path_left"/>
+    <path android:fillColor="#175B41" android:pathData="@string/launcher_path_right"/>
+    <path android:fillColor="#6AC696" android:pathData="@string/launcher_path_bottom"/>
+  </group>
+</vector>

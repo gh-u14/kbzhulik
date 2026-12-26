@@ -20,8 +20,8 @@ class LauncherIconsTest {
         val variants = IconBackground.entries.flatMap { background ->
             IconDrawing.entries.map { LauncherIcon.find(it, background) }
         }
-        assertEquals(24, variants.map { it.alias }.distinct().size)
-        assertEquals(24, variants.map { it.mipmap }.distinct().size)
+        assertEquals(18, variants.map { it.alias }.distinct().size)
+        assertEquals(18, variants.map { it.mipmap }.distinct().size)
         assertEquals("MainActivity", LauncherIcon.find(IconDrawing.Green, IconBackground.Cream).alias)
         assertEquals("DarkLauncher", LauncherIcon.find(IconDrawing.Dark, IconBackground.Graphite).alias)
     }
@@ -37,15 +37,26 @@ class LauncherIconsTest {
         }
     }
 
+    @Test fun removedBackgroundKeepsTheDrawingAndUsesTheNewPalette() {
+        for (drawing in IconDrawing.entries) {
+            for ((old, replacement) in mapOf(
+                "Peach" to IconBackground.Cream, "Lilac" to IconBackground.Mint,
+                "Sky" to IconBackground.Mint, "Navy" to IconBackground.Pine,
+            )) {
+                assertEquals(LauncherIcon.find(drawing, replacement), LauncherIcon.byAlias["$drawing${old}Launcher"])
+            }
+        }
+    }
+
     @Test fun previousAliasRemainsLaunchableUntilAnotherVariantIsApplied() {
-        assertEquals(40, LauncherIcon.byAlias.size)
+        assertEquals(44, LauncherIcon.byAlias.size)
         active.clear()
         active.add("DarkWineLauncher")
-        assertEquals(LauncherIcon.DarkNavy, icons().current())
-        assertEquals(LauncherIcon.DarkNavy, icons().select(LauncherIcon.DarkNavy))
+        assertEquals(LauncherIcon.DarkPine, icons().current())
+        assertEquals(LauncherIcon.DarkPine, icons().select(LauncherIcon.DarkPine))
         assertEquals(0, writes)
-        assertEquals(LauncherIcon.GlassNavy, icons().select(LauncherIcon.GlassNavy))
-        assertEquals(setOf("GlassNavyLauncher"), active)
+        assertEquals(LauncherIcon.GlassPine, icons().select(LauncherIcon.GlassPine))
+        assertEquals(setOf("GlassPineLauncher"), active)
     }
 
     @Test fun switchBothWaysAndReadAfterRecreation() {

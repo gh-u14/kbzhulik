@@ -878,7 +878,7 @@ private fun BackupRow(label: String, device: String, file: String?) {
 }
 
 @Composable
-internal fun <T> SettingsChoice(
+private fun <T> SettingsChoice(
     selected: T,
     onSelect: (T) -> Unit,
     options: List<Pair<T, Int>>,

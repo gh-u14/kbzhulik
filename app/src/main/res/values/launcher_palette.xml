@@ -5,12 +5,8 @@
   <color name="launcher_black_background">#000000</color>
   <string name="launcher_black">Чёрный</string>
   <string name="launcher_cream">Кремовый</string>
-  <color name="launcher_peach_background">#FFB88F</color>
-  <string name="launcher_peach">Персиковый</string>
-  <color name="launcher_lilac_background">#CEB5FC</color>
-  <string name="launcher_lilac">Сиреневый</string>
-  <color name="launcher_sky_background">#9CD9FF</color>
-  <string name="launcher_sky">Голубой</string>
-  <color name="launcher_navy_background">#253959</color>
-  <string name="launcher_navy">Тёмно-синий</string>
+  <color name="launcher_mint_background">#E7F9EF</color>
+  <string name="launcher_mint">Мятный</string>
+  <color name="launcher_pine_background">#08271D</color>
+  <string name="launcher_pine">Хвойный</string>
 </resources>

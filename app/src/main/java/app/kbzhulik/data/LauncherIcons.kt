@@ -6,17 +6,19 @@ import android.content.pm.PackageManager
 import android.os.Build
 import app.kbzhulik.R
 
-enum class IconDrawing { Green, Dark, Glass }
+enum class IconDrawing(val label: Int) {
+    Green(R.string.app_icon_green),
+    Dark(R.string.app_icon_dark),
+    Glass(R.string.app_icon_glass),
+}
 
 enum class IconBackground(val color: Int, val label: Int) {
     White(R.color.launcher_white_background, R.string.launcher_white),
     Graphite(R.color.launcher_dark_background, R.string.launcher_graphite),
     Black(R.color.launcher_black_background, R.string.launcher_black),
     Cream(R.color.launcher_green_background, R.string.launcher_cream),
-    Peach(R.color.launcher_peach_background, R.string.launcher_peach),
-    Lilac(R.color.launcher_lilac_background, R.string.launcher_lilac),
-    Sky(R.color.launcher_sky_background, R.string.launcher_sky),
-    Navy(R.color.launcher_navy_background, R.string.launcher_navy),
+    Mint(R.color.launcher_mint_background, R.string.launcher_mint),
+    Pine(R.color.launcher_pine_background, R.string.launcher_pine),
 }
 
 enum class LauncherIcon(
@@ -33,40 +35,40 @@ enum class LauncherIcon(
     DarkBlack("DarkBlackLauncher", IconDrawing.Dark, IconBackground.Black, R.mipmap.ic_dark_black),
     Green("MainActivity", IconDrawing.Green, IconBackground.Cream, R.mipmap.ic_kbzhulik),
     DarkCream("DarkCreamLauncher", IconDrawing.Dark, IconBackground.Cream, R.mipmap.ic_dark_cream),
-    GreenPeach("GreenPeachLauncher", IconDrawing.Green, IconBackground.Peach, R.mipmap.ic_green_peach),
-    DarkPeach("DarkPeachLauncher", IconDrawing.Dark, IconBackground.Peach, R.mipmap.ic_dark_peach),
-    GreenLilac("GreenLilacLauncher", IconDrawing.Green, IconBackground.Lilac, R.mipmap.ic_green_lilac),
-    DarkLilac("DarkLilacLauncher", IconDrawing.Dark, IconBackground.Lilac, R.mipmap.ic_dark_lilac),
-    GreenSky("GreenSkyLauncher", IconDrawing.Green, IconBackground.Sky, R.mipmap.ic_green_sky),
-    DarkSky("DarkSkyLauncher", IconDrawing.Dark, IconBackground.Sky, R.mipmap.ic_dark_sky),
-    GreenNavy("GreenNavyLauncher", IconDrawing.Green, IconBackground.Navy, R.mipmap.ic_green_navy),
-    DarkNavy("DarkNavyLauncher", IconDrawing.Dark, IconBackground.Navy, R.mipmap.ic_dark_navy),
     GlassWhite("GlassWhiteLauncher", IconDrawing.Glass, IconBackground.White, R.mipmap.ic_glass_white),
     GlassGraphite("GlassGraphiteLauncher", IconDrawing.Glass, IconBackground.Graphite, R.mipmap.ic_glass_graphite),
     GlassBlack("GlassBlackLauncher", IconDrawing.Glass, IconBackground.Black, R.mipmap.ic_glass_black),
     GlassCream("GlassCreamLauncher", IconDrawing.Glass, IconBackground.Cream, R.mipmap.ic_glass_cream),
-    GlassPeach("GlassPeachLauncher", IconDrawing.Glass, IconBackground.Peach, R.mipmap.ic_glass_peach),
-    GlassLilac("GlassLilacLauncher", IconDrawing.Glass, IconBackground.Lilac, R.mipmap.ic_glass_lilac),
-    GlassSky("GlassSkyLauncher", IconDrawing.Glass, IconBackground.Sky, R.mipmap.ic_glass_sky),
-    GlassNavy("GlassNavyLauncher", IconDrawing.Glass, IconBackground.Navy, R.mipmap.ic_glass_navy);
+    GreenMint("GreenMintLauncher", IconDrawing.Green, IconBackground.Mint, R.mipmap.ic_green_mint),
+    DarkMint("DarkMintLauncher", IconDrawing.Dark, IconBackground.Mint, R.mipmap.ic_dark_mint),
+    GlassMint("GlassMintLauncher", IconDrawing.Glass, IconBackground.Mint, R.mipmap.ic_glass_mint),
+    GreenPine("GreenPineLauncher", IconDrawing.Green, IconBackground.Pine, R.mipmap.ic_green_pine),
+    DarkPine("DarkPineLauncher", IconDrawing.Dark, IconBackground.Pine, R.mipmap.ic_dark_pine),
+    GlassPine("GlassPineLauncher", IconDrawing.Glass, IconBackground.Pine, R.mipmap.ic_glass_pine);
 
     companion object {
-        // Сохраняем адреса активных ярлыков 5.23.0, даже если их фон убран.
+        // Старые адреса остаются точками запуска при обновлении с 5.23.0 и 5.23.1.
         internal val byAlias = buildMap {
             for (icon in LauncherIcon.entries) put(icon.alias, icon)
             val replacements = mapOf(
-                "Lemon" to IconBackground.Peach,
-                "Rose" to IconBackground.Peach,
-                "Mint" to IconBackground.Sky,
-                "Lime" to IconBackground.Cream,
-                "Blue" to IconBackground.Sky,
-                "Teal" to IconBackground.Navy,
-                "Plum" to IconBackground.Navy,
-                "Wine" to IconBackground.Navy,
+                "Peach" to IconBackground.Cream,
+                "Lilac" to IconBackground.Mint,
+                "Sky" to IconBackground.Mint,
+                "Navy" to IconBackground.Pine,
+                "Lemon" to IconBackground.Cream,
+                "Rose" to IconBackground.Cream,
+                "Blue" to IconBackground.Mint,
+                "Lime" to IconBackground.Mint,
+                "Teal" to IconBackground.Pine,
+                "Plum" to IconBackground.Pine,
+                "Wine" to IconBackground.Pine,
             )
             for ((old, background) in replacements) {
                 put("Green${old}Launcher", find(IconDrawing.Green, background))
                 put("Dark${old}Launcher", find(IconDrawing.Dark, background))
+                if (old in setOf("Peach", "Lilac", "Sky", "Navy")) {
+                    put("Glass${old}Launcher", find(IconDrawing.Glass, background))
+                }
             }
         }
 

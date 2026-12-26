@@ -59,6 +59,58 @@
     </activity-alias>
 
     <activity-alias
+      android:name=".GlassMintLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_glass_mint">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".GreenPineLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_green_pine">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".DarkPineLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_dark_pine">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
+      android:name=".GlassPineLauncher"
+      android:targetActivity=".KbzhulikActivity"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@mipmap/ic_glass_pine">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+    </activity-alias>
+
+    <activity-alias
       android:name=".GlassWhiteLauncher"
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
@@ -115,7 +167,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_glass_peach">
+      android:icon="@mipmap/ic_glass_cream">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -128,7 +180,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_glass_lilac">
+      android:icon="@mipmap/ic_glass_mint">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -141,7 +193,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_glass_sky">
+      android:icon="@mipmap/ic_glass_mint">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -154,7 +206,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_glass_navy">
+      android:icon="@mipmap/ic_glass_pine">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -245,7 +297,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_green_peach">
+      android:icon="@mipmap/ic_kbzhulik">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -258,7 +310,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_dark_peach">
+      android:icon="@mipmap/ic_dark_cream">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -271,7 +323,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_green_peach">
+      android:icon="@mipmap/ic_kbzhulik">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -284,7 +336,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_dark_peach">
+      android:icon="@mipmap/ic_dark_cream">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -297,7 +349,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_green_peach">
+      android:icon="@mipmap/ic_kbzhulik">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -310,7 +362,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_dark_peach">
+      android:icon="@mipmap/ic_dark_cream">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -323,7 +375,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_green_lilac">
+      android:icon="@mipmap/ic_green_mint">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -336,7 +388,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_dark_lilac">
+      android:icon="@mipmap/ic_dark_mint">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -349,7 +401,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_green_sky">
+      android:icon="@mipmap/ic_green_mint">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -362,7 +414,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_dark_sky">
+      android:icon="@mipmap/ic_dark_mint">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -375,7 +427,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_kbzhulik">
+      android:icon="@mipmap/ic_green_mint">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -388,7 +440,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_dark_cream">
+      android:icon="@mipmap/ic_dark_mint">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -401,7 +453,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_green_sky">
+      android:icon="@mipmap/ic_green_mint">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -414,7 +466,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_dark_sky">
+      android:icon="@mipmap/ic_dark_mint">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -427,7 +479,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_green_sky">
+      android:icon="@mipmap/ic_green_mint">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -440,7 +492,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_dark_sky">
+      android:icon="@mipmap/ic_dark_mint">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -453,7 +505,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_green_navy">
+      android:icon="@mipmap/ic_green_pine">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -466,7 +518,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_dark_navy">
+      android:icon="@mipmap/ic_dark_pine">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -479,7 +531,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_green_navy">
+      android:icon="@mipmap/ic_green_pine">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -492,7 +544,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_dark_navy">
+      android:icon="@mipmap/ic_dark_pine">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -505,7 +557,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_green_navy">
+      android:icon="@mipmap/ic_green_pine">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -518,7 +570,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_dark_navy">
+      android:icon="@mipmap/ic_dark_pine">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -531,7 +583,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_green_navy">
+      android:icon="@mipmap/ic_green_pine">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -544,7 +596,7 @@
       android:targetActivity=".KbzhulikActivity"
       android:enabled="false"
       android:exported="true"
-      android:icon="@mipmap/ic_dark_navy">
+      android:icon="@mipmap/ic_dark_pine">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />

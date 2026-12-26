@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,7 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -35,27 +38,55 @@ import app.kbzhulik.ui.common.PrimaryButton
 import app.kbzhulik.ui.common.SecondaryButton
 import app.kbzhulik.ui.theme.AppSpacing
 
-private val drawings = listOf(
-    IconDrawing.Green to R.string.app_icon_green,
-    IconDrawing.Dark to R.string.app_icon_dark,
-    IconDrawing.Glass to R.string.app_icon_glass,
-)
+@Composable
+private fun IconPreview(icon: LauncherIcon, size: Dp) {
+    val context = LocalContext.current
+    val pixels = with(LocalDensity.current) { size.roundToPx() }
+    val preview = remember(context, icon.mipmap, pixels) {
+        checkNotNull(context.getDrawable(icon.mipmap)).toBitmap(pixels, pixels).asImageBitmap()
+    }
+    Image(preview, contentDescription = null, modifier = Modifier.size(size))
+}
+
+@Composable
+private fun DrawingChoices(draft: LauncherIcon, select: (LauncherIcon) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= 456.dp * LocalDensity.current.fontScale) 3 else 1
+        Column(Modifier.selectableGroup()) {
+            for (row in IconDrawing.entries.chunked(columns)) {
+                Row(Modifier.fillMaxWidth()) {
+                    for (drawing in row) {
+                        val option = LauncherIcon.find(drawing, draft.background)
+                        val selected = option == draft
+                        Row(
+                            Modifier.weight(1f).heightIn(min = 48.dp)
+                                .selectable(selected, role = Role.RadioButton, onClick = { select(option) }),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(AppSpacing.group),
+                        ) {
+                            RadioButton(selected, onClick = null)
+                            IconPreview(option, 32.dp)
+                            Text(stringResource(drawing.label), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 internal fun LauncherIconPicker(current: LauncherIcon?, apply: (LauncherIcon) -> Unit) {
     var draft by rememberSaveable(current) { mutableStateOf(current ?: LauncherIcon.Green) }
     val changed = current != draft
-    val context = LocalContext.current
-    val preview = remember(context, draft) {
-        checkNotNull(context.getDrawable(draft.mipmap)).toBitmap().asImageBitmap()
-    }
     AppCard(Modifier.fillMaxWidth()) {
         Column(
             Modifier.fillMaxWidth().padding(AppSpacing.cardPadding),
             verticalArrangement = Arrangement.spacedBy(AppSpacing.group),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(AppSpacing.cards)) {
-                Image(preview, contentDescription = null, modifier = Modifier.size(96.dp))
+                IconPreview(draft, 96.dp)
                 Column {
                     Text(
                         stringResource(if (changed) R.string.app_icon_preview else R.string.app_icon_active),
@@ -64,7 +95,7 @@ internal fun LauncherIconPicker(current: LauncherIcon?, apply: (LauncherIcon) ->
                     Text(
                         stringResource(
                             R.string.app_icon_pair,
-                            stringResource(drawings.first { it.first == draft.drawing }.second),
+                            stringResource(draft.drawing.label),
                             stringResource(draft.background.label),
                         ),
                         style = MaterialTheme.typography.bodyMedium,
@@ -73,7 +104,7 @@ internal fun LauncherIconPicker(current: LauncherIcon?, apply: (LauncherIcon) ->
                 }
             }
             Text(stringResource(R.string.app_icon_drawing), style = MaterialTheme.typography.labelLarge)
-            SettingsChoice(draft.drawing, { draft = LauncherIcon.find(it, draft.background) }, drawings, 340)
+            DrawingChoices(draft) { draft = it }
             Text(stringResource(R.string.app_icon_background), style = MaterialTheme.typography.labelLarge)
             BackgroundPalette(draft.background) { draft = LauncherIcon.find(draft.drawing, it) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
@@ -98,7 +129,8 @@ internal fun LauncherIconPicker(current: LauncherIcon?, apply: (LauncherIcon) ->
 private fun BackgroundPalette(selected: IconBackground, onSelect: (IconBackground) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = when {
-            maxWidth >= 192.dp -> 4
+            maxWidth >= 288.dp -> 6
+            maxWidth >= 144.dp -> 3
             else -> 2
         }
         Column(Modifier.selectableGroup()) {

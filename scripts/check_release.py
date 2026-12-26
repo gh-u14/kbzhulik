@@ -20,11 +20,11 @@ PERMISSIONS = {
 # Only the two original aliases may use their historical names.
 ICON_BACKGROUNDS = (
     "White", "Graphite", "Black", "Cream", "Lemon", "Peach", "Rose", "Lilac",
-    "Mint", "Lime", "Sky", "Blue", "Teal", "Navy", "Plum", "Wine",
+    "Mint", "Lime", "Sky", "Blue", "Teal", "Navy", "Plum", "Wine", "Pine",
 )
 EXPORTED = {
     ("activity-alias", f"app.kbzhulik.Glass{background}Launcher", None)
-    for background in ("White", "Graphite", "Black", "Cream", "Peach", "Lilac", "Sky", "Navy")
+    for background in ("White", "Graphite", "Black", "Cream", "Peach", "Lilac", "Sky", "Navy", "Mint", "Pine")
 } | {
     ("activity-alias", f"app.kbzhulik.{drawing}{background}Launcher", None)
     for drawing in ("Green", "Dark")
