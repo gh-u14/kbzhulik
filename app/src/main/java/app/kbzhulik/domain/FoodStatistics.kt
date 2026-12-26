@@ -9,6 +9,11 @@ internal data class FoodDay(
     val nutrients: Nutrients,
 )
 
+internal class FoodStatisticsModes(
+    val direct: FoodStatistics,
+    val includingRecipes: FoodStatistics = direct,
+)
+
 internal class FoodStatistics(
     val name: String,
     val start: LocalDate,

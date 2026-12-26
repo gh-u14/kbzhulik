@@ -430,9 +430,8 @@ class DiaryService(
         kind: FoodKind,
         id: String,
         selection: StatisticsSelection,
-        includeRecipes: Boolean,
         today: String = localToday(),
-    ): FoodStatistics = store.transaction {
+    ): FoodStatisticsModes = store.transaction {
         val start = selection.dates.start
         val end = minOf(selection.dates.endInclusive, DateKeys.parse(today) ?: throw DomainException(DomainError.InvalidDate))
         val current = foods()
@@ -445,7 +444,18 @@ class DiaryService(
             ?: throw DomainException(DomainError.FoodNotFound)
         data class Sample(val date: String, val grams: Double, val per100: Nutrients)
         val portions = direct.map { Sample(it.date, it.portionGrams, current.present(it).per100) }.toMutableList()
-        if (includeRecipes && product != null) {
+        fun summarize(): FoodStatistics {
+            val history = portions.groupBy { it.date }.toSortedMap(reverseOrder()).map { (date, values) ->
+                val grams = values.sumOf { it.grams }
+                val nutrients = Nutrition.sum(values.groupBy { it.per100 }.map { (per100, group) ->
+                    Nutrition.portion(per100, group.sumOf { it.grams })
+                })
+                FoodDay(requireNotNull(DateKeys.parse(date)), values.size, grams, nutrients)
+            }
+            return FoodStatistics(name, start, (start..end).calendarDays().coerceAtLeast(0).toInt(), history)
+        }
+        val directStats = summarize()
+        if (product != null) {
             for (entry in entries) {
                 if (entry.foodKind != FoodKind.Recipe || entry.manual != null) continue
                 val custom = entry.custom
@@ -463,14 +473,8 @@ class DiaryService(
                 portions += Sample(entry.date, grams, product.per100)
             }
         }
-        val history = portions.groupBy { it.date }.toSortedMap(reverseOrder()).map { (date, values) ->
-            val grams = values.sumOf { it.grams }
-            val nutrients = Nutrition.sum(values.groupBy { it.per100 }.map { (per100, group) ->
-                Nutrition.portion(per100, group.sumOf { it.grams })
-            })
-            FoodDay(requireNotNull(DateKeys.parse(date)), values.size, grams, nutrients)
-        }
-        FoodStatistics(name, start, (start..end).calendarDays().coerceAtLeast(0).toInt(), history)
+        if (portions.size == direct.size) FoodStatisticsModes(directStats)
+        else FoodStatisticsModes(directStats, summarize())
     }
 
     suspend fun loadDay(date: String): DayData {

@@ -69,14 +69,14 @@ internal fun FoodStatisticsScreen(
             },
             windowInsets = WindowInsets(0, 0, 0, 0),
         )
-        key(window, includeRecipes) {
-            var data by remember { mutableStateOf<FoodStatistics?>(null) }
+        key(kind, id, window) {
+            var data by remember { mutableStateOf<FoodStatisticsModes?>(null) }
             var failed by remember { mutableStateOf(false) }
             LaunchedEffect(today, revision) {
                 failed = false
                 try {
-                    val result = service.loadFoodStatistics(kind, id, window, includeRecipes, DateKeys.format(today))
-                    title = result.name
+                    val result = service.loadFoodStatistics(kind, id, window, DateKeys.format(today))
+                    title = result.direct.name
                     data = result
                 } catch (e: CancellationException) {
                     throw e
@@ -84,7 +84,7 @@ internal fun FoodStatisticsScreen(
                     failed = true
                 }
             }
-            val snapshot = data
+            val snapshot = if (includeRecipes) data?.includingRecipes else data?.direct
             val list = rememberLazyListState()
             if (snapshot == null && !failed) {
                 CenteredMessage(stringResource(R.string.stats_loading))

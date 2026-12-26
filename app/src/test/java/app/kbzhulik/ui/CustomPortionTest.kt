@@ -107,8 +107,8 @@ class CustomPortionTest {
         val entry = service.loadDay(date).entries.single()
         assertEquals(320.0, Nutrition.entry(entry).kcal, 1e-8)
         val period = StatisticsSelection(StatisticsPeriod.Month, LocalDate.parse(date))
-        assertEquals(30.0, service.loadFoodStatistics(FoodKind.Product, cheese, period, true, date).grams)
-        assertEquals(320.0, service.loadFoodStatistics(FoodKind.Recipe, dish, period, true, date).nutrients.kcal, 1e-8)
+        assertEquals(30.0, service.loadFoodStatistics(FoodKind.Product, cheese, period, date).includingRecipes.grams)
+        assertEquals(320.0, service.loadFoodStatistics(FoodKind.Recipe, dish, period, date).direct.nutrients.kcal, 1e-8)
         service.repeatToday(date, mapOf(entry.id to 130.0))
         val copy = service.loadDay(service.localToday()).entries.single { it.id != entry.id }
         assertEquals(15.0, copy.custom!!.rows(copy.portionGrams).last().grams)
