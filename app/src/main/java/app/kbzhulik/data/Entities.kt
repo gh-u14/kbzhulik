@@ -83,6 +83,7 @@ data class DiaryEntryEntity(
     val manualProtein: Double?,
     val manualFat: Double?,
     val manualCarbs: Double?,
+    val customPortion: String? = null,
 )
 
 @Entity(tableName = "weights")

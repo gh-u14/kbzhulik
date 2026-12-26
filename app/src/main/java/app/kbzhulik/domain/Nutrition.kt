@@ -108,7 +108,7 @@ object Nutrition {
      */
     fun applySource(entry: DiaryEntry, sourceName: String?, sourcePer100: Nutrients?): DiaryEntry {
         if (entry.manual != null || sourceName == null) return entry
-        val per100 = sourcePer100 ?: entry.per100
+        val per100 = entry.custom?.per100 ?: sourcePer100 ?: entry.per100
         if (sourceName == entry.nameSnapshot && per100 == entry.per100) return entry
         return entry.copy(nameSnapshot = sourceName, per100 = per100)
     }

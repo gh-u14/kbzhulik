@@ -161,6 +161,7 @@ object Backup {
                         buildJsonObject {
                             put("id", e.id)
                             put("date", e.date)
+                            e.custom?.let { put("customPortion", customJson(it)) }
                             put("foodKind", e.foodKind?.json ?: ManualMeal.KIND)
                             val meal = e.manual
                             if (meal == null) put("foodId", e.foodId)
@@ -448,6 +449,34 @@ object Backup {
         )
     }
 
+    internal fun customJson(portion: CustomPortion) = buildJsonObject {
+        put("unitGrams", num(portion.unitGrams))
+        put("items", buildJsonArray {
+            for (part in portion.items) add(buildJsonObject {
+                put("productId", part.productId)
+                put("name", part.name)
+                put("per100", nutrients(part.per100))
+                put("original", num(part.original))
+                put("grams", num(part.grams))
+            })
+        })
+    }
+
+    internal fun readCustom(value: JsonElement): CustomPortion {
+        val label = "Состав порции"
+        val obj = value as? JsonObject ?: fail(label)
+        val rows = obj["items"] as? JsonArray ?: fail(label)
+        val custom = CustomPortion(positive(obj["unitGrams"], label), rows.map {
+            val row = it as? JsonObject ?: fail(label)
+            CustomIngredient(
+                readId(row["productId"], label), readName(row["name"], label),
+                readNutrients(row["per100"], label), positive(row["original"], label), positive(row["grams"], label),
+            )
+        })
+        if (!custom.changed || !custom.mass.isFinite() || !custom.originalMass.isFinite()) fail(label)
+        return custom
+    }
+
     private fun readEntry(index: Int, value: JsonElement): DiaryEntry {
         val label = "Запись дневника ${index + 1}"
         val obj = value as? JsonObject ?: fail("$label: ожидается объект")
@@ -461,16 +490,21 @@ object Backup {
             }
         } else null
         val kind = if (meal != null) null else kindText?.let(FoodKind::fromJson) ?: fail("$label: неизвестный тип позиции")
+        val custom = obj["customPortion"]?.let {
+            if (kind != FoodKind.Recipe) fail("$label: состав доступен только для блюда")
+            readCustom(it)
+        }
         val per100 = readNutrients(obj["per100"], "$label, снимок на 100 г")
         return DiaryEntry(
             id = readId(obj["id"], label),
             date = readDate(obj["date"], label),
             foodKind = kind,
+            custom = custom,
             manual = meal,
             foodId = if (meal != null) "" else readId(obj["foodId"], "$label, позиция"),
             nameSnapshot = readName(obj["nameSnapshot"], label),
             portionGrams = mass,
-            per100 = per100,
+            per100 = custom?.per100 ?: per100,
             labelPer100 = obj["labelPer100"]?.let { readNutrients(it, "$label, состав для меток") } ?: per100,
             createdAt = readTimestamp(obj["createdAt"], "$label, createdAt"),
             updatedAt = readTimestamp(obj["updatedAt"], "$label, updatedAt"),

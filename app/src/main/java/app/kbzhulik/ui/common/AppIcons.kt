@@ -12,6 +12,10 @@ import app.kbzhulik.domain.FoodKind
 // Lucide SVGs adapted for Compose. https://github.com/lucide-icons/lucide/tree/main/icons
 // ISC and Feather MIT notices are bundled in assets/lucide-LICENSE.txt.
 internal object AppIcons {
+    val Pencil by lazy {
+        icon("Pencil", "M3 21l1-5L17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20Z M14 6l5 5")
+    }
+
     val Copy by lazy {
         icon("Copy", "M11 8h9q2 0 2 2v10q0 2-2 2h-9q-2 0-2-2V10q0-2 2-2Z",
             "M5 16H4q-2 0-2-2V4q0-2 2-2h10q2 0 2 2v1")

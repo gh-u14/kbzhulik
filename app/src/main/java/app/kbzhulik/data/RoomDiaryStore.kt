@@ -4,6 +4,8 @@ import androidx.room.withTransaction
 import app.kbzhulik.domain.BackupFile
 import app.kbzhulik.domain.DiaryEntry
 import app.kbzhulik.domain.ManualMeal
+import app.kbzhulik.domain.Backup
+import kotlinx.serialization.json.Json
 import app.kbzhulik.domain.DiaryStore
 import app.kbzhulik.domain.FoodKind
 import app.kbzhulik.domain.GoalChange
@@ -153,6 +155,7 @@ private fun Recipe.ingredientEntities() =
 private fun DiaryEntryEntity.toDomain() = DiaryEntry(
     id = id,
     date = date,
+    custom = customPortion?.let { Backup.readCustom(Json.parseToJsonElement(it)) },
     manual = if (foodKind == ManualMeal.KIND) ManualMeal(manualKcal, manualProtein, manualFat, manualCarbs) else null,
     foodKind = if (foodKind == ManualMeal.KIND) null else requireNotNull(FoodKind.fromJson(foodKind)) { "Неизвестный тип позиции: $foodKind" },
     foodId = foodId,
@@ -168,6 +171,7 @@ private fun DiaryEntry.toEntity() = DiaryEntryEntity(
     id = id,
     date = date,
     foodKind = foodKind?.json ?: ManualMeal.KIND,
+    customPortion = custom?.let { Backup.customJson(it).toString() },
     manualKcal = manual?.kcal,
     manualProtein = manual?.protein,
     manualFat = manual?.fat,

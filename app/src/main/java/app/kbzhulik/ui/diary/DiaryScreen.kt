@@ -473,6 +473,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.dayContent(
             EntryCard(
                 name = entry.nameSnapshot,
                 manual = entry.manual != null,
+                editedRecipe = entry.custom != null,
                 grams = entry.portionGrams,
                 nutrients = Nutrition.entry(entry),
                 compact = compactCards,

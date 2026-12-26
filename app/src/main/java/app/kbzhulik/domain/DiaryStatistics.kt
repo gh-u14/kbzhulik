@@ -265,7 +265,13 @@ internal class StatisticsWindow(selection: StatisticsSelection, val today: Local
                 val name = if (food == null) "Непредвиденные трапезы" else portions.last().nameSnapshot
                 when (food?.kind) {
                     FoodKind.Product -> recordProduct(food.id, name, datesEaten)
-                    FoodKind.Recipe -> recipeProducts(food.id).forEach { recordProduct(it.id, it.name, datesEaten) }
+                    FoodKind.Recipe -> {
+                        val regular = portions.filter { it.custom == null }.mapTo(mutableSetOf()) { it.date }
+                        if (regular.isNotEmpty()) recipeProducts(food.id).forEach { recordProduct(it.id, it.name, regular) }
+                        for (entry in portions) entry.custom?.items?.forEach {
+                            recordProduct(it.productId, it.name, setOf(entry.date))
+                        }
+                    }
                     null -> Unit
                 }
                 val frequency = FoodFrequency(food, name, datesEaten.size, calendarDays)

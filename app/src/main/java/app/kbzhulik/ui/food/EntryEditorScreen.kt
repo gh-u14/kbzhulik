@@ -54,7 +54,7 @@ fun EntryEditorScreen(
         actions = {
             if (entry != null && chosen != null && !state.loading) {
                 IconButton(
-                    enabled = !state.busy && !state.done,
+                    enabled = !state.busy && !state.done && state.composition.errors.isEmpty(),
                     onClick = { onFoodStatistics(chosen.kind, chosen.id) },
                 ) {
                     Icon(AppIcons.ChartColumn, stringResource(R.string.food_stats_open, chosen.name))
@@ -68,7 +68,7 @@ fun EntryEditorScreen(
                 PrimaryButton(
                     text = stringResource(if (state.busy) R.string.saving else R.string.save),
                     onClick = viewModel::submit,
-                    enabled = !state.busy && !state.done,
+                    enabled = !state.busy && !state.done && state.composition.errors.isEmpty(),
                 )
             }
         } else {
@@ -93,8 +93,11 @@ fun EntryEditorScreen(
                     onShare = viewModel::onShare,
                     canFillFullPortion = state.activeUnit != null,
                 )
-                PortionComposition(state.ingredients)
-                if (state.preview == null) {
+                PortionComposition(
+                    state.ingredients, state.composition, viewModel::onIngredient, viewModel::resetComposition,
+                    initiallyEditable = false, foodId = chosen.id,
+                )
+                if (state.preview == null && state.composition.errors.isEmpty()) {
                     Text(
                         stringResource(
                             if (state.grams.isNotBlank() || state.share.isNotBlank()) {

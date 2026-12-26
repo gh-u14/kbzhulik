@@ -443,21 +443,31 @@ class DiaryService(
         val direct = entries.filter { it.manual == null && it.foodKind == kind && it.foodId == id }
         val name = product?.name ?: recipe?.name ?: direct.firstOrNull()?.nameSnapshot
             ?: throw DomainException(DomainError.FoodNotFound)
-        val masses = direct.map { it.date to it.portionGrams }.toMutableList()
+        data class Sample(val date: String, val grams: Double, val per100: Nutrients)
+        val portions = direct.map { Sample(it.date, it.portionGrams, current.present(it).per100) }.toMutableList()
         if (includeRecipes && product != null) {
             for (entry in entries) {
                 if (entry.foodKind != FoodKind.Recipe || entry.manual != null) continue
+                val custom = entry.custom
+                if (custom != null) {
+                    val parts = custom.items.filter { it.productId == id }
+                    if (parts.isNotEmpty()) {
+                        val grams = parts.sumOf { it.grams } * (entry.portionGrams / custom.mass)
+                        portions += Sample(entry.date, grams, parts.first().per100)
+                    }
+                    continue
+                }
                 val source = current.recipes[entry.foodId] ?: continue
                 val composition = details.getOrPut(source.id) { RecipeDetails(source, current.products) }
                 val grams = composition.productPortions(entry.portionGrams)[id] ?: continue
-                masses += entry.date to grams
+                portions += Sample(entry.date, grams, product.per100)
             }
         }
-        val per100 = product?.per100 ?: recipe?.let { Nutrition.recipePer100(it, current.products) }
-        val history = masses.groupBy({ it.first }, { it.second }).toSortedMap(reverseOrder()).map { (date, values) ->
-            val grams = values.sum()
-            val nutrients = per100?.let { Nutrition.portion(it, grams) }
-                ?: Nutrition.summarize(direct.filter { it.date == date })
+        val history = portions.groupBy { it.date }.toSortedMap(reverseOrder()).map { (date, values) ->
+            val grams = values.sumOf { it.grams }
+            val nutrients = Nutrition.sum(values.groupBy { it.per100 }.map { (per100, group) ->
+                Nutrition.portion(per100, group.sumOf { it.grams })
+            })
             FoodDay(requireNotNull(DateKeys.parse(date)), values.size, grams, nutrients)
         }
         FoodStatistics(name, start, (start..end).calendarDays().coerceAtLeast(0).toInt(), history)
@@ -492,7 +502,7 @@ class DiaryService(
         return selected.map { entry ->
             val unit = when (entry.foodKind) {
                 FoodKind.Product -> foods.products[entry.foodId]?.let { Nutrition.productShareGrams(it.packageGrams) }
-                FoodKind.Recipe -> foods.recipes[entry.foodId]?.cookedWeightGrams?.takeIf { it.isFinite() && it > 0 }
+                FoodKind.Recipe -> entry.custom?.unitGrams ?: foods.recipes[entry.foodId]?.cookedWeightGrams?.takeIf { it.isFinite() && it > 0 }
                 null -> null
             }
             foods.present(entry) to unit
@@ -573,9 +583,10 @@ class DiaryService(
     }
 
     /** Записывает порцию, запасной снимок текущих КБЖУ и `lastUsedAt` одной транзакцией. Архивную позицию нельзя. */
-    suspend fun addEntry(date: String, kind: FoodKind, foodId: String, portionGrams: Double): DiaryEntry {
+    suspend fun addEntry(date: String, kind: FoodKind, foodId: String, portionGrams: Double, custom: CustomPortion? = null): DiaryEntry {
         if (!DateKeys.isValid(date)) throw DomainException(DomainError.InvalidDate)
         assertPortion(portionGrams)
+        require(custom == null || (kind == FoodKind.Recipe && custom.changed))
         val snapshot = resolveFood(kind, foodId, allowArchived = false)
         val at = now()
         val entry = DiaryEntry(
@@ -585,7 +596,8 @@ class DiaryService(
             foodId = foodId,
             nameSnapshot = snapshot.name,
             portionGrams = portionGrams,
-            per100 = snapshot.per100,
+            custom = custom,
+            per100 = custom?.per100 ?: snapshot.per100,
             createdAt = at,
             updatedAt = at,
         )
@@ -602,6 +614,12 @@ class DiaryService(
      * Явный выбор перепривязывает запись, и дальше она следует уже новой позиции.
      */
     suspend fun updateEntry(id: String, portionGrams: Double, food: FoodRef? = null) {
+        saveEntry(id, portionGrams, food, null, keepComposition = food == null)
+    }
+
+    internal suspend fun saveEntry(
+        id: String, portionGrams: Double, food: FoodRef?, custom: CustomPortion?, keepComposition: Boolean = false,
+    ) {
         val existing = store.entry(id) ?: throw DomainException(DomainError.EntryNotFound)
         existing.manual?.let {
             require(food == null)
@@ -610,7 +628,17 @@ class DiaryService(
         }
         assertPortion(portionGrams)
         val at = now()
+        require(custom == null || custom.changed)
+        if (!keepComposition && (custom != null || existing.custom != null) && food == null) {
+            require(existing.foodKind == FoodKind.Recipe)
+            val per100 = custom?.per100 ?: resolveFood(FoodKind.Recipe, existing.foodId, allowArchived = true).per100
+            store.putEntry(existing.copy(
+                portionGrams = portionGrams, custom = custom, per100 = per100, labelPer100 = per100, updatedAt = at,
+            ))
+            return
+        }
         if (food != null) {
+            require(custom == null || food.kind == FoodKind.Recipe)
             val snapshot = resolveFood(food.kind, food.id, allowArchived = false)
             store.transaction {
                 store.putEntry(
@@ -619,8 +647,9 @@ class DiaryService(
                         foodKind = food.kind,
                         foodId = food.id,
                         nameSnapshot = snapshot.name,
-                        per100 = snapshot.per100,
-                        labelPer100 = snapshot.per100,
+                        custom = custom,
+                        per100 = custom?.per100 ?: snapshot.per100,
+                        labelPer100 = custom?.per100 ?: snapshot.per100,
                         updatedAt = at,
                     ),
                 )

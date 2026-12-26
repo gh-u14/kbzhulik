@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class EntryEditorUiState(
+    val composition: CompositionDraft = CompositionDraft(),
     val dayBase: Nutrients? = null,
     val loading: Boolean = true,
     val missing: Boolean = false,
@@ -46,7 +47,7 @@ data class EntryEditorUiState(
     val goalReached: Boolean = false,
 ) {
     val activeUnit: Double?
-        get() = chosen?.shareGrams
+        get() = composition.custom?.unitGrams ?: chosen?.shareGrams
 
     val chosen: FoodSelection?
         get() = selection ?: original
@@ -58,17 +59,20 @@ data class EntryEditorUiState(
             return picked.id != current.foodId || picked.kind != current.foodKind
         }
 
-    private val portionGrams: Double?
+    internal val portionGrams: Double?
         get() {
+            composition.exactMass?.let { return it }
             val unit = activeUnit ?: if (edited == PortionField.Grams) 1.0 else return null
             return (resolvePortion(edited, grams, share, unit) as? ValidationResult.Valid)?.value
         }
 
     val preview: Nutrients?
-        get() = chosen?.let { Nutrition.portion(it.per100, portionGrams ?: return null) }
+        get() = if (composition.errors.isNotEmpty()) null else chosen?.let {
+            Nutrition.portion(composition.custom?.per100 ?: it.per100, portionGrams ?: return null)
+        }
 
     val ingredients: List<PortionIngredient>
-        get() = portionGrams?.let { chosen?.details?.portionIngredients(it) }.orEmpty()
+        get() = portionGrams?.let { composition.custom?.rows(it) ?: chosen?.details?.portionIngredients(it) }.orEmpty()
 }
 
 /**
@@ -93,13 +97,14 @@ class EntryEditorViewModel(
                 service.entryForEdit(entryId)
             }
                 .onSuccess { (entry, original) ->
-                    val unit = original?.shareGrams
+                    val unit = entry?.custom?.unitGrams ?: original?.shareGrams
                     val base = if (showDayTotals && entry != null) service.portionBase(entry.date, entry.id) else null
                     _state.update {
                         if (entry == null) it.copy(loading = false, missing = true)
                         else it.copy(
                             loading = false,
                             entry = entry,
+                            composition = CompositionDraft(entry.custom, exactMass = entry.portionGrams),
                             dayBase = base,
                             grams = Format.inputNumber(entry.portionGrams),
                             share = if (unit != null) Format.inputNumber(Nutrition.percentForGrams(entry.portionGrams, unit)) else "",
@@ -129,7 +134,7 @@ class EntryEditorViewModel(
                     _state.update { it.copy(formError = R.string.portion_no_nutrients) }
                 } else {
                     _state.update { current ->
-                        val next = current.copy(selection = food, formError = null)
+                        val next = current.copy(selection = food, composition = CompositionDraft(), formError = null)
                         when (current.edited) {
                             PortionField.Grams -> next.copy(
                                 share = Nutrition.mirrorPortion(current.grams, unit, fromGrams = true).orEmpty(),
@@ -144,10 +149,30 @@ class EntryEditorViewModel(
             .onFailure { _state.update { it.copy(formError = R.string.portion_no_nutrients) } }
     }
 
+    fun onIngredient(index: Int, text: String) = updateComposition { draft, food, mass ->
+        draft.change(food, mass, index, text)
+    }
+
+    fun resetComposition() = updateComposition { draft, _, mass -> draft.reset(mass) }
+
+    private fun updateComposition(change: (CompositionDraft, FoodSelection, Double) -> CompositionDraft) {
+        _state.update { current ->
+            val food = current.chosen ?: return@update current
+            val mass = current.portionGrams ?: return@update current
+            val next = change(current.composition, food, mass)
+            val grams = next.exactMass ?: return@update current.copy(composition = next)
+            current.copy(
+                composition = next, grams = Format.inputNumber(grams), share = next.share(food, grams),
+                edited = PortionField.Grams, gramsError = null, shareError = null, formError = null,
+            )
+        }
+    }
+
     fun onGrams(value: String) = _state.update { current ->
         val unit = current.activeUnit
         val share = if (unit != null) Nutrition.mirrorPortion(value, unit, fromGrams = true) else null
         current.copy(
+            composition = current.composition.resized(),
             grams = value,
             share = share ?: if (PortionCalculation.isUnfinishedDecimal(value)) current.share else "",
             edited = PortionField.Grams,
@@ -161,6 +186,7 @@ class EntryEditorViewModel(
         val unit = current.activeUnit
         val grams = if (unit != null) Nutrition.mirrorPortion(value, unit, fromGrams = false) else null
         current.copy(
+            composition = current.composition.resized(),
             share = value,
             grams = grams ?: current.grams,
             edited = PortionField.Share,
@@ -179,7 +205,7 @@ class EntryEditorViewModel(
     }
 
     fun submit() {
-        if (_state.value.done) return
+        if (_state.value.done || _state.value.composition.errors.isNotEmpty()) return
         lock.run {
             val current = _state.value
             val entry = current.entry ?: return@run
@@ -198,7 +224,9 @@ class EntryEditorViewModel(
                 is ValidationResult.Valid -> {
                     val food = if (current.foodChanged) current.selection?.let { FoodRef(it.kind, it.id) } else null
                     attempt {
-                        service.changeEntryAndCheckGoals(entry.date) { service.updateEntry(entry.id, parsed.value, food) }
+                        service.changeEntryAndCheckGoals(entry.date) { service.saveEntry(
+                            entry.id, current.portionGrams ?: parsed.value, food, current.composition.custom,
+                        ) }
                     }.onSuccess { reached -> _state.update { it.copy(done = true, goalReached = reached) } }
                         .onFailure { error -> _state.update { it.copy(formError = error.messageRes(R.string.entry_save_failed)) } }
                 }

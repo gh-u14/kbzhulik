@@ -51,6 +51,7 @@ internal fun EntryCard(
     manual: Boolean = false,
     onSelect: (() -> Unit)? = null,
     isSelected: Boolean = false,
+    editedRecipe: Boolean = false,
 ) {
     val highlight = if (isSelected) Modifier.border(
         2.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large,
@@ -73,6 +74,10 @@ internal fun EntryCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
+                    if (editedRecipe) Icon(
+                        AppIcons.Pencil, stringResource(R.string.entry_edited), Modifier.size(AppIcons.Small),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     if (manual) Icon(
                         AppIcons.Hand, stringResource(R.string.manual_title), Modifier.size(AppIcons.Small),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,

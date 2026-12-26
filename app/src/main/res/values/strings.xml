@@ -193,7 +193,11 @@
   <string name="ingredient_fat">Ж %s г</string>
   <string name="ingredient_carbs">У %s г</string>
   <string name="portion_composition">Состав порции</string>
-  <string name="portion_recipe_mass">Масса по рецепту, г</string>
+  <string name="portion_recipe_mass">Масса, г</string>
+  <string name="entry_edited">Редактировано</string>
+  <string name="composition_edit">Редактировать состав</string>
+  <string name="composition_reset">Сбросить изменения</string>
+  <string name="composition_grams">%1$s, масса в граммах</string>
   <string name="ingredient_product">Продукт</string>
   <string name="ingredient_find">Название или тег</string>
   <string name="ingredient_none">Ничего не нашли. Попробуйте изменить запрос.</string>

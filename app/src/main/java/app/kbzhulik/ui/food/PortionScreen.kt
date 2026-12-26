@@ -1,6 +1,17 @@
 package app.kbzhulik.ui.food
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.style.TextAlign
+import app.kbzhulik.ui.common.AppIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -65,7 +76,7 @@ fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () ->
                 PrimaryButton(
                     text = stringResource(if (state.busy) R.string.saving else R.string.portion_add),
                     onClick = viewModel::submit,
-                    enabled = !state.busy && !state.done,
+                    enabled = !state.busy && !state.done && state.composition.errors.isEmpty(),
                 )
             }
         } else {
@@ -89,8 +100,11 @@ fun PortionScreen(viewModel: PortionViewModel, onBack: () -> Unit, onDone: () ->
                     onGrams = viewModel::onGrams,
                     onShare = viewModel::onShare,
                 )
-                PortionComposition(state.ingredients)
-                if (state.preview == null) {
+                PortionComposition(
+                    state.ingredients, state.composition, viewModel::onIngredient, viewModel::resetComposition,
+                    initiallyEditable = true,
+                )
+                if (state.preview == null && state.composition.errors.isEmpty()) {
                     Text(
                         stringResource(
                             if (state.grams.isNotBlank() || state.share.isNotBlank()) {
@@ -151,30 +165,61 @@ fun portionShareHint(kind: FoodKind, unitGrams: Double?): String = when {
 }
 
 @Composable
-internal fun PortionComposition(rows: List<PortionIngredient>) {
+internal fun PortionComposition(
+    rows: List<PortionIngredient>,
+    draft: CompositionDraft,
+    onIngredient: (Int, String) -> Unit,
+    onReset: () -> Unit,
+    initiallyEditable: Boolean,
+    foodId: String? = null,
+) {
+    var editable by rememberSaveable(foodId) { mutableStateOf(initiallyEditable) }
     if (rows.isEmpty()) return
     Column(Modifier.padding(top = AppSpacing.section - AppSpacing.group)) {
-        Text(stringResource(R.string.portion_composition), style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.portion_composition), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            if (!editable) IconButton(onClick = { editable = true }) {
+                Icon(AppIcons.Pencil, stringResource(R.string.composition_edit))
+            }
+        }
+        if (editable) {
+            TextButton(onClick = onReset, enabled = draft.custom != null || draft.errors.isNotEmpty()) { Text(stringResource(R.string.composition_reset)) }
+        }
         Row(Modifier.padding(vertical = 4.dp)) {
             Text(stringResource(R.string.ingredient_product), Modifier.weight(1f),
                 style = MaterialTheme.typography.labelLarge)
             Text(stringResource(R.string.portion_recipe_mass), style = MaterialTheme.typography.labelLarge)
         }
         HorizontalDivider()
-        rows.forEach { row ->
-            Row(Modifier.padding(top = AppSpacing.group)) {
+        rows.forEachIndexed { index, row ->
+            val invalid = index in draft.errors
+            Row(Modifier.padding(top = AppSpacing.group), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     row.name,
-                    Modifier.weight(1f).padding(end = AppSpacing.group).alignByBaseline(),
+                    Modifier.weight(1f).padding(end = AppSpacing.group),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
                 )
-                Text(
+                if (editable) {
+                    val description = stringResource(R.string.composition_grams, row.name)
+                    TextField(
+                        value = draft.inputs[index] ?: Format.inputNumber(row.grams),
+                        onValueChange = { onIngredient(index, it) },
+                        modifier = Modifier.width(112.dp).semantics { contentDescription = description },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                        singleLine = true,
+                        isError = invalid,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(textAlign = TextAlign.End),
+                    )
+                } else Text(
                     Format.macro(row.grams),
-                    Modifier.alignByBaseline(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            if (invalid) {
+                Text(stringResource(R.string.err_invalid_ingredient_weight), color = MaterialTheme.colorScheme.error)
+                return@forEachIndexed
             }
             val values = row.nutrients
             FlowRow(horizontalArrangement = Arrangement.spacedBy(AppSpacing.group)) {
