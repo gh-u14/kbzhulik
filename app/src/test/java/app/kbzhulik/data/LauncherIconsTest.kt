@@ -17,24 +17,23 @@ class LauncherIconsTest {
     }
 
     @Test fun everyPairHasItsOwnResourceAndAlias() {
-        val variants = IconShape.entries.flatMap { shape ->
-            IconBackground.entries.flatMap { background ->
-                IconDrawing.entries.map { LauncherIcon.find(it, background, shape) }
-            }
+        val variants = IconBackground.entries.flatMap { background ->
+            IconDrawing.entries.map { LauncherIcon.find(it, background) }
         }
-        assertEquals(72, variants.map { it.alias }.distinct().size)
-        assertEquals(72, variants.map { it.mipmap }.distinct().size)
+        assertEquals(18, variants.map { it.alias }.distinct().size)
+        assertEquals(18, variants.map { it.mipmap }.distinct().size)
         assertEquals("MainActivity", LauncherIcon.find(IconDrawing.Green, IconBackground.Cream).alias)
         assertEquals("DarkLauncher", LauncherIcon.find(IconDrawing.Dark, IconBackground.Graphite).alias)
     }
 
-    @Test fun allShapesKeepStyleAndBackgroundWhenSwitching() {
+    @Test fun legacyLaunchersKeepStyleAndBackgroundBeforeFirstSwitch() {
         for (start in LauncherIcon.entries) {
-            for (shape in IconShape.entries) {
-                val option = LauncherIcon.find(start.drawing, start.background, shape)
-                assertEquals(shape, option.shape)
-                assertEquals(start.drawing, option.drawing)
-                assertEquals(start.background, option.background)
+            for (shape in listOf("Fork", "Bowl", "Flame")) {
+                active.clear()
+                active.add("$shape${start.drawing}${start.background}Launcher")
+                assertEquals(start, icons().current())
+                assertEquals(start, icons().select(start))
+                assertEquals(0, writes)
             }
         }
     }

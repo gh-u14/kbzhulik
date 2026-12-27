@@ -1,7 +1,7 @@
 <resources>
-  <color name="kbzhulik_background">@color/launcher_dark_background</color>
-  <color name="kbzhulik_rim">@color/launcher_dark_rim</color>
-  <color name="kbzhulik_left">@color/launcher_dark_left</color>
-  <color name="kbzhulik_right">@color/launcher_dark_right</color>
-  <color name="kbzhulik_bottom">@color/launcher_dark_bottom</color>
+  <color name="raccoon_coat">#687671</color>
+  <color name="raccoon_face">#DDE6E2</color>
+  <color name="raccoon_mask">#18221F</color>
+  <color name="raccoon_eyes">#FFFFFF</color>
+  <color name="raccoon_smile">#18221F</color>
 </resources>

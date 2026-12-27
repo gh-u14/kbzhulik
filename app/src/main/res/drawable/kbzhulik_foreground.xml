@@ -1,8 +1,11 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="200" android:viewportHeight="200">
-  <group android:pivotX="100" android:pivotY="100" android:scaleX="0.71" android:scaleY="0.71">
-    <path android:fillColor="@color/launcher_green_rim" android:pathData="@string/launcher_path_rim"/>
-    <path android:fillColor="@color/launcher_green_left" android:pathData="@string/launcher_path_left"/>
-    <path android:fillColor="@color/launcher_green_right" android:pathData="@string/launcher_path_right"/>
-    <path android:fillColor="@color/launcher_green_bottom" android:pathData="@string/launcher_path_bottom"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp"
+    android:viewportWidth="1254" android:viewportHeight="1254">
+  <group android:pivotX="627" android:pivotY="627" android:scaleX="0.6" android:scaleY="0.6">
+    <path android:pathData="@string/raccoon_coat" android:fillColor="#009447"/>
+    <path android:pathData="@string/raccoon_face" android:fillColor="#FFFFFF"/>
+    <path android:pathData="@string/raccoon_mask" android:fillColor="#003929"/>
+    <path android:pathData="@string/raccoon_eyes" android:fillColor="#FFFFFF"/>
+    <path android:pathData="@string/raccoon_smile" android:fillColor="#003929"/>
   </group>
 </vector>
